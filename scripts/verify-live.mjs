@@ -9,7 +9,7 @@ const socketProtocol=base.protocol==='https:'?'WSS':'WS';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 class Client extends EventEmitter {
  constructor(){super();const url=new URL('ws',base);url.protocol=base.protocol==='https:'?'wss:':'ws:';this.ws=new WebSocket(url,{origin:base.origin});this.seq=0;this.pending=new Map();this.times=[];this.state=null;
- this.ws.on('message',raw=>{const m=JSON.parse(raw);if(m.type==='state'){this.state=m.room;this.emit('state');}if(m.type==='session')this.session=m;if(m.type==='ack'||m.type==='error'){const p=this.pending.get(m.requestId);if(p){this.pending.delete(m.requestId);m.type==='error'?p.reject(new Error(m.message)):p.resolve(m);}}});this.ws.on('error',()=>{});
+ this.ws.on('message',raw=>{const m=JSON.parse(raw);if(m.type==='state'){this.state=m.room;this.emit('state');}if(m.type==='session')this.session=m;if(m.type==='left'){this.state=null;this.session=null;this.emit('state');}if(m.type==='ack'||m.type==='error'){const p=this.pending.get(m.requestId);if(p){this.pending.delete(m.requestId);m.type==='error'?p.reject(new Error(m.message)):p.resolve(m);}}});this.ws.on('error',()=>{});
  }
  async open(){await once(this.ws,'open');return this;}
  async send(message){this.times=this.times.filter(t=>Date.now()-t<10100);if(this.times.length>=40)await delay(10200-(Date.now()-this.times[0]));this.times.push(Date.now());const requestId=++this.seq;
@@ -18,11 +18,11 @@ class Client extends EventEmitter {
  close(){this.ws.close();}
 }
 const reports=[];
-for(const path of ['','game/app.js','game/game.css','game/theme.css','game/orientation.js','game/learn.js','game/tiles.js','styles.css','catalog.html','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/manifest.json','api/health'])assert.equal((await fetch(new URL(path,base))).status,200,path);
+for(const path of ['','game/app.js','game/game.css','game/theme.css','game/experience.css','game/practice.js','game/orientation.js','game/learn.js','game/tiles.js','styles.css','catalog.html','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/manifest.json','api/health'])assert.equal((await fetch(new URL(path,base))).status,200,path);
 for(const path of ['.data/rooms.json','server/index.mjs'])assert.equal((await fetch(new URL(path,base))).status,404,path);
 const expectedVersion=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
 assert.deepEqual(await (await fetch(new URL('api/health',base))).json(),{ok:true,version:expectedVersion});
-for(const path of ['index.html','game/app.js','game/theme.css','game/orientation.js','game/learn.js','game/tiles.js','styles.css','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/honor-red.png']){
+for(const path of ['index.html','game/app.js','game/theme.css','game/experience.css','game/practice.js','game/orientation.js','game/learn.js','game/tiles.js','styles.css','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/honor-red.png']){
  const online=Buffer.from(await (await fetch(new URL(path,base))).arrayBuffer());
  const local=await readFile(new URL('../'+path,import.meta.url));
  assert.equal(createHash('sha256').update(online).digest('hex'),createHash('sha256').update(local).digest('hex'),path);
@@ -55,9 +55,30 @@ for(const mode of ['riichi','sichuan']){
   assert.equal(clients[0].state.game.phase,'finished');finished=true;
   const scores=clients[0].state.game.players.map(p=>p.score);assert.equal(scores.reduce((a,b)=>a+b,0),mode==='riichi'?100000:0);
   for(const c of clients)assert.deepEqual(c.state.game.players.map(p=>p.score),scores);
-  for(const c of clients)await c.send({type:'leave'});
+  for(const c of clients){await c.send({type:'leave'});await c.until(s=>s===null);}
   reports.push({mode,code,steps,scores,finished:true,cleaned:true});console.log('PASS: '+mode+' complete public match, '+steps+' actions; all four players left and test room removed.');
  }finally{for(const c of clients)c.close();if(code&&!finished)console.error('Unfinished test room retained for recovery: '+code);}
 }
-const result={version:expectedVersion,url:base.href,time:new Date().toISOString(),checks:'public '+base.protocol.slice(0,-1).toUpperCase()+'/'+socketProtocol+', seat changes, ready reset, four clients, full matches, reconnect, privacy, scores, cleanup',reports};
+const exitReports=[];
+for(const mode of ['riichi','sichuan']){
+ const clients=[];let code;
+ try{
+  for(let i=0;i<2;i++)clients.push(await new Client().open());
+  await clients[0].send({type:'create',nickname:'接管验收·甲',mode});await clients[0].until(s=>s?.code);code=clients[0].state.code;
+  const token=clients[0].session.token;
+  await clients[1].send({type:'join',nickname:'接管验收·乙',code});
+  for(const c of clients)await c.send({type:'ready',ready:true});await clients[0].send({type:'start'});
+  await assert.rejects(clients[0].send({type:'leave'}),/再次确认/);
+  await clients[0].send({type:'leave',confirmed:true});await clients[1].until(s=>s?.players[0]?.bot);
+  assert.equal(clients[1].state.host,1);assert.match(clients[1].state.players[0].name,/托管/);
+  await assert.rejects(clients[0].send({type:'resume',code,token}),/失效/);
+  for(const p of clients[1].state.game.players)if(p.seat!==1&&!p.revealed)assert.equal(p.hand,null);
+  await clients[1].send({type:'leave'});await clients[1].until(s=>s===null);
+  exitReports.push({mode,code,confirmationRequired:true,takeover:true,oldTokenRevoked:true,lastHumanExit:true,cleaned:true});
+  console.log('PASS: '+mode+' confirmed exit, bot takeover, old token rejected, final human left directly. Room '+code);
+ }finally{
+  for(const c of clients){if(c.session?.code===code)await c.send({type:'leave',confirmed:true}).catch(e=>console.error('Test cleanup:',code,e.message));c.close();}
+ }
+}
+const result={version:expectedVersion,url:base.href,time:new Date().toISOString(),checks:'public '+base.protocol.slice(0,-1).toUpperCase()+'/'+socketProtocol+', seat changes, ready reset, four clients, full matches, reconnect, privacy, scores, confirmed exit, bot takeover, solo exit, cleanup',reports,exitReports};
 await writeFile(new URL('../deploy/live-verification.json',import.meta.url),JSON.stringify(result,null,2)+'\n');

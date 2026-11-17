@@ -68,7 +68,7 @@ export class RoomStore {
     const seat=room.players.findIndex(p=>p&&!p.bot&&safeToken(p.token,token));if(seat<0)throw new Error('重连凭证失效，请重新加入');
     room.players[seat].online=true;this.mark(room);return {room,seat,token:room.players[seat].token};
   }
-  disconnect(code,seat){const room=this.rooms.get(code);if(!room||!room.players[seat])return;room.players[seat].online=false;this.mark(room);}
+  disconnect(code,seat){const room=this.rooms.get(code);if(!room||!room.players[seat]||room.players[seat].bot)return;room.players[seat].online=false;this.mark(room);}
   command(code,seat,message){
     const room=this.rooms.get(code);if(!room||!room.players[seat])throw new Error('请先加入房间');
     const player=room.players[seat];
@@ -95,10 +95,22 @@ export class RoomStore {
       if(seat!==room.host||room.engine?.phase!=='finished')throw new Error('对局结束后由房主再开一场');
       room.engine=null;room.players=room.players.map(p=>p?.bot?null:p);for(const p of room.players)if(p)p.ready=false;
     }else if(message.type==='leave'){
-      if(room.engine&&room.engine.phase!=='finished')throw new Error('对局中可关闭页面暂离，重开会自动回到牌桌');
-      if(room.engine){room.engine=null;room.players=room.players.map(p=>p?.bot?null:p);for(const p of room.players)if(p)p.ready=false;}
-      room.players[seat]=null;if(seat===room.host)room.host=room.players.findIndex(Boolean);
-      if(room.host<0)this.rooms.delete(room.code);
+      const active=room.engine&&room.engine.phase!=='finished';
+      const remainingHumans=room.players.filter((p,i)=>i!==seat&&p&&!p.bot);
+      if(active&&remainingHumans.length){
+        if(message.confirmed!==true)throw new Error('还有真人在对局，请再次确认退出，座位将由机器人接管');
+        room.players[seat]={name:player.name+'（托管）',bot:true,token:null,online:true,ready:true};
+        if(room.host===seat)room.host=room.players.findIndex(p=>p&&!p.bot&&p.online);
+        if(room.host<0)room.host=room.players.findIndex(p=>p&&!p.bot);
+        // The decision can stay the same when its human actor becomes a bot.
+        room.botDeadline=this.now()+this.botThinkMs;
+      }else if(active){
+        this.rooms.delete(room.code);
+      }else{
+        if(room.engine){room.engine=null;room.players=room.players.map(p=>p?.bot?null:p);for(const p of room.players)if(p)p.ready=false;}
+        room.players[seat]=null;if(seat===room.host)room.host=room.players.findIndex(Boolean);
+        if(room.host<0)this.rooms.delete(room.code);
+      }
     }else throw new Error('未知操作');
     this.mark(room);return room;
   }

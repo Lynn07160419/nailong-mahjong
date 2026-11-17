@@ -26,6 +26,24 @@ function choose(state){
  const option=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='pass')||options.filter(o=>o.kind==='discard').at(-1)||options[0];
  return option?{choice:option.id}:null;
 }
+for(const mode of ['riichi','sichuan'])test(`${mode}: WebSocket 退出确认、接管广播与旧会话隔离`,{timeout:15000},async()=>{
+ const app=createMahjongServer({dataDir:null,botThinkMs:60000}),clients=[];
+ try{
+  app.server.listen(0,'127.0.0.1');await once(app.server,'listening');const url=`ws://127.0.0.1:${app.server.address().port}/ws`;
+  clients.push(await new Client(url).open(),await new Client(url).open());
+  await clients[0].request({type:'create',nickname:'退出验收',mode});await clients[0].until(s=>s?.code);
+  const code=clients[0].state.code,token=clients[0].session.token;
+  await clients[1].request({type:'join',code,nickname:'留下的奶友'});
+  for(const c of clients)await c.request({type:'ready',ready:true});await clients[0].request({type:'start'});
+  await assert.rejects(clients[0].request({type:'leave'}),/再次确认/);
+  const before=app.store.rooms.get(code).engine.export();
+  await clients[0].request({type:'leave',confirmed:true});await clients[1].until(s=>s?.players[0]?.bot);
+  assert.equal(clients[1].state.host,1);assert.deepEqual(app.store.rooms.get(code).engine.export(),before);
+  await assert.rejects(clients[0].request({type:'action'}),/请先创建或加入/);
+  await assert.rejects(clients[0].request({type:'resume',code,token}),/失效/);
+  await clients[1].request({type:'leave'});assert(!app.store.rooms.has(code));
+ }finally{for(const c of clients)c.close();await app.close();}
+});
 for(const mode of ['riichi','sichuan'])test(`${mode}: four real WebSockets play full match, privacy, reconnect, HTTP subpath`,{timeout:45000},async()=>{
  const dir=mkdtempSync(join(tmpdir(),'nai-network-')),app=createMahjongServer({dataDir:dir,basePath:'/mahjong',maxMessages:100000}),clients=[];
  try{

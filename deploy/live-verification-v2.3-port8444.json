@@ -1,0 +1,34 @@
+{
+  "version": "2.3.0",
+  "url": "http://39.96.206.228:8444/",
+  "time": "2026-11-17T08:36:54.925Z",
+  "checks": "public HTTP/WS, seat changes, ready reset, four clients, full matches, reconnect, privacy, scores, cleanup",
+  "reports": [
+    {
+      "mode": "riichi",
+      "code": "959135",
+      "steps": 231,
+      "scores": [
+        33700,
+        28900,
+        15000,
+        22400
+      ],
+      "finished": true,
+      "cleaned": true
+    },
+    {
+      "mode": "sichuan",
+      "code": "631766",
+      "steps": 212,
+      "scores": [
+        -2,
+        1,
+        -2,
+        3
+      ],
+      "finished": true,
+      "cleaned": true
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+/* First-time play, page controls and a closer table. */
+.topbar .nav-learn { background: #eddda4; color: #344f32; padding: 9px 14px; border-radius: 20px; font-weight: 600; }
+.tutorial-entry { display: flex; align-items: center; gap: 14px; width: 100%; padding: 17px 19px; margin: -8px 0 26px; border-radius: 12px; background: #eedca0; color: #354f31; text-align: left; }
+.tutorial-entry:hover { background: #e7d18b; }
+.tutorial-entry>.ui-icon { width: 27px; height: 27px; flex-shrink: 0; }
+.tutorial-entry>.ui-icon:last-child { width: 21px; margin-left: auto; }
+.tutorial-entry strong, .tutorial-entry small { display: block; }
+.tutorial-entry strong { font-size: 16px; font-weight: 600; }
+.tutorial-entry small { margin-top: 5px; font-size: 11px; color: #687149; }
+.length-options { display: flex; gap: 7px; }
+.length-options button { background: transparent; color: #7c896d; min-height: 40px; padding: 8px 13px; border-radius: 8px; font-size: 12px; }
+.length-options button[aria-pressed=true] { background: #e7ead8; color: #345535; box-shadow: inset 0 0 0 1px #9dab82; }
+.length-options button:hover { background: #eeeedf; }
+
+/* Only the content scrolls; the title and close control stay in their own row. */
+#learn-dialog, .phone-landscape #learn-dialog { width: 850px; max-width: calc(100vw - 28px); height: min(860px, 90dvh); max-height: 90dvh; padding: 0; overflow: hidden; }
+#learn-dialog[open] { display: flex; flex-direction: column; }
+.learn-header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 22px 30px 18px; gap: 20px; border-bottom: 1px solid #dce2cf; background: #fbf8f0; z-index: 2; }
+#learn-dialog .learn-header h2 { margin: 6px 0 0; font-size: 28px; }
+.learn-header .eyebrow { color: #879473; font-size: 10px; }
+#learn-dialog .learn-header .dialog-x { position: static; flex: 0 0 44px; width: 44px; height: 44px; }
+.learn-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 30px 26px; scrollbar-width: thin; }
+.learn-scroll .learn-tabs { position: relative; margin: 0 0 16px; gap: 24px; overflow-x: auto; flex-wrap: nowrap; }
+.learn-scroll .learn-tabs button { flex-shrink: 0; font-size: 13px; }
+.learn-scroll .learn-modes { margin: 0 0 20px; }
+.learn-scroll .learn-bottom { gap: 15px; }
+.learn-scroll .learn-bottom>span { font-size: 11px; color: #869175; }
+.practice-progress { display: flex; align-items: center; flex-wrap: wrap; gap: 13px; margin-bottom: 24px; color: #758568; font-size: 11px; }
+.practice-progress>div { display: flex; gap: 7px; }
+.practice-progress>button { margin-left: auto; font-size: 11px; }
+.practice-progress>div button { width: 29px; height: 29px; border-radius: 50%; background: #e8ecdd; color: #5f7954; font-size: 12px; }
+.practice-progress>div button[aria-current=step] { background: #355c3e; color: #fff7d9; box-shadow: 0 0 0 3px #dbe1ce; }
+.practice-progress>div button:disabled { opacity: .4; }
+.practice-heading .eyebrow { color: #98a080; font-size: 9px; }
+.practice-heading .lesson-title { margin: 10px 0; font-size: 26px; }
+.practice-heading .learn-lead { line-height: 1.8; font-size: 13px; }
+.practice-scene { margin: 23px 0 15px; padding: 25px 20px 20px; border-radius: 18px; background: radial-gradient(ellipse at center, #3c6b4f, #2d523f); color: #f5f1d4; }
+.practice-hand { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 12px 0 8px; }
+.practice-hand.long-hand { display: grid; grid-template-columns: repeat(7, minmax(0, 54px)); gap: 13px 8px; }
+.practice-tile { position: relative; width: 65px; background: transparent; padding: 0; border-radius: 5px; transition: transform .15s, filter .15s; }
+.long-hand .practice-tile { width: 100%; }
+.practice-tile img { width: 100%; filter: drop-shadow(0 4px 2px #0a2a2540); pointer-events: none; }
+.practice-tile:disabled { opacity: 1; }
+.practice-tile.selected { transform: translateY(-7px); box-shadow: 0 0 0 3px #f0d37e; }
+.practice-tile.eligible { box-shadow: 0 0 0 2px #e8c462, 0 0 18px #e7cd7955; }
+.practice-tile.eligible.selected { box-shadow: 0 0 0 4px #f7d977, 0 0 23px #f1d98980; }
+.practice-tile.received { box-shadow: 0 0 0 3px #c4e49e; }
+.practice-tile.discarded { opacity: .25; transform: none; box-shadow: none; }
+.practice-tile>span { position: absolute; bottom: 10%; left: 6%; right: 6%; font-size: 9px; padding: 1px; background: #e5ce82; color: #4a4c2c; border-radius: 3px; }
+.practice-tile.received>span { background: #c9e2ac; }
+.practice-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 17px; min-height: 44px; }
+.practice-actions .button { min-width: 90px; min-height: 44px; }
+.practice-actions .button.primary { background: #eddda5; color: #344d2f; }
+.practice-actions:empty { display: none; }
+.practice-offer { display: flex; align-items: center; justify-content: center; gap: 15px; margin: 0 0 14px; font-size: 12px; color: #d7dfb9; }
+.practice-offer>img, .practice-result>img { width: 46px; }
+.practice-offer .learn-example { padding: 0; margin: 0; }
+.practice-offer .learn-example img { width: 40px; }
+.practice-offer figcaption { display: none; }
+.practice-result { display: flex; align-items: center; justify-content: center; gap: 17px; margin-top: 20px; font-size: 12px; }
+.practice-result .learn-group { margin: 0; }
+.practice-result .learn-group img { width: 42px; }
+.practice-feedback { display: flex; gap: 12px; line-height: 1.85; color: #8a6f41; font-size: 12px; min-height: 46px; margin: 17px 0 20px; }
+.practice-feedback strong { flex-shrink: 0; }
+.practice-feedback.correct { color: #4c7047; }
+.practice-feedback>span:only-child { color: #88957a; }
+
+#leave-dialog { width: 470px; max-width: calc(100vw - 32px); max-height: 90dvh; overflow-y: auto; border: 0; border-radius: 18px; padding: 32px; color: #355139; background: #fbf8f0; box-shadow: 0 24px 90px #0d322b55; }
+#leave-dialog::backdrop { background: #0e302bb3; backdrop-filter: blur(5px); }
+#leave-dialog h2 { font-family: var(--heading); font-size: 29px; margin: 13px 0 18px; }
+#leave-dialog>p:not(.eyebrow) { line-height: 1.9; font-size: 13px; color: #788569; }
+.leave-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; margin-top: 26px; }
+.leave-error:empty { display: none; }
+#leave-dialog .leave-error { color: #95624b; margin-top: 16px; }
+.leave-game { color: #8a7455; }
+
+@media (min-width: 1101px) {
+  .mahjong-table { min-height: 520px; height: clamp(520px, calc(100dvh - 360px), 560px); }
+  .player-avatar { width: 72px; height: 72px; grid-row: 1 / 3; }
+  .player-avatar .wind-chip { width: 23px; height: 23px; font-size: 12px; }
+  .player-meta { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 4px 11px; max-width: 260px; }
+  .player-meta b { font-size: 15px; max-width: 152px; }
+  .player-score { font-size: 13px; margin-top: 5px; }
+  .seat-status { grid-column: 2; font-size: 10px; }
+  .seat-left .player-meta, .seat-right .player-meta { max-width: 185px; }
+  .seat-left .player-meta b, .seat-right .player-meta b { max-width: 102px; }
+  .seat-left { left: max(28px, calc(50% - 470px)); }
+  .seat-right { right: max(28px, calc(50% - 470px)); }
+  .seat-top { top: 24px; flex-direction: row; gap: 24px; }
+  .seat-top .opponent-hand img { width: 26px; height: 36px; }
+  .seat-left .opponent-hand, .seat-right .opponent-hand { grid-template-columns: repeat(7, 22px); gap: 2px; }
+  .seat-left .opponent-hand img, .seat-right .opponent-hand img { width: 22px; height: 31px; }
+  .self-meta { left: max(28px, calc(50% - 470px)); right: max(28px, calc(50% - 470px)); bottom: 26px; }
+  .river { grid-template-columns: repeat(9, 22px); grid-auto-rows: 30px; }
+  .river-tile { width: 22px; height: 30px; }
+  .river-top { bottom: calc(50% + 74px); }
+}
+@media (max-width: 700px) {
+  .topbar .nav-learn { padding: 8px 10px; }
+  .tutorial-entry { padding: 14px 16px; margin: 0 0 23px; }
+  .tutorial-entry strong { font-size: 14px; }
+  .length-options { gap: 3px; }
+  .length-options button { padding-inline: 9px; font-size: 11px; }
+  .learn-header { padding: 17px 20px; }
+  #learn-dialog .learn-header h2 { font-size: 25px; }
+  .learn-scroll { padding: 0 20px 20px; }
+  .learn-scroll .learn-tabs { gap: 20px; }
+  .practice-progress { gap: 10px; margin-bottom: 18px; }
+  .practice-progress>div { gap: 5px; }
+  .practice-progress>div button { width: 26px; height: 26px; }
+  .practice-progress>button { margin-left: 0; }
+  .practice-heading .lesson-title { font-size: 23px; }
+  .practice-scene { padding: 18px 12px; }
+  .practice-hand { gap: 7px; }
+  .practice-tile { width: 47px; }
+  .practice-hand.long-hand { gap: 10px 5px; }
+  .practice-feedback { display: block; }
+  .practice-feedback strong { display: block; margin-bottom: 4px; }
+}
+.phone-landscape .topbar .nav-learn { padding: 6px 10px; }
+.phone-landscape .tutorial-entry { padding: 10px 13px; margin: 0 0 16px; gap: 10px; }
+.phone-landscape .tutorial-entry strong { font-size: 12px; }
+.phone-landscape .tutorial-entry small { font-size: 9px; margin-top: 3px; }
+.phone-landscape .tutorial-entry>.ui-icon { width: 22px; height: 22px; }
+.phone-landscape .length-options button { font-size: 10px; min-height: 34px; padding: 7px 10px; }
+.phone-landscape #learn-dialog { max-height: 94dvh; height: 94dvh; }
+.phone-landscape .learn-header { padding: 11px 23px; }
+.phone-landscape #learn-dialog .learn-header h2 { font-size: 22px; margin-top: 4px; }
+.phone-landscape .learn-scroll { padding-inline: 23px; }
+.phone-landscape .learn-header .eyebrow { font-size: 8px; }
+.phone-landscape .learn-scroll .learn-tabs { margin-bottom: 8px; }
+.phone-landscape .learn-scroll .learn-modes { margin-bottom: 14px; }
+.phone-landscape .practice-progress { margin-bottom: 15px; }
+.phone-landscape .practice-heading .lesson-title { font-size: 22px; }
+.phone-landscape .practice-hand.long-hand { grid-template-columns: repeat(7, 45px); }
+.phone-landscape #leave-dialog { padding: 23px 28px; }
+.phone-landscape .player-avatar { width: 34px; height: 34px; }
+.phone-landscape .seat-left { left: max(15px, calc(50% - 365px)); }
+.phone-landscape .seat-right { right: max(15px, calc(50% - 365px)); }
+.phone-landscape .self-meta { left: max(15px, calc(50% - 365px)); right: max(15px, calc(50% - 365px)); }
