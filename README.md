@@ -2,7 +2,7 @@
 
 支持 1–4 位真人的麻将好友房，空位由机器人补齐，内置日本立直麻将和四川血战到底。当前牌面为 v1.5.0（左上角牌名、二条上下结构），游戏与牌面目录共用这套素材。
 
-正式入口：[打开奶龙麻将](https://39.96.206.228/mahjong/)。部署记录见 [deploy/VERIFICATION.md](deploy/VERIFICATION.md)。
+正式入口：[打开奶龙麻将](https://39.96.206.228/mahjong/)。当前游戏版本 v2.3.0；最新部署记录见 [deploy/UPDATE-v2.3.md](deploy/UPDATE-v2.3.md)。
 
 私人仓库：[Lynn07160419/nailong-mahjong](https://github.com/Lynn07160419/nailong-mahjong)。包含源码、定稿牌面、设计参考、生成素材、测试与部署资料；运行时房间存档不入库。
 
@@ -65,7 +65,7 @@ npm run check
 - `server/rooms.mjs`：房间生命周期、座位凭证、计时和持久化。
 - `server/riichi.mjs`：立直规则核心的同步网络适配、私有视图。
 - `server/sichuan.mjs`：川麻流程、牌型判断和结算。
-- `game/app.js`、`game/game.css`：大厅、房间、四方牌桌、操作和结算。
+- `game/app.js`、`game/game.css`、`game/theme.css`：大厅、房间、四方牌桌、操作和结算。
 - `tests/`：规则与真实网络测试。
 
 ## v2.2 操作改进
@@ -77,3 +77,15 @@ npm run check
 - 吃、碰、各类杠、立直、胡/荣和、自摸显示玩家名和动作提示；「动态 / 计分」随时回看。
 
 界面回归固定牌局：`node tests/preview-server.mjs`，仅监听本机 4174，不写生产房间存档。
+
+## v2.3 整体视觉更新
+
+- 奶油白、墨绿与奶龙黄统一大厅、牌桌、教程、结算和牌面图鉴；用留白与分隔线组织内容。
+- 大厅直接选择规则、创建或加入房间；四个座位围着桌面摆放，头像显示本人、空位和准备状态。
+- 牌桌加入角色头像，金边、蒙版与立直确认按钮保持清晰。568×320 和 844×390 横屏下手牌与出牌操作均在视口内，较多响应按钮可横向滚动。
+- 教程统一排版；认牌练习遮住左上角答案。结算页展示自动计分与分组后的胡牌。
+- 修正牌图 URL 丢失版本参数的问题，旧浏览器会正确获取 v1.5.0 牌名角标与二条上下结构。
+- 按用户最后确认，移除牌桌底部的「本局动态」展开区。
+- `assets/ui/` 的四个 WebP 来自原始角色精灵，共约 95 KB；重建命令为 `npm run build:ui`。定稿 v1.5.0 牌面文件与素材 ZIP 未重新生成。
+
+正式站截图：`assets/preview/game-v23-public-home.jpg`。本地验收截图：`assets/preview/game-v23-landscape.jpg`、`game-v23-settlement.jpg`、`game-v23-tutorial.jpg`、`game-v23-table.jpg`。立直截图来自固定测试牌局，计时为测试用的一小时；正式局仍为 60 秒。

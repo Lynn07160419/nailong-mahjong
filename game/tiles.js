@@ -12,7 +12,10 @@ export function tileName(code) {
   if (!code || code === '_') return '暗牌';
   return code[0] === 'z' ? HONOR_NAMES[Number(code[1])-1] : `${NUMBERS[(Number(code[1]) || 5)-1]}${SUITS[code[0]]}`;
 }
-export function tileImage(code) { return new URL(`../assets/tiles/${faceId(code)}.png?v=1.5.0`, import.meta.url).pathname; }
+export function tileImage(code) {
+  const url=new URL(`../assets/tiles/${faceId(code)}.png?v=1.5.0`,import.meta.url);
+  return url.pathname+url.search;
+}
 export function sortCodes(a,b) { return 'mpsz'.indexOf(a[0]) - 'mpsz'.indexOf(b[0]) || Number(a[1])-Number(b[1]); }
 export function meldCodes(meld) { return (meld.match(/\d/g) || []).map(n => meld[0] + n); }
 export function compactCodes(text) {

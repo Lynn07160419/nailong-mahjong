@@ -17,12 +17,16 @@ class Client extends EventEmitter {
  close(){this.ws.close();}
 }
 const reports=[];
-for(const path of ['','game/app.js','game/game.css','game/tiles.js','catalog.html','assets/tiles/manifest.json','api/health'])assert.equal((await fetch(new URL(path,base))).status,200,path);
+for(const path of ['','game/app.js','game/game.css','game/theme.css','game/learn.js','game/tiles.js','styles.css','catalog.html','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/manifest.json','api/health'])assert.equal((await fetch(new URL(path,base))).status,200,path);
 for(const path of ['.data/rooms.json','server/index.mjs'])assert.equal((await fetch(new URL(path,base))).status,404,path);
-const onlineTile=Buffer.from(await (await fetch(new URL('assets/tiles/honor-red.png',base))).arrayBuffer());
-const localTile=await readFile(new URL('../assets/tiles/honor-red.png',import.meta.url));
-assert.equal(createHash('sha256').update(onlineTile).digest('hex'),createHash('sha256').update(localTile).digest('hex'));
-console.log('PASS: HTTPS resources, subpath, private-file denial, current red tile checksum.');
+const expectedVersion=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
+assert.deepEqual(await (await fetch(new URL('api/health',base))).json(),{ok:true,version:expectedVersion});
+for(const path of ['index.html','game/app.js','game/theme.css','game/learn.js','game/tiles.js','styles.css','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/honor-red.png']){
+ const online=Buffer.from(await (await fetch(new URL(path,base))).arrayBuffer());
+ const local=await readFile(new URL('../'+path,import.meta.url));
+ assert.equal(createHash('sha256').update(online).digest('hex'),createHash('sha256').update(local).digest('hex'),path);
+}
+console.log('PASS: HTTPS resources, subpath, private-file denial, version and new UI asset checksums.');
 for(const mode of ['riichi','sichuan']){
  const clients=[];let code,finished=false;
  try{
@@ -54,5 +58,5 @@ for(const mode of ['riichi','sichuan']){
   reports.push({mode,code,steps,scores,finished:true,cleaned:true});console.log('PASS: '+mode+' complete public match, '+steps+' actions; all four players left and test room removed.');
  }finally{for(const c of clients)c.close();if(code&&!finished)console.error('Unfinished test room retained for recovery: '+code);}
 }
-const result={url:base.href,time:new Date().toISOString(),checks:'public HTTP/WSS, seat changes, ready reset, four clients, full matches, reconnect, privacy, scores, cleanup',reports};
+const result={version:expectedVersion,url:base.href,time:new Date().toISOString(),checks:'public HTTP/WSS, seat changes, ready reset, four clients, full matches, reconnect, privacy, scores, cleanup',reports};
 await writeFile(new URL('../deploy/live-verification.json',import.meta.url),JSON.stringify(result,null,2)+'\n');

@@ -2,8 +2,8 @@
 
 目标 `https://39.96.206.228/mahjong/`。项目服务 `nailong-mahjong`，独立 Linux 用户同名，内部仅监听 `127.0.0.1:8803`。
 
-- 当前发布目录：`/var/www/nailong-mahjong/releases/20261117-v2.2`（横屏、立直交互、动作提示、换座和理牌）
-- 上一版目录：`/var/www/nailong-mahjong/releases/20261117-v2.1`
+- 当前发布目录：`/var/www/nailong-mahjong/releases/20261117-v2.3`（全站视觉更新、手机横屏与清晰立直操作）
+- 上一版目录：`/var/www/nailong-mahjong/releases/20261117-v2.2`
 - 当前版本链接：`/var/www/nailong-mahjong/current`
 - 持久数据：`/var/lib/nailong-mahjong/rooms.json`
 - systemd：`/etc/systemd/system/nailong-mahjong.service`
@@ -17,10 +17,10 @@
 
 更新时优先切回上一版 release。首次部署若需撤下：备份当前 `/var/lib/nailong-mahjong` 后停止 `nailong-mahjong`，仅从 HTTPS 站点删除这一行 `include /etc/nginx/snippets/nailong-mahjong.conf;`，执行 `nginx -t` 后 reload。保留项目数据和发布目录，其他服务不重启。若同期其他任务修改过 HTTPS 配置，不能直接拿旧整文件覆盖。
 
-## 本次发布包
+## 首次发布包
 
 `/tmp/nailong-mahjong-20261116-v2.tgz` 只包含源码、测试、定稿牌面、依赖清单和部署文件；不包含本地 `.data/`、Mac node_modules、SSH 密钥或环境文件。每个文件的 SHA-256 见 `release-manifest.json`。服务器使用 `npm ci --omit=dev` 安装 Linux 依赖。
 
 公网验收需包含：四连接 WSS 的创建/加入/准备/摸打/结算/退出，以及页面、脚本和牌面资源的真实路径。通过接口正常退出测试房间，不删除生产存档。最终结果见 `VERIFICATION.md`。
 
-本次更新脚本：`update-server-v2.2.sh`。备份 `/var/backups/nailong-mahjong-update-20261117-v2.2`，回滚只切换代码目录，保留最新房间数据。验收见 `UPDATE-v2.2.md`。
+本次更新脚本：`update-server-v2.3.sh`。备份 `/var/backups/nailong-mahjong-update-20261117-v2.3`，回滚只切换代码目录，保留最新房间数据。验收见 `UPDATE-v2.3.md`。本次发布包 `/tmp/nailong-mahjong-20261117-v2.3.tgz` 为相对 v2.2 的文件增量，复用上一版 Linux 依赖，完整文件哈希记录在 `release-manifest.json`。
