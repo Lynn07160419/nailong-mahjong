@@ -3,7 +3,7 @@
   "files": {
     "ASSETS.md": "90aa2a74cae9e74e84a1a25972a1a5d8c5d4d2be1c140b6c22df9ce996be8a30",
     "DESIGN.md": "e578ef527aa8ef1adb22021de73b4b4e10bcf07dd110a175a675578baa0bd232",
-    "README.md": "43e1eaa1f85ed491b23b8c3f64b8aed244f346d46b1442621e7a09c16dfd867c",
+    "README.md": "e02f1cfc80eab02b0c0b525007bfbba25b3189dc0e2eeb02e15be91e45490722",
     "RULES.md": "03ca3a7f1cffc4dd4f11866f3160f3d602450da27bd3fbe3d09ad28a95b971c8",
     "app.js": "676872fde12c9006fb73bf4a05e641ef941ccae74048fafee10e5d1767a72b8d",
     "assets/nailong-mahjong-assets.zip": "d8c272117b5bdd09b8361c614d7f87eefeaabd1ed770ad3e03bdccc63fd399f6",
@@ -118,15 +118,19 @@
     "tests/network.test.mjs": "54d509c1796f388f63b940f60b0ed6a684234ea7a58e795b11a4db2e813e75bb",
     "tests/rules.test.mjs": "0ee072ade409635b9a5c0833ec556a7c947a0c9027070c1b5b7a3cc698dde729",
     "tests/startup.test.mjs": "f0a45e75ef5453a36bb652c9b7f71e37c4c5f8f1168807e0fe16c90300102cc8",
-    "deploy/README.md": "3e8d65a8f3937f05691c0b534b84203b2ff79cf4542de8b7e646be3023e435c2",
+    "deploy/README.md": "f95764622899fb7c996ceab8eb4f8a49d2940311b2658319967b09c0a240f33b",
     "scripts/verify-live.mjs": "9faaa4ea70f8a723a2b2aaa876d6fe33fcba2a6953e82c7f6b00f80f2a8379a9",
-    "deploy/VERIFICATION.md": "265875413729b29f39aa113a86d6ce67e7dbc170ed5a9f3fdde41edaa881241b",
+    "deploy/VERIFICATION.md": "d34c017d94909e2fe1bfe54d11344eb125606b870533fb06ed9f6d82b8dacd1d",
     "deploy/live-verification.json": "c8717e49322072831bb190d02feb954aa03ac81e63626749611ede17d0006e26",
     ".gitignore": "8e0354a7ab36425173b4e60db0b144163ece90951c8438b74f56e5efd21922dc",
     "game/learn.js": "f1d203928f086a375984b8eeb4689e60082fa2a619b3563a7e35926c6e62c885",
     "server/bots.mjs": "7d2f38aadb11e6d656f521bcea70822458da7e4abdb6620948d33f2f0421ccb1",
     "tests/bots.test.mjs": "d2cbd6f6f541a4c8a1cb45aa2df196877dca32cdac6e36b285a7bce3edd43689",
-    "scripts/verify-solo-live.mjs": "b7bc8c89e1d67b1eddbf13086577bcb4b6d6362699d0c8b78f67108b30a96819",
-    "deploy/update-server-20261117.sh": "7593ac794823b400ee9ce3351e446a95560fb1fd847f1724793167b71c75b706"
+    "scripts/verify-solo-live.mjs": "95ea8760f69f03f9a8429740ce959a5a5279285d538a56b7ffdbacd4d73f460e",
+    "deploy/update-server-20261117.sh": "7593ac794823b400ee9ce3351e446a95560fb1fd847f1724793167b71c75b706",
+    "deploy/UPDATE-20261117.md": "215178b01184fa96831c0dee786a29264db1b0800246f1d0c5aae8c54dfefae9",
+    "deploy/solo-live-verification.json": "563a822b0544ea2dfe45ebdaaad2f1f169582ed677e9b3b3a0de87e9594ab6a9",
+    "assets/preview/game-public-tutorial.png": "1058116da02de270a9af10fe3c4388d6f3dbdd10027cc22f154ffef15822a348",
+    "assets/preview/game-auto-score.png": "7ae44c252b1c50586c789524e73e037f26961095bd51b09114cc4538cec628bd"
   }
 }

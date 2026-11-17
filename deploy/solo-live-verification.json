@@ -1,0 +1,36 @@
+{
+  "url": "https://39.96.206.228/mahjong/",
+  "time": "2026-11-17T03:41:41.663Z",
+  "reports": [
+    {
+      "mode": "sichuan",
+      "code": "881449",
+      "steps": 2,
+      "continuedAfterHarnessTimeout": true,
+      "scoredRounds": 4,
+      "scores": [
+        1,
+        5,
+        -14,
+        8
+      ],
+      "finished": true,
+      "cleaned": true
+    },
+    {
+      "mode": "riichi",
+      "code": "124056",
+      "steps": 122,
+      "continuedAfterHarnessTimeout": false,
+      "scoredRounds": 4,
+      "scores": [
+        38100,
+        14900,
+        23700,
+        23300
+      ],
+      "finished": true,
+      "cleaned": true
+    }
+  ]
+}

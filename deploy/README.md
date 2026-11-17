@@ -2,12 +2,14 @@
 
 目标 `https://39.96.206.228/mahjong/`。项目服务 `nailong-mahjong`，独立 Linux 用户同名，内部仅监听 `127.0.0.1:8803`。
 
-- 发布目录：`/var/www/nailong-mahjong/releases/20261116-v2`
+- 当前发布目录：`/var/www/nailong-mahjong/releases/20261117-v2.1`（机器人、新手教程与计分明细）
+- 上一版目录：`/var/www/nailong-mahjong/releases/20261116-v2`
 - 当前版本链接：`/var/www/nailong-mahjong/current`
 - 持久数据：`/var/lib/nailong-mahjong/rooms.json`
 - systemd：`/etc/systemd/system/nailong-mahjong.service`
 - Nginx：`/etc/nginx/snippets/nailong-mahjong.conf`，由现有 HTTPS 443 站点 include。
 - 首次配置备份：`/var/backups/nailong-mahjong-initial-20261116-v2`
+- v2.1 更新备份：`/var/backups/nailong-mahjong-update-20261117-v2.1`，含停机时房间数据快照、unit 和其他服务状态。回滚代码时保留最新房间数据。
 
 `install-server.sh` 只用于首次部署，检测到同名 unit、snippet 或 current 链接即停止。再次发布应使用新 release 目录、保留当前数据，并备份 unit/配置后切换 current 链接，只重启此服务。不要运行首次安装脚本覆盖现有数据。
 

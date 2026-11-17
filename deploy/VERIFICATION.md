@@ -1,5 +1,7 @@
 # 上线验收：2026-11-16
 
+当前版本已更新为 2.1.0，最新验收见 [UPDATE-20261117.md](UPDATE-20261117.md)。下文保留首次上线记录。
+
 正式入口：https://39.96.206.228/mahjong/
 
 按个人服务器部署方案使用现有 ECS、Nginx 和 systemd。版本为 2.0.0，发布目录 `/var/www/nailong-mahjong/releases/20261116-v2`，`current` 软链接指向该目录。服务以独立 `nailong-mahjong` 用户运行，仅监听 `127.0.0.1:8803`，设置开机启动；房间存档在 `/var/lib/nailong-mahjong/rooms.json`。

@@ -4,6 +4,8 @@
 
 正式入口：[打开奶龙麻将](https://39.96.206.228/mahjong/)。部署记录见 [deploy/VERIFICATION.md](deploy/VERIFICATION.md)。
 
+私人仓库：[Lynn07160419/nailong-mahjong](https://github.com/Lynn07160419/nailong-mahjong)。包含源码、定稿牌面、设计参考、生成素材、测试与部署资料；运行时房间存档不入库。
+
 ## 本地启动
 
 需要 Node.js 22 或更新版本。
