@@ -14,10 +14,12 @@ class Client extends EventEmitter{
  async until(check){if(check(this.state))return;await new Promise((resolve,reject)=>{let timer;const idle=()=>{clearTimeout(timer);timer=setTimeout(()=>{this.off('state',done);reject(new Error('No state progress for 20 seconds'));},20000);};const done=()=>{if(check(this.state)){clearTimeout(timer);this.off('state',done);resolve();}else idle();};idle();this.on('state',done);});}
  close(){this.ws.close();}
 }
-const health=await (await fetch(new URL('api/health',base))).json();assert.equal(health.version,'2.4.0');
+const health=await (await fetch(new URL('api/health',base))).json();assert.equal(health.version,JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version);
 assert.equal((await fetch(new URL('game/learn.js',base))).status,200);
 const reports=[];
-for(const mode of ['sichuan','riichi']){
+const onlyMode=process.argv.find(arg=>arg.startsWith('--mode='))?.slice(7);
+if(onlyMode)assert(['sichuan','riichi','mcr'].includes(onlyMode));
+for(const mode of (onlyMode?[onlyMode]:['sichuan','riichi','mcr'])){
  let c=await new Client().open(),code,finished=false;
  try{
   if(recovery&&mode==='sichuan')await c.send({type:'resume',code:recovery.code,token:recovery.token});
@@ -25,7 +27,7 @@ for(const mode of ['sichuan','riichi']){
   await c.until(s=>s?.game);code=c.state.code;
   assert.equal(c.state.players.filter(p=>p.bot).length,3);
   const saved=c.session;c.close();c=await new Client().open();await c.send({type:'resume',code,token:saved.token});await c.until(s=>s?.game);assert.equal(c.state.you,saved.seat);
-  console.log(mode+': one real WSS client + three server bots; reconnected. Room '+code);
+  console.log(mode+': one real '+(base.protocol==='https:'?'WSS':'WS')+' client + three server bots; reconnected. Room '+code);
   let steps=0,scoredRounds=recovery&&mode==='sichuan'?recovery.previousScoredRounds:0,lastRound=null;
   while(c.state.game.phase!=='finished'&&steps++<2000){
    await c.until(s=>s.game.options.length||s.game.phase==='finished');
@@ -33,7 +35,7 @@ for(const mode of ['sichuan','riichi']){
    const g=c.state.game;
    for(const p of g.players)if(p.seat!==c.state.you&&!p.revealed)assert.equal(p.hand,null);
    if(g.phase==='settlement'&&g.round!==lastRound){
-    if(mode==='sichuan'){const sums=[0,0,0,0];for(const p of g.summary.details){sums[p.from]-=p.amount;sums[p.to]+=p.amount;}assert.deepEqual(sums,g.summary.deltas);}
+    if(mode==='sichuan'||mode==='mcr'){const sums=[0,0,0,0];for(const p of g.summary.details){sums[p.from]-=p.amount;sums[p.to]+=p.amount;}assert.deepEqual(sums,g.summary.deltas);}
     scoredRounds++;lastRound=g.round;console.log(mode+': '+g.round+' auto-scored; human actions '+steps);
    }
    const ack=await c.send({type:'action',...chooseBotAction(g,c.state.you)});await c.until(s=>s.revision>=ack.revision);
@@ -42,4 +44,4 @@ for(const mode of ['sichuan','riichi']){
   await c.send({type:'leave'});finished=true;reports.push({mode,code,steps,continuedAfterHarnessTimeout:Boolean(recovery&&mode==='sichuan'),scoredRounds,scores,finished:true,cleaned:true});console.log('PASS: '+mode+' solo match finished and test room removed.');
  }finally{c.close();if(!finished&&code)console.error('Unfinished acceptance room: '+code);}
 }
-await writeFile(new URL('../deploy/solo-live-verification.json',import.meta.url),JSON.stringify({url:base.href,time:new Date().toISOString(),reports},null,2)+'\n');
+await writeFile(new URL('../deploy/solo-live-verification'+(onlyMode?'-'+onlyMode:'')+'.json',import.meta.url),JSON.stringify({version:health.version,url:base.href,time:new Date().toISOString(),reports},null,2)+'\n');

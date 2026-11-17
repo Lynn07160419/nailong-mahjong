@@ -1,8 +1,8 @@
 import { randomBytes,randomInt,timingSafeEqual } from 'node:crypto';
 import { mkdirSync,readFileSync,writeFileSync,renameSync,existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { RiichiGame } from './riichi.mjs';
-import { SichuanGame } from './sichuan.mjs';
+import {createEngine,normalizeSettings} from './engines.mjs';
+import {BotWorkerPool} from './bot-worker-pool.mjs';
 import { chooseBotAction } from './bots.mjs';
 
 const safeToken=(a,b)=>typeof a==='string'&&typeof b==='string'&&/^[a-f0-9]{64}$/.test(a)&&/^[a-f0-9]{64}$/.test(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
@@ -13,18 +13,19 @@ const nickname=value=>{
 };
 export class RoomStore {
   constructor({dataDir,now=()=>Date.now(),turnMs=60000,responseMs=15000,botThinkMs=900}={}){
-    this.rooms=new Map();this.now=now;this.turnMs=turnMs;this.responseMs=responseMs;
+    this.rooms=new Map();this.quarantined=[];this.botPool=new BotWorkerPool();this.botPending=new Set();this.botResults=[];this.closed=false;this.now=now;this.turnMs=turnMs;this.responseMs=responseMs;
     this.botThinkMs=botThinkMs;
     this.file=dataDir?resolve(dataDir,'rooms.json'):null;
     if(dataDir)mkdirSync(dataDir,{recursive:true,mode:0o700});
     if(this.file&&existsSync(this.file)){
       const data=JSON.parse(readFileSync(this.file,'utf8'));
       if(data.version!==1)throw new Error('不支持的房间存档版本');
+      this.quarantined=data.quarantined||[];
       for(const saved of data.rooms){
         if(this.now()-saved.updatedAt>86400000)continue;
         const {engine,...room}=saved;
         room.players=room.players.map(p=>p?{...p,online:Boolean(p.bot)}:null);
-        room.engine=engine?(room.mode==='riichi'?new RiichiGame({saved:engine}):new SichuanGame({saved:engine})):null;
+        try{normalizeSettings(room.mode,room.settings);room.engine=engine?createEngine(room.mode,{saved:engine}):null;}catch(error){this.quarantined.push({...saved,quarantineReason:error.message});continue;}
         room.deadline=null;room.botDeadline=null;this.rooms.set(room.code,room);
       }
     }
@@ -32,16 +33,17 @@ export class RoomStore {
   save(){
     if(!this.file)return;
     const rooms=[...this.rooms.values()].map(({engine,...room})=>({...room,players:room.players.map(p=>p?{...p,online:false}:null),engine:engine?.export()||null}));
-    writeFileSync(this.file+'.tmp',JSON.stringify({version:1,rooms}),{mode:0o600});renameSync(this.file+'.tmp',this.file);
+    writeFileSync(this.file+'.tmp',JSON.stringify({version:1,rooms,quarantined:this.quarantined}),{mode:0o600});renameSync(this.file+'.tmp',this.file);
   }
   public(room,seat){
+    let game;try{game=room.engine?.view(seat)||null;}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);game=room.engine.view(seat);}
     return {code:room.code,mode:room.mode,settings:room.settings,host:room.host,you:seat,revision:room.revision,deadline:room.deadline,serverTime:this.now(),
       players:room.players.map((p,i)=>p?{seat:i,name:p.name,online:p.online,ready:p.ready,bot:Boolean(p.bot)}:null),
-      game:room.engine?.view(seat)||null};
+      game};
   }
   mark(room){room.revision++;room.updatedAt=this.now();this.updateDeadline(room);this.save();}
   updateDeadline(room){
-    if(!room.engine||room.engine.phase==='finished'||!room.players.some(p=>p&&!p.bot&&p.online)){room.deadline=null;room.botDeadline=null;return;}
+    if(!room.engine||['finished','paused'].includes(room.engine.phase)||!room.players.some(p=>p&&!p.bot&&p.online)){room.deadline=null;room.botDeadline=null;return;}
     if(room.decision!==room.engine.decisionKey||!room.deadline){
       room.decision=room.engine.decisionKey;
       room.deadline=this.now()+(room.engine.phase==='reaction'?this.responseMs:room.engine.phase==='settlement'?90000:this.turnMs);
@@ -49,11 +51,12 @@ export class RoomStore {
     }
   }
   create(name,mode,settings={}){
-    if(!['riichi','sichuan'].includes(mode))throw new Error('请选择日麻或川麻');
+    const roomSettings=normalizeSettings(mode,settings);
+    if(mode==='mcr'&&process.env.MCR_CREATE_ENABLED==='false')throw new Error('国标暂不接受新房间，已有对局可以继续');
     if(this.rooms.size>=64)throw new Error('当前房间已满，请稍后再试');
     const normalized=nickname(name);let code;do{code=String(randomInt(100000,1000000));}while(this.rooms.has(code));
     const player={name:normalized,token:randomBytes(32).toString('hex'),online:true,ready:false};
-    const room={code,mode,settings:mode==='riichi'?{length:settings.length==='east'?'east':'hanchan'}:{rounds:settings.rounds===8?8:4},host:0,players:[player,null,null,null],engine:null,revision:0,createdAt:this.now(),updatedAt:this.now(),deadline:null,decision:null};
+    const room={code,mode,settings:roomSettings,host:0,players:[player,null,null,null],engine:null,revision:0,createdAt:this.now(),updatedAt:this.now(),deadline:null,decision:null};
     this.rooms.set(code,room);this.mark(room);return {room,seat:0,token:player.token};
   }
   join(code,name){
@@ -88,9 +91,13 @@ export class RoomStore {
       if(room.engine)throw new Error('对局已经开始');
       if(room.players.some(p=>p&&(!p.online||!p.ready)))throw new Error('请等已入座的玩家上线并准备后再开始');
       room.players=room.players.map((p,i)=>p||{name:['奶娃机器人','奶狗机器人','奶鸡机器人','奶蛋机器人'][i],bot:true,token:null,online:true,ready:true});
-      room.engine=room.mode==='riichi'?new RiichiGame({names:room.players.map(p=>p.name),length:room.settings.length}):new SichuanGame({rounds:room.settings.rounds});
+      room.engine=createEngine(room.mode,{names:room.players.map(p=>p.name),...room.settings});
     }else if(message.type==='action'){
-      if(!room.engine)throw new Error('对局尚未开始');room.engine.action(seat,message);
+      if(!room.engine)throw new Error('对局尚未开始');
+      try{room.engine.action(seat,message);}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);throw new Error('计分异常，本房间已暂停，牌局已保留');}
+    }else if(message.type==='autoflower'){
+      if(room.mode!=='mcr'||!room.engine)throw new Error('仅国标对局支持补花设置');
+      try{room.engine.setAutoFlowers(seat,message.enabled);}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);throw new Error('计分异常，本房间已暂停，牌局已保留');}
     }else if(message.type==='rematch'){
       if(seat!==room.host||room.engine?.phase!=='finished')throw new Error('对局结束后由房主再开一场');
       room.engine=null;room.players=room.players.map(p=>p?.bot?null:p);for(const p of room.players)if(p)p.ready=false;
@@ -114,15 +121,36 @@ export class RoomStore {
     }else throw new Error('未知操作');
     this.mark(room);return room;
   }
+  close(){this.closed=true;this.botPool.close();}
   tick(){
     const changed=[];
+    for(const result of this.botResults.splice(0)){
+      const room=this.rooms.get(result.code);
+      if(!room?.engine||room.engine.decisionKey!==result.decision||!room.players[result.seat]?.bot||!room.players.some(p=>p&&!p.bot&&p.online))continue;
+      if(result.error?.name==='McrCoreError'){room.engine.pause(result.error);this.mark(room);changed.push(room.code);continue;}
+      const action=result.action||result.fallback;
+      try{if(action&&room.engine.options(result.seat).some(o=>o.id===action.choice)){
+        room.engine.action(result.seat,action);
+        this.mark(room);changed.push(room.code);
+      }}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);changed.push(room.code);}
+    }
     for(const room of this.rooms.values()){
+      try{
       if(!room.players.some(p=>p&&!p.bot&&p.online)&&this.now()-room.updatedAt>86400000){this.rooms.delete(room.code);this.save();continue;}
       if(room.engine&&room.botDeadline!==null&&room.botDeadline<=this.now()){
         const decision=room.engine.decisionKey;let moved=false;
         for(let seat=0;seat<4;seat++){
           if(room.engine.decisionKey!==decision)break;
           if(!room.players[seat]?.bot||!room.engine.options(seat).length)continue;
+          if(room.mode==='mcr'){
+            const key=`${room.code}:${decision}:${seat}`;
+            if(!this.botPending.has(key)){
+              const view=room.engine.view(seat),o=view.options.find(o=>o.kind==='win')||view.options.find(o=>o.kind==='flower')||view.options.find(o=>o.kind==='pass')||view.options.find(o=>o.kind==='continue')||view.options.filter(o=>o.kind==='discard').at(-1)||view.options[0];
+              const fallback=o?{decision,choice:o.id}:null;this.botPending.add(key);
+              this.botPool.request(view,seat).then(action=>{if(!this.closed)this.botResults.push({code:room.code,decision,seat,action,fallback});},error=>{if(!this.closed)this.botResults.push({code:room.code,decision,seat,error,fallback});}).finally(()=>this.botPending.delete(key));
+            }
+            continue;
+          }
           const action=chooseBotAction(room.engine.view(seat),seat);
           if(action){room.engine.action(seat,action);moved=true;}
         }
@@ -130,6 +158,7 @@ export class RoomStore {
         if(moved){this.mark(room);changed.push(room.code);}
       }
       if(room.deadline&&room.deadline<=this.now()&&room.engine){room.engine.timeout();room.deadline=null;this.mark(room);changed.push(room.code);}
+      }catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);changed.push(room.code);}
     }
     return changed;
   }

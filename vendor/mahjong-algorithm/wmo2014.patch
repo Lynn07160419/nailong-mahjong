@@ -1,0 +1,179 @@
+--- a/fan_calculator.h
++++ b/fan_calculator.h
+@@ -26,7 +26,7 @@
+ #include "tile.h"
+ 
+ #define SUPPORT_CONCEALED_KONG_AND_MELDED_KONG      1  // 支持明暗杠
+-#define KNITTED_STRAIGHT_BODY_WITH_ECS              1  // 组合龙龙身的边嵌钓
++#define KNITTED_STRAIGHT_BODY_WITH_ECS              0  // 组合龙龙身的边嵌钓
+ #define DISTINGUISH_PURE_SHIFTED_CHOWS              0  // 区分一色三（四）步的宽窄
+ #define NINE_GATES_WHEN_BLESSING_OF_HEAVEN          1  // 天和支持九莲宝灯
+ #define SUPPORT_BLESSINGS                           0  // 支持天和、地和、人和
+@@ -226,6 +226,9 @@
+  * @retval ERROR_TILE_COUNT_GREATER_THAN_4 某张牌出现超过4枚
+  * @retval ERROR_NOT_WIN 没和牌
+  */
++extern pack_t selected_packs[5];
++extern tile_t selected_knitted[9];
++
+ int calculate_fan(const calculate_param_t *calculate_param, fan_table_t *fan_table);
+ 
+ #if SUPPORT_BLESSINGS
+@@ -374,13 +377,13 @@
+     16, 16, 16, 16, 16, 16,
+     12, 12, 12, 12, 12,
+     8, 8, 8, 8, 8, 8, 8, 8, 8,
+-    6, 6, 6, 6, 6, 6, 6,
++    6, 6, 6, 6, 6, 8, 6,
+     4, 4, 4, 4,
+     2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+     1
+ #if SUPPORT_CONCEALED_KONG_AND_MELDED_KONG
+-    , 5
++    , 6
+ #endif
+ #if SUPPORT_BLESSINGS
+     , 8, 8, 8, 8
+--- a/fan_calculator.cpp
++++ b/fan_calculator.cpp
+@@ -66,6 +66,8 @@
+ //#define STRICT_98_RULE
+ 
+ namespace mahjong {
++pack_t selected_packs[5]{};
++tile_t selected_knitted[9]{};
+ 
+ // 对牌进行打表
+ static void map_tiles(const tile_t *tiles, intptr_t cnt, tile_table_t &tile_table) {
+@@ -767,40 +769,28 @@
+             break;
+         }
+         break;
+-    case 3:  // 3个杠
++    case 3:
+         fan_table[THREE_KONGS] = 1;
+-        switch (concealed_kong_cnt) {  // 暗刻的个数
+-        case 0:  // 3明杠
++        switch (concealed_kong_cnt) {
++        case 1:
++            fan_table[CONCEALED_KONG] = 1;
++            if (concealed_pung_cnt) fan_table[TWO_CONCEALED_PUNGS] = 1;
+             break;
+-        case 1:  // 1暗杠2明杠
+-            if (concealed_pung_cnt > 0) {
+-                fan_table[TWO_CONCEALED_PUNGS] = 1;
+-            }
++        case 2:
++            fan_table[TWO_CONCEALED_KONGS] = 1;
++            if (concealed_pung_cnt) fan_table[THREE_CONCEALED_PUNGS] = 1;
+             break;
+-        case 2:  // 2暗杠1明杠
+-            if (concealed_pung_cnt == 0) {
+-                fan_table[TWO_CONCEALED_PUNGS] = 1;
+-            }
+-            else {
+-                fan_table[THREE_CONCEALED_PUNGS] = 1;
+-            }
++        case 3:
++            fan_table[concealed_pung_cnt ? FOUR_CONCEALED_PUNGS : THREE_CONCEALED_PUNGS] = 1;
+             break;
+-        case 3:  // 3暗杠
+-            if (concealed_pung_cnt == 0) {
+-                fan_table[THREE_CONCEALED_PUNGS] = 1;
+-            }
+-            else {
+-                fan_table[FOUR_CONCEALED_PUNGS] = 1;
+-            }
+-            break;
+-        default:
+-            break;
++        default: break;
+         }
+         break;
+-    case 4:  // 4个杠
++    case 4:
+         fan_table[FOUR_KONGS] = 1;
+         switch (concealed_kong_cnt) {
+-        case 2: fan_table[TWO_CONCEALED_PUNGS] = 1; break;
++        case 1: fan_table[CONCEALED_KONG] = 1; break;
++        case 2: fan_table[TWO_CONCEALED_KONGS] = 1; break;
+         case 3: fan_table[THREE_CONCEALED_PUNGS] = 1; break;
+         case 4: fan_table[FOUR_CONCEALED_PUNGS] = 1; break;
+         default: break;
+@@ -1420,10 +1410,7 @@
+ #endif
+     }
+     // 绿一色不计混一色、缺一门
+-    if (fan_table[ALL_GREEN]) {
+-        fan_table[HALF_FLUSH] = 0;
+-        fan_table[ONE_VOIDED_SUIT] = 0;
+-    }
++    // WMO 2014: all green may combine with half/full flush.
+     // 四杠不计单钓将
+     if (fan_table[FOUR_KONGS]) {
+         fan_table[SINGLE_WAIT] = 0;
+@@ -1435,7 +1422,7 @@
+         fan_table[OUTSIDE_HAND] = 0;
+         fan_table[PUNG_OF_TERMINALS_OR_HONORS] = 0;
+         fan_table[NO_HONORS] = 0;
+-        fan_table[DOUBLE_PUNG] = 0;  // 通行计法不计双同刻
++        // WMO 2014: all terminals may combine with double/triple pung.
+ #ifdef STRICT_98_RULE
+         fan_table[TRIPLE_PUNG] = 0;
+ #endif
+@@ -1468,10 +1455,7 @@
+     if (fan_table[FOUR_CONCEALED_PUNGS]) {
+         fan_table[ALL_PUNGS] = 0;
+         fan_table[CONCEALED_HAND] = 0;
+-        if (fan_table[FULLY_CONCEALED_HAND]) {
+-            fan_table[FULLY_CONCEALED_HAND] = 0;
+-            fan_table[SELF_DRAWN] = 1;
+-        }
++        // WMO 2014: four concealed pungs keeps fully concealed self-draw.
+     }
+     // 一色双龙会不计七对、清一色、平和、一般高、老少副、缺一门、无字
+     if (fan_table[PURE_TERMINAL_CHOWS]) {
+@@ -1918,6 +1902,8 @@
+     }
+ 
+     const pack_t *packs = result.divisions[0].packs;  // packs的0 1 2下标都是没用的
++    std::memcpy(selected_knitted, *matched_seq, sizeof(selected_knitted));
++    std::memcpy(selected_packs, packs, sizeof(selected_packs));
+     const pack_t &involved_pack = packs[3];  // 无关第4组
+     const tile_t pair_tile = pack_get_tile(packs[4]);  // 雀头牌
+ 
+@@ -2138,6 +2124,7 @@
+ 
+ static void adjust_by_win_flag_4_special_form(wind_t seat_wind, win_flag_t win_flag, fan_table_t &fan_table) {
+     adjust_by_win_flag(win_flag, fan_table);
++    if (win_flag & WIN_FLAG_SELF_DRAWN) { fan_table[FULLY_CONCEALED_HAND] = 1; fan_table[SELF_DRAWN] = 0; }
+ #if SUPPORT_BLESSINGS
+     // 天和、地和、人和
+     if (win_flag & WIN_FLAG_INITIAL) {
+@@ -2340,6 +2327,8 @@
+ // 算番
+ //
+ int calculate_fan(const calculate_param_t *calculate_param, fan_table_t *fan_table) {
++    std::memset(selected_packs, 0, sizeof(selected_packs));
++    std::memset(selected_knitted, 0, sizeof(selected_knitted));
+     const hand_tiles_t *hand_tiles = &calculate_param->hand_tiles;
+     const intptr_t fixed_cnt = hand_tiles->pack_count;
+     const intptr_t standing_cnt = hand_tiles->tile_count;
+@@ -2436,12 +2425,16 @@
+                 if (current_fan > max_fan) {
+                     max_fan = current_fan;
+                     selected_fan_table = &current_table;
++                    std::memcpy(selected_packs, result.divisions[i].packs, sizeof(selected_packs));
++                    std::memset(selected_knitted, 0, sizeof(selected_knitted));
+                 }
+                 else if (current_fan == max_fan) {
+                     // 2022.3.7 优先选择一色三同顺、全中全带五
+                     // 2023.9.2 优先选择三同刻
+                     if (current_table[PURE_TRIPLE_CHOW] == 1 || tmp_table[SEVEN_PAIRS] == 1 || current_table[TRIPLE_PUNG]) {
+                         selected_fan_table = &current_table;
++                    std::memcpy(selected_packs, result.divisions[i].packs, sizeof(selected_packs));
++                    std::memset(selected_knitted, 0, sizeof(selected_knitted));
+                     }
+                 }
+                 LOG("fan = %d\n\n", current_fan);

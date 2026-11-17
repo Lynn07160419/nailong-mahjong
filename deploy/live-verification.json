@@ -1,31 +1,44 @@
 {
-  "version": "2.4.0",
+  "version": "2.5.0",
   "url": "http://39.96.206.228:8444/",
-  "time": "2026-11-17T09:11:00.608Z",
+  "time": "2026-11-17T11:42:57.362Z",
   "checks": "public HTTP/WS, seat changes, ready reset, four clients, full matches, reconnect, privacy, scores, confirmed exit, bot takeover, solo exit, cleanup",
   "reports": [
     {
       "mode": "riichi",
-      "code": "807254",
-      "steps": 284,
+      "code": "819984",
+      "steps": 276,
       "scores": [
-        18100,
-        34000,
-        22400,
-        25500
+        29800,
+        22500,
+        25000,
+        22700
       ],
       "finished": true,
       "cleaned": true
     },
     {
       "mode": "sichuan",
-      "code": "149588",
-      "steps": 246,
+      "code": "460950",
+      "steps": 253,
       "scores": [
-        -5,
-        8,
-        4,
-        -7
+        1,
+        -1,
+        -4,
+        4
+      ],
+      "finished": true,
+      "cleaned": true
+    },
+    {
+      "mode": "mcr",
+      "code": "466730",
+      "steps": 284,
+      "scores": [
+        -12,
+        15,
+        -41,
+        38
       ],
       "finished": true,
       "cleaned": true
@@ -34,7 +47,7 @@
   "exitReports": [
     {
       "mode": "riichi",
-      "code": "653170",
+      "code": "769390",
       "confirmationRequired": true,
       "takeover": true,
       "oldTokenRevoked": true,
@@ -43,7 +56,16 @@
     },
     {
       "mode": "sichuan",
-      "code": "564316",
+      "code": "733304",
+      "confirmationRequired": true,
+      "takeover": true,
+      "oldTokenRevoked": true,
+      "lastHumanExit": true,
+      "cleaned": true
+    },
+    {
+      "mode": "mcr",
+      "code": "540488",
       "confirmationRequired": true,
       "takeover": true,
       "oldTokenRevoked": true,

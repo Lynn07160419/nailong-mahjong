@@ -26,7 +26,7 @@ function choose(state){
  const option=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='pass')||options.filter(o=>o.kind==='discard').at(-1)||options[0];
  return option?{choice:option.id}:null;
 }
-for(const mode of ['riichi','sichuan'])test(`${mode}: WebSocket 退出确认、接管广播与旧会话隔离`,{timeout:15000},async()=>{
+for(const mode of ['riichi','sichuan','mcr'])test(`${mode}: WebSocket 退出确认、接管广播与旧会话隔离`,{timeout:15000},async()=>{
  const app=createMahjongServer({dataDir:null,botThinkMs:60000}),clients=[];
  try{
   app.server.listen(0,'127.0.0.1');await once(app.server,'listening');const url=`ws://127.0.0.1:${app.server.address().port}/ws`;
@@ -44,7 +44,7 @@ for(const mode of ['riichi','sichuan'])test(`${mode}: WebSocket 退出确认、�
   await clients[1].request({type:'leave'});assert(!app.store.rooms.has(code));
  }finally{for(const c of clients)c.close();await app.close();}
 });
-for(const mode of ['riichi','sichuan'])test(`${mode}: four real WebSockets play full match, privacy, reconnect, HTTP subpath`,{timeout:45000},async()=>{
+for(const mode of ['riichi','sichuan','mcr'])test(`${mode}: four real WebSockets play full match, privacy, reconnect, HTTP subpath`,{timeout:45000},async()=>{
  const dir=mkdtempSync(join(tmpdir(),'nai-network-')),app=createMahjongServer({dataDir:dir,basePath:'/mahjong',maxMessages:100000}),clients=[];
  try{
   app.server.listen(0,'127.0.0.1');await once(app.server,'listening');const port=app.server.address().port,base=`http://127.0.0.1:${port}/mahjong`;
@@ -75,7 +75,7 @@ for(const mode of ['riichi','sichuan'])test(`${mode}: four real WebSockets play 
  }finally{for(const c of clients)c.close();await app.close();rmSync(dir,{recursive:true,force:true});}
 });
 
-for(const mode of ['riichi','sichuan'])test(`${mode}: one WebSocket player and three server bots complete a match`,{timeout:45000},async()=>{
+for(const mode of ['riichi','sichuan','mcr'])test(`${mode}: one WebSocket player and three server bots complete a match`,{timeout:45000},async()=>{
  const dir=mkdtempSync(join(tmpdir(),'nai-solo-')),app=createMahjongServer({dataDir:dir,maxMessages:100000,botThinkMs:0,tickMs:1});let client;
  try{
   app.server.listen(0,'127.0.0.1');await once(app.server,'listening');

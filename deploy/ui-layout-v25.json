@@ -1,0 +1,100 @@
+{
+  "scene": "Local synthetic fixture: 27 discards per seat, three exposed melds; not a live game",
+  "measurements": [
+    {
+      "font": "\"Nai Sans\", sans-serif",
+      "page": [
+        1280,
+        720
+      ],
+      "riverOverflow": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "riverOverlaps": 0,
+      "tileWidth": 35.7109375,
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    {
+      "font": "\"Nai Sans\", sans-serif",
+      "page": [
+        1024,
+        768
+      ],
+      "riverOverflow": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "riverOverlaps": 0,
+      "tileWidth": 41.421875,
+      "viewport": [
+        1024,
+        768
+      ]
+    },
+    {
+      "font": "\"Nai Sans\", sans-serif",
+      "page": [
+        1366,
+        768
+      ],
+      "riverOverflow": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "riverOverlaps": 0,
+      "tileWidth": 41.421875,
+      "viewport": [
+        1366,
+        768
+      ]
+    },
+    {
+      "font": "\"Nai Sans\", sans-serif",
+      "page": [
+        844,
+        390
+      ],
+      "riverOverflow": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "riverOverlaps": 0,
+      "tileWidth": 22.8515625,
+      "viewport": [
+        844,
+        390
+      ]
+    },
+    {
+      "font": "\"Nai Sans\", sans-serif",
+      "page": [
+        568,
+        320
+      ],
+      "riverOverflow": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "riverOverlaps": 0,
+      "tileWidth": 15.3515625,
+      "viewport": [
+        568,
+        320
+      ]
+    }
+  ]
+}

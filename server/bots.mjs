@@ -1,5 +1,8 @@
 import Majiang from '@kobalab/majiang-core';
 import {WINDS} from '../game/tiles.js';
+import {chooseMcrAction} from './mcr-bot.mjs';
+import {chooseRiichiOption} from './riichi-bot.mjs';
+import {scoreSichuan} from './sichuan.mjs';
 
 const SUITS=['m','p','s'];
 const frequencies=codes=>{const out={};for(const code of codes)out[code]=(out[code]||0)+1;return out;};
@@ -30,14 +33,19 @@ function evaluator(view,me){
   const cache=new Map();
   return (codes,melds=me.melds)=>{
     const kept=codes.filter(c=>c[0]!==me.missing);
-    const key=kept.toSorted().join('')+'|'+melds.length;
+    const key=kept.toSorted().join('')+'|'+melds.map(m=>m.tiles.join('')+(m.concealed?'c':'o')).toSorted().join(',');
     if(cache.has(key))return cache.get(key);
     const hand=new Majiang.Shoupai(kept);
     hand._fulou=melds.map(m=>m.tiles[0][0]+m.tiles.map(c=>c[1]).join('')+(m.concealed?'':'-'));
     const shanten=distance(hand,view.mode);
     const useful=Majiang.Util.tingpai(hand,h=>distance(h,view.mode))||[];
     const available=useful.filter(c=>c[0]!==me.missing).reduce((n,c)=>n+Math.max(0,4-(seen[c]||0)),0);
-    const result={shanten,value:-shanten*10000+available*100+shape(kept)};
+    const counts=frequencies(kept),pairs=Object.values(counts).reduce((n,c)=>n+Math.floor(c/2),0);
+    const all=[...kept,...melds.flatMap(m=>m.tiles)];
+    const flush=SUITS.some(s=>all.filter(c=>c[0]===s).length>=all.length-1);
+    const potential=view.mode==='sichuan'?Math.min(8,(melds.length===0&&pairs>=5?4:1)*(flush?4:1)):1;
+    const winValue=shanten===0&&view.mode==='sichuan'?useful.reduce((n,c)=>n+Math.max(0,4-(seen[c]||0))*(scoreSichuan([...kept,c],melds,me.missing)?.base||0),0):available*potential;
+    const result={shanten,available,winValue,potential,value:-shanten*10000+available*100+winValue*12+shape(kept)};
     cache.set(key,result);return result;
   };
 }
@@ -67,9 +75,11 @@ function openYaku(view,me,codes,melds){
 /** Returns an engine action from a seat's private view, without hidden game state. */
 export function chooseBotAction(view,seat){
   const options=view.options;if(!options.length)return null;
+  if(view.mode==='mcr')return chooseMcrAction(view,seat);
   const action=option=>({decision:view.decision,choice:option.id});
   const immediate=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='continue');
   if(immediate)return action(immediate);
+  if(view.mode==='riichi'){const choice=chooseRiichiOption(view,seat);if(choice)return action(choice);}
   const me=view.players[seat],codes=me.hand.map(t=>t.code);
   if(view.phase==='exchange'){
     const candidates=SUITS.map(s=>me.hand.filter(t=>t.code[0]===s)).filter(a=>a.length>=3);
@@ -96,7 +106,20 @@ export function chooseBotAction(view,seat){
     if(view.mode==='riichi'&&!next.melds.every(m=>m.concealed)&&!openYaku(view,me,next.hand,next.melds))continue;
     const result=option.kind==='kong'?evaluate(next.hand,next.melds):
       [...new Set(next.hand)].map(c=>evaluate(remove(next.hand,[c]),next.melds)).sort((a,b)=>b.value-a.value)[0];
-    if(result&&(result.shanten<baseline.shanten||(option.kind==='kong'&&result.shanten<=baseline.shanten)))calls.push({option,...result});
+    if(!result||!result.available)continue;
+    if(option.kind==='kong'){
+      // A kong must preserve both distance and live waits. Near exhaustion,
+      // collecting kong points with an unready hand risks returning them.
+      const active=view.players.filter(p=>!p.won).length;
+      if(result.shanten>baseline.shanten||result.available<baseline.available||result.winValue<baseline.winValue)continue;
+      if(view.mode==='sichuan'&&result.shanten>0&&view.remaining<=active*2)continue;
+    }else{
+      if(result.shanten>=baseline.shanten)continue;
+      // Preserve a valuable nearly-ready seven-pairs/flush hand unless the
+      // faster open hand compensates with enough live winning tiles.
+      if(view.mode==='sichuan'&&baseline.shanten<=1&&baseline.potential>result.potential&&view.remaining>12&&result.winValue*2<baseline.winValue)continue;
+    }
+    calls.push({option,...result});
   }
   if(calls.length)return action(calls.sort((a,b)=>b.value-a.value)[0].option);
   const riichi=ranked(options.filter(o=>o.kind==='riichi'))[0];

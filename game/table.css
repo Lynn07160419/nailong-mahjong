@@ -1,0 +1,271 @@
+/* Four bounded discard lanes share the felt; none grows into another seat. */
+.river-grid { display: contents; }
+.discard-riichi { display: none; }
+.in-game #app { height: 100dvh; display: grid; grid-template-rows: 48px minmax(0, 1fr); }
+.in-game .topbar { width: 100%; height: 48px; max-width: 1680px; padding: 0 24px; gap: 20px; }
+.in-game .brand { font-size: 19px; }
+.header-round { color: #697d65; font-size: 12px; margin-right: auto; white-space: nowrap; }
+.in-game .topbar nav { gap: 18px; }
+.in-game .topbar nav .text-button { min-height: 40px; }
+.table-menu-button { min-height: 40px; padding: 6px 15px; background: #e8eadb; border-radius: 8px; font-size: 13px; }
+.in-game .game-page { --shelf-height: 36px; --hand-height: 156px; width: 100%; height: 100%; max-width: 1680px; min-height: 0; padding: 2px 18px 8px; margin: 0 auto; display: grid; grid-template-rows: var(--shelf-height) minmax(0, 1fr) var(--hand-height); row-gap: 5px; }
+.in-game .game-page.mode-sichuan { --shelf-height: 0px; }
+.mode-sichuan .game-topline { visibility: hidden; }
+.in-game .game-topline { height: 100%; justify-content: flex-start; gap: 20px; overflow-x: auto; min-width: 0; white-space: nowrap; padding: 0 6px; scrollbar-width: thin; }
+.dora-current, .dora-indicators, .dora-pair { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.dora-current strong { font-size: 12px; color: #42623f; }
+.dora-current img { width: 23px; height: 32px; }
+.dora-pair b { font-size: 11px; font-weight: 500; }
+.dora-pair { position: relative; display: block; width: 27px; height: 35px; }
+.dora-current .dora-pair img { width: 27px; height: 35px; }
+.dora-current .dora-pair b { position: absolute; left: 2px; right: 2px; top: 2px; font-size: 9px; line-height: 10px; text-align: left; font-weight: 600; background: #faf8ef; border-radius: 2px; }
+.dora-indicators { color: #879279; font-size: 10px; padding-left: 16px; border-left: 1px solid #d5dccb; }
+.dora-indicators img { width: 20px; height: 28px; }
+.game-topline [data-ui=dora-help] { width: 26px; height: 26px; min-height: 26px; border-radius: 50%; border: 1px solid #a6b08d; flex-shrink: 0; }
+.in-game .mahjong-table { height: 100%; min-height: 0; container-type: size; --tile-w: clamp(30px, min(calc((100cqw - 110px) / 21), calc((100cqh - 30px) / 9)), 48px); --tile-h: calc(var(--tile-w) * 1.4); --river-gap: 3px; --river-wide: calc(var(--tile-w) * 9 + var(--river-gap) * 8); --side-wide: calc(var(--tile-w) * 6 + var(--river-gap) * 5); --lane-gap: 24px; border-radius: 18px; }
+.in-game .river { display: block; width: var(--river-wide); left: auto; right: auto; top: auto; bottom: auto; transform: none; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #a9bd8a66 transparent; overscroll-behavior: contain; padding: 3px; border-radius: 3px; }
+.in-game .river-grid { display: grid; grid-template-columns: repeat(9, var(--tile-w)); grid-auto-rows: var(--tile-h); gap: var(--river-gap); }
+.in-game .river-tile { position: relative; width: var(--tile-w); height: var(--tile-h); }
+.in-game .river-tile.riichi-tile { transform: none; outline: 2px solid #e9cd73; outline-offset: -2px; }
+.in-game .discard-riichi { display: block; position: absolute; right: 1px; bottom: 2px; padding: 0 2px; background: #e5c768; color: #4b4d2d; font-size: 9px; line-height: 13px; border-radius: 2px; }
+.in-game .river-top, .in-game .river-bottom { left: calc(50% - var(--river-wide) / 2); width: calc(var(--river-wide) + 6px); }
+.in-game .river-top { top: 68px; bottom: calc(50% + 38px); }
+.in-game .river-bottom { top: calc(50% + 66px); bottom: 12px; }
+.in-game .river-left, .in-game .river-right { width: calc(var(--side-wide) + 6px); top: calc(50% - 22px); bottom: 12px; }
+.in-game .river-left { left: 20px; right: auto; }
+.in-game .river-right { right: 20px; left: auto; }
+.in-game .river-left .river-grid, .in-game .river-right .river-grid { grid-template-columns: repeat(6, var(--tile-w)); }
+.in-game .opponent { width: var(--side-wide); gap: 6px; align-items: center; }
+.in-game .seat-top { top: 9px; left: 50%; right: auto; transform: translateX(-50%); width: var(--river-wide); flex-direction: row; justify-content: center; gap: 18px; }
+.in-game .seat-left, .in-game .seat-right { top: calc(50% - 115px); bottom: auto; transform: none; flex-direction: column; }
+.in-game .seat-left { left: 23px; right: auto; }
+.in-game .seat-right { right: 23px; left: auto; }
+.in-game .player-meta { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 2px 9px; max-width: 100%; width: 100%; line-height: 1.3; min-width: 0; }
+.in-game .player-avatar { width: 52px; height: 52px; grid-row: 1 / 3; }
+.in-game .player-avatar .wind-chip { width: 18px; height: 18px; font-size: 10px; }
+.in-game .player-meta b { max-width: 100%; font-size: 13px; }
+.in-game .player-meta small { font-size: 9px; }
+.in-game .player-score { font-size: 12px; margin-top: 3px; }
+.in-game .seat-status { grid-column: 2; font-size: 10px; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.in-game .opponent-cards { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; max-height: 38px; overflow: auto; scrollbar-width: thin; flex-shrink: 0; }
+.in-game .seat-top .opponent-cards { max-width: 95px; }
+.in-game .opponent-cards .opponent-hand { display: flex; gap: 1px; }
+.in-game .opponent-cards .opponent-hand:not(.revealed)>img:nth-child(n+4) { display: none; }
+.in-game .opponent-cards .opponent-hand img { width: 15px; height: 21px; flex-shrink: 0; }
+.in-game .hand-count { font-size: 10px; color: #c8d3ac; white-space: nowrap; }
+.in-game .opponent .melds { flex-wrap: nowrap; max-width: none; gap: 4px; }
+.in-game .opponent .meld img { width: 18px; height: 25px; }
+.in-game .table-center { top: calc(50% + 14px); width: 122px; height: 80px; border-radius: 15px; box-shadow: none; background: #173f3533; }
+.in-game .table-center strong { font-size: 16px; margin: 0 0 3px; }
+.in-game .table-center .sticks { font-size: 9px; margin-top: 3px; }
+.in-game .turn-clock { width: 31px; height: 31px; min-width: 31px; font-size: 14px; left: calc(100% + 5px); bottom: 24px; box-shadow: none; }
+.in-game .hand-area { min-width: 0; min-height: 0; padding: 2px 6px 0; display: grid; grid-template-rows: 36px minmax(0, 1fr) 24px; }
+.in-game .action-line { min-width: 0; min-height: 0; gap: 18px; margin: 0; align-items: center; flex-wrap: nowrap; }
+.in-game .self-meta { position: static; width: 170px; min-width: 0; flex-shrink: 0; display: block; }
+.in-game .self-meta .player-meta { grid-template-columns: 30px minmax(0, 1fr); gap: 0 9px; }
+.in-game .self-meta .player-avatar { width: 30px; height: 30px; grid-row: auto; }
+.in-game .self-meta .player-avatar .wind-chip { width: 14px; height: 14px; font-size: 9px; }
+.in-game .self-meta .player-meta b { color: #36583c; font-size: 12px; }
+.in-game .self-meta .player-score { color: #6a7e60; font-size: 10px; margin: 1px 0 0; }
+.in-game .self-meta .seat-status { display: none; }
+.in-game .turn-prompt { flex: 1 1 0; min-width: 0; font-size: 12px; line-height: 1.45; }
+.in-game .game-actions { flex: 0 1 auto; min-width: 0; max-width: 60%; gap: 7px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.in-game .game-actions .button { min-height: 34px; font-size: 12px; padding: 6px 16px; flex-shrink: 0; }
+.in-game .hand-rail, .in-game .hand-rail.with-names { min-height: 0; padding: 7px 0 12px; align-items: center; gap: 4px; }
+.in-game .hand-tile { width: 56px; max-width: 56px; }
+.in-game .hand-tile.drawn { margin-left: 12px; }
+.in-game .hand-footer { margin: 0; min-height: 0; gap: 16px; flex-wrap: nowrap; font-size: 10px; }
+.in-game .hand-footer .text-button { min-height: 24px; padding: 3px 0; font-size: 10px; }
+.in-game .hand-footer>span { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-game .self-melds { margin-right: 18px; flex-shrink: 0; }
+.in-game .self-melds .meld img { width: 32px; height: 45px; }
+#table-menu { width: 410px; max-width: calc(100vw - 28px); max-height: 92dvh; border: 0; border-radius: 16px; padding: 22px 26px; color: var(--ink); background: var(--paper); overflow-y: auto; }
+#table-menu::backdrop { background: #0c2d26a8; backdrop-filter: blur(5px); }
+.menu-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.menu-heading h2 { font-size: 21px; }
+#table-menu .dialog-x { position: static; width: 44px; height: 44px; }
+.menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 16px; margin-top: 15px; }
+.menu-actions button { min-height: 48px; padding: 10px 8px; font-size: 13px; background: transparent; border-bottom: 1px solid #dce1d0; text-align: left; }
+.menu-actions button:hover { color: #96732e; background: #efecdf; }
+.menu-actions [data-ui=leave] { color: #9c694e; }
+
+.phone-landscape.in-game #app { grid-template-rows: 38px minmax(0, 1fr); }
+.phone-landscape.in-game .topbar { height: 38px; padding: 0 max(12px, env(safe-area-inset-left)); gap: 14px; }
+.phone-landscape.in-game .brand { font-size: 15px; }
+.phone-landscape .header-round { font-size: 10px; }
+.phone-landscape.in-game .topbar nav { gap: 10px; }
+.phone-landscape.in-game .topbar nav .text-button { min-height: 36px; font-size: 11px; }
+.phone-landscape .room-code>span, .phone-landscape .room-code>.ui-icon { display: none; }
+.phone-landscape .table-menu-button { min-height: 36px; padding: 5px 12px; font-size: 12px; }
+.phone-landscape.in-game .game-page { --shelf-height: 30px; --hand-height: 126px; padding: 0 max(8px, env(safe-area-inset-left)) max(2px, env(safe-area-inset-bottom)); grid-template-rows: var(--shelf-height) minmax(0, 1fr) var(--hand-height); gap: 3px; }
+.phone-landscape.in-game .game-topline { height: 100%; gap: 12px; padding: 0 4px; }
+.phone-landscape .dora-current strong { font-size: 11px; }
+.phone-landscape .dora-current img { width: 19px; height: 27px; }
+.phone-landscape .dora-pair b { font-size: 10px; }
+.phone-landscape .dora-pair { width: 23px; height: 29px; }
+.phone-landscape .dora-current .dora-pair img { width: 23px; height: 29px; }
+.phone-landscape .dora-current .dora-pair b { font-size: 8px; line-height: 9px; top: 1px; }
+.phone-landscape .dora-indicators { padding-left: 10px; gap: 5px; font-size: 9px; }
+.phone-landscape .dora-indicators img { width: 17px; height: 24px; }
+.phone-landscape.in-game .mahjong-table { --tile-w: clamp(19px, min(calc((100cqw - 100px) / 21), calc((100cqh - 32px) / 6)), 27px); --river-gap: 2px; --lane-gap: 18px; border-radius: 11px; }
+.phone-landscape.in-game .river-top { top: 34px; bottom: calc(50% + 7px); }
+.phone-landscape.in-game .river-bottom { top: calc(50% + 39px); bottom: 4px; }
+.phone-landscape.in-game .river-left, .phone-landscape.in-game .river-right { top: calc(50% + 6px); bottom: 4px; }
+.phone-landscape.in-game .seat-top { top: 3px; gap: 10px; }
+.phone-landscape.in-game .seat-left, .phone-landscape.in-game .seat-right { top: calc(50% - 48px); gap: 3px; }
+.phone-landscape.in-game .player-meta { grid-template-columns: 28px minmax(0, 1fr); gap: 1px 7px; }
+.phone-landscape.in-game .player-avatar { width: 28px; height: 28px; }
+.phone-landscape.in-game .player-avatar .wind-chip { width: 13px; height: 13px; font-size: 8px; }
+.phone-landscape.in-game .player-meta b { font-size: 11px; }
+.phone-landscape.in-game .player-score { font-size: 10px; margin-top: 1px; }
+.phone-landscape.in-game .seat-status { display: none; }
+.phone-landscape.in-game .opponent-cards { gap: 4px; max-height: 24px; }
+.phone-landscape.in-game .opponent-cards .opponent-hand img { width: 11px; height: 16px; }
+.phone-landscape.in-game .hand-count { font-size: 9px; }
+.phone-landscape.in-game .seat-top .opponent-cards { max-width: 51px; }
+.phone-landscape.in-game .seat-top .opponent-hand:not(.revealed)>img:nth-child(n+2) { display: none; }
+.phone-landscape.in-game .opponent .meld img { width: 12px; height: 17px; }
+.phone-landscape.in-game .table-center { top: calc(50% + 16px); width: 100px; height: 28px; background: transparent; border-radius: 0; flex-direction: row; gap: 9px; }
+.phone-landscape.in-game .table-center strong, .phone-landscape.in-game .table-center .sticks { display: none; }
+.phone-landscape.in-game .table-center .wall-count { font-size: 10px; }
+.phone-landscape.in-game .table-center .wall-count b { font-size: 13px; }
+.phone-landscape.in-game .turn-clock { position: static; width: 27px; height: 27px; min-width: 27px; font-size: 12px; }
+.phone-landscape.in-game .hand-area { padding: 0 3px; grid-template-rows: 36px minmax(0, 1fr) 22px; }
+.phone-landscape.in-game .action-line { gap: 12px; }
+.phone-landscape.in-game .self-meta { width: 118px; }
+.phone-landscape.in-game .self-meta .player-meta { grid-template-columns: 25px minmax(0, 1fr); gap: 0 7px; }
+.phone-landscape.in-game .self-meta .player-avatar { width: 25px; height: 25px; }
+.phone-landscape.in-game .self-meta .player-meta b { font-size: 11px; }
+.phone-landscape.in-game .turn-prompt { font-size: 11px; }
+.phone-landscape.in-game .game-actions { max-width: 48%; }
+.phone-landscape.in-game .game-actions .button { min-height: 35px; font-size: 12px; padding: 6px 13px; }
+.phone-landscape.in-game .hand-rail, .phone-landscape.in-game .hand-rail.with-names { padding: 3px 0; gap: 3px; }
+.phone-landscape.in-game .hand-tile { width: min(46px, calc((100vw - 80px) / 14)); max-width: 46px; }
+.phone-landscape.in-game .hand-tile.drawn { margin-left: 8px; }
+.phone-landscape.in-game .hand-footer { gap: 14px; font-size: 9px; }
+.phone-landscape.in-game .hand-footer .text-button { min-height: 22px; font-size: 10px; padding: 2px 0; }
+.phone-landscape.in-game .self-melds { margin-right: 6px; }
+.phone-landscape.in-game .self-melds .meld img { width: 19px; height: 27px; }
+.phone-landscape.in-game .discard-riichi { font-size: 7px; line-height: 10px; padding: 0 1px; }
+@media (max-height: 360px) {
+  .phone-landscape.in-game .game-page { --hand-height: 108px; }
+  .phone-landscape.in-game .river-top { top: 31px; }
+  .phone-landscape.in-game .river-left, .phone-landscape.in-game .river-right { top: 58px; }
+  .phone-landscape.in-game .seat-left, .phone-landscape.in-game .seat-right { top: 6px; }
+  .phone-landscape.in-game .hand-tile { max-width: 38px; }
+  .phone-landscape.in-game .self-meta { width: 94px; }
+  .phone-landscape.in-game .header-round { font-size: 9px; }
+}
+
+.compact-hud, .table-self { display: none; }
+/* A short landscape screen uses four wide lanes. 28 discards per seat stay
+   visible in two rows, rather than clipping narrow cross-shaped rivers. */
+.phone-landscape.in-game .game-page { --hand-height: 106px; }
+.phone-landscape.in-game .compact-hud { display: flex; align-items: center; gap: 8px; color: #5a6e51; font-size: 10px; white-space: nowrap; }
+.phone-landscape.in-game .compact-hud .turn-clock { width: 25px; height: 25px; min-width: 25px; }
+.phone-landscape.in-game .mahjong-table { --tile-w: clamp(15px, min(calc((100cqw - 96px) / 28), calc((50cqh - 40px) / 2.8)), 29px); --river-wide: calc(var(--tile-w) * 14 + 26px); --side-wide: var(--river-wide); }
+.phone-landscape.in-game .table-center { display: none; }
+.phone-landscape.in-game .opponent, .phone-landscape.in-game .table-self { position: absolute; display: flex; flex-direction: row; justify-content: space-between; align-items: center; width: calc(50% - 30px); height: 27px; transform: none; gap: 8px; }
+.phone-landscape.in-game .seat-top { left: 14px; top: 3px; }
+.phone-landscape.in-game .seat-right { left: calc(50% + 10px); right: auto; top: 3px; }
+.phone-landscape.in-game .seat-left { left: 14px; top: calc(50% + 1px); }
+.phone-landscape.in-game .table-self { left: calc(50% + 10px); top: calc(50% + 1px); }
+.phone-landscape.in-game .opponent .player-meta, .phone-landscape.in-game .table-self .player-meta { grid-template-columns: 26px minmax(0, 1fr); width: auto; flex: 1 1 0; }
+.phone-landscape.in-game .player-avatar { width: 26px; height: 26px; }
+.phone-landscape.in-game .player-meta b { font-size: 10px; }
+.phone-landscape.in-game .player-score { font-size: 9px; }
+.phone-landscape.in-game .opponent-cards { max-width: 48%; }
+.phone-landscape.in-game .seat-top .opponent-cards { max-width: 48%; }
+.phone-landscape.in-game .opponent-cards .opponent-hand:not(.revealed)>img:nth-child(n+2) { display: none; }
+.phone-landscape.in-game .river, .phone-landscape.in-game .river-left, .phone-landscape.in-game .river-right { width: calc(var(--river-wide) + 6px); padding: 2px; }
+.phone-landscape.in-game .river-grid, .phone-landscape.in-game .river-left .river-grid, .phone-landscape.in-game .river-right .river-grid { grid-template-columns: repeat(14, var(--tile-w)); }
+.phone-landscape.in-game .river-top, .phone-landscape.in-game .river-right { top: 31px; bottom: calc(50% + 3px); }
+.phone-landscape.in-game .river-left, .phone-landscape.in-game .river-bottom { top: calc(50% + 29px); bottom: 5px; }
+.phone-landscape.in-game .river-top, .phone-landscape.in-game .river-left { left: 12px; right: auto; }
+.phone-landscape.in-game .river-right, .phone-landscape.in-game .river-bottom { left: calc(50% + 8px); right: auto; }
+.phone-landscape.in-game .hand-area { grid-template-rows: 36px minmax(0, 1fr); }
+.phone-landscape.in-game .self-meta, .phone-landscape.in-game .hand-footer { display: none; }
+.phone-landscape.in-game .action-line { gap: 10px; }
+@media (max-height: 360px) {
+  .phone-landscape.in-game .game-page { --hand-height: 94px; }
+  .phone-landscape.in-game .header-round { max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+  .phone-landscape.in-game .compact-hud { gap: 4px; }
+  .phone-landscape.in-game .topbar { gap: 10px; }
+}
+
+.in-game:not(.phone-landscape) .mahjong-table { --tile-w: clamp(25px, min(calc((100cqw - 110px) / 21), calc((100cqh - 160px) / 8.4)), 48px); }
+.in-game:not(.phone-landscape) .river-top { top: 64px; bottom: calc(50% + 4px); }
+.in-game:not(.phone-landscape) .river-bottom { top: calc(50% + 48px); bottom: 10px; }
+.in-game:not(.phone-landscape) .seat-left, .in-game:not(.phone-landscape) .seat-right { top: 68px; }
+.in-game:not(.phone-landscape) .river-left, .in-game:not(.phone-landscape) .river-right { top: 160px; bottom: 10px; }
+.in-game:not(.phone-landscape) .table-center { top: calc(50% + 20px); height: 44px; }
+.in-game:not(.phone-landscape) .table-center strong { font-size: 13px; }
+.in-game:not(.phone-landscape) .table-center .wall-count { font-size: 10px; }
+.in-game:not(.phone-landscape) .table-center .wall-count b { font-size: 17px; }
+.in-game:not(.phone-landscape) .table-center .sticks { position: absolute; left: calc(100% + 12px); top: 26px; width: 102px; text-align: left; white-space: nowrap; }
+.in-game:not(.phone-landscape) .table-center .turn-clock { bottom: 8px; }
+.in-game .opponent-cards.has-melds .opponent-hand:not(.revealed) { display: none; }
+.in-game .seat-top .opponent-cards { max-width: 65%; }
+.in-game .opponent .meld img { width: 22px; height: 31px; }
+.phone-landscape.in-game .opponent-cards, .phone-landscape.in-game .seat-top .opponent-cards { max-width: 65%; max-height: 27px; }
+.phone-landscape.in-game .opponent .meld img { width: 18px; height: 25px; }
+@media (max-height: 360px) {
+  .phone-landscape.in-game #app { grid-template-rows: 32px minmax(0, 1fr); }
+  .phone-landscape.in-game .topbar { height: 32px; }
+  .phone-landscape.in-game .topbar nav .text-button, .phone-landscape.in-game .table-menu-button { min-height: 30px; }
+  .phone-landscape.in-game .game-page { --hand-height: 88px; --shelf-height: 26px; }
+  .phone-landscape.in-game .hand-area { grid-template-rows: 32px minmax(0, 1fr); }
+  .phone-landscape.in-game .game-actions .button { min-height: 32px; }
+}
+.in-game .opponent .melds { position: static; inset: auto; flex-shrink: 0; }
+.in-game .opponent .meld { flex-shrink: 0; }
+.in-game .opponent .opponent-hand.revealed { flex-wrap: nowrap; max-width: none; flex-shrink: 0; }
+.menu-heading { position: sticky; top: -22px; background: var(--paper); z-index: 1; }
+.mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mode-tabs button { flex-direction: column; align-items: flex-start; gap: 8px; }
+.mode-tabs button small { white-space: normal; line-height: 1.6; }
+.mode-tabs .mode-check { position: absolute; right: 2px; top: 12px; }
+.mode-tabs button { min-height: 62px; }
+.in-game .flower-count { display: inline-flex; align-items: center; color: #efdb8c; padding: 0 3px; min-height: 19px; margin-left: 3px; background: none; border-bottom: 1px dotted #d9ca82; font-size: inherit; }
+.in-game .self-meta .flower-count { color: #77642e; }
+.flower-gallery { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.flower-gallery img { width: 60px; }
+.mcr-wait-note { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 11px; }
+.mcr-wait-note .text-button { flex-shrink: 0; min-height: 28px; font-size: 11px; }
+.mcr-wait-tile { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; }
+.mcr-wait-tile img { width: 23px; height: 32px; }
+#mcr-pattern-dialog { width: 760px; max-width: calc(100vw - 24px); max-height: 92dvh; padding: 0; border: 0; border-radius: 14px; color: var(--ink); background: var(--paper); overflow: hidden; }
+#mcr-pattern-dialog[open] { display: flex; flex-direction: column; }
+#mcr-pattern-dialog::backdrop { background: #0c281ca8; backdrop-filter: blur(4px); }
+#mcr-pattern-dialog .learn-header { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+#mcr-pattern-dialog h2 { font-size: 22px; margin: 0 0 5px; }
+#mcr-pattern-dialog .learn-header p { font-size: 11px; margin: 0; color: #79846b; }
+#mcr-pattern-dialog .dialog-x { position: static; flex-shrink: 0; width: 44px; height: 44px; }
+.pattern-scroll { overflow: auto; padding: 16px 24px 28px; }
+.pattern-scroll label { display: block; font-size: 12px; margin-bottom: 8px; }
+.pattern-scroll input { width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid #a2ad91; background: transparent; color: var(--ink); font-size: 16px; border-radius: 0; }
+.pattern-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.pattern-list article { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.pattern-list article>div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.pattern-list b { color: #94782f; white-space: nowrap; }
+.pattern-list p { font-size: 12px; color: #6c795f; line-height: 1.8; margin: 8px 0 0; }
+.phone-landscape .mcr-wait-tile img { width: 18px; height: 25px; }
+.phone-landscape .mcr-wait-note { font-size: 10px; gap: 8px; }
+.phone-landscape.in-game .flower-count { min-height: 15px; }
+@media (max-width: 560px) { .pattern-list { grid-template-columns: 1fr; } }
+/* Keep the desktop lobby within a typical laptop screen as well. */
+@media (min-width: 1000px) and (max-height: 850px) {
+  body:not(.in-game) .topbar { height: 64px; }
+  body:not(.in-game) .home { padding-block: 24px 18px; min-height: calc(100dvh - 112px); }
+  .home-intro h1 { font-size: 72px; margin-block: 12px 16px; }
+  .home-art { height: 208px; transform: scale(.88); transform-origin: left top; }
+  .entry-heading { margin-bottom: 16px; }
+  .tutorial-entry { padding-block: 11px; margin: 0 0 14px; }
+  .or-line { margin-block: 18px; }
+  #nickname { margin-bottom: 8px; padding-block: 8px; }
+  .mode-tabs button { padding-block: 10px; gap: 6px; min-height: 0; }
+  .mode-tabs button small { margin-top: 4px; }
+  .mode-symbol { width: 32px; height: 35px; font-size: 21px; }
+  .room-settings { margin-block: 12px 14px; }
+  .home-footer { min-height: 48px; padding-block: 14px; }
+}

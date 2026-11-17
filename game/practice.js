@@ -1,10 +1,12 @@
 import {compactCodes,tileName} from './tiles.js';
+import {mcrExercises} from './mcr-guide.js';
 
 const common=[
   {id:'recognize',title:'先和三筒打个招呼',instruction:'点一下三筒。圆眼睛是筒子，数一数有几个。',hand:['m3','p3','s3','s1'],kind:'recognize',target:'p3',success:'对啦，三只圆眼睛就是三筒。奶狗是万子，奶鼠竹节是条子，奶鸡是一条。'},
   {id:'sequence',title:'亲手凑一组顺子',instruction:'选出同一花色、数字连续的三张牌，再确认。',hand:compactCodes('m123p25s8'),kind:'sequence',count:3,confirm:'组成顺子',success:'一二三万组成一组顺子。常见胡牌需要四组顺子或刻子，再加一对；七对等特殊牌型另算。'}
 ];
 export const exercises={
+  mcr:mcrExercises,
   sichuan:[...common,
     {id:'exchange',title:'换三张，选同一门',instruction:'从这副手牌选三张同花色牌，交给另一家。选中的牌可以再点一下取消。',hand:compactCodes('m149p23456s23456'),kind:'exchange',count:3,confirm:'确认换三张',incoming:compactCodes('p789'),success:'三张同花色，交换成功！亮起来的是换入的牌。实战中等四家选好，再按这一局的交换方向一起换。'},
     {id:'missing',title:'给这副牌定个缺',instruction:'这手牌万子最少。试着选择万子作为缺门。',hand:compactCodes('m19p123456s23456'),kind:'choice',choices:[['m','缺万'],['p','缺筒'],['s','缺条']],answer:'m',hint:'这手牌只有两张万子，先练习定缺万。定缺后要把万子全部打完。',success:'已定缺万。本局有万子时必须先打万子，不能碰杠万子，留着万子也不能胡。'},
@@ -22,10 +24,10 @@ export const exercises={
 };
 
 export class Practice {
-  constructor(mode='sichuan'){this.mode=mode==='riichi'?'riichi':'sichuan';this.step=0;this.completed=new Set();this.reset();}
+  constructor(mode='sichuan'){this.mode=Object.hasOwn(exercises,mode)?mode:'sichuan';this.step=0;this.completed=new Set();this.reset();}
   get lessons(){return exercises[this.mode];}
-  get lesson(){return this.lessons[this.step];}
-  reset(){this.selected=new Set();this.done=false;this.feedback='';this.correct=false;this.discarded=null;}
+  get lesson(){const lesson=this.lessons[this.step];return lesson.stages?{...lesson,...lesson.stages[this.stage]}:lesson;}
+  reset(){this.stage=0;this.selected=new Set();this.done=false;this.feedback='';this.correct=false;this.discarded=null;}
   select(index){
     const lesson=this.lesson;
     if(this.done||!Number.isInteger(index)||!lesson.hand[index]||lesson.kind==='choice')return;
@@ -40,20 +42,21 @@ export class Practice {
     if(this.done)return;
     const lesson=this.lesson,tiles=[...this.selected].map(i=>lesson.hand[i]);
     let valid=false,hint='再试一次。';
-    if(lesson.kind==='recognize'){valid=tiles[0]===lesson.target;hint='看看花色，再数一数圆眼睛。这一步找的是三筒。';}
+    if(lesson.kind==='recognize'){valid=tiles[0]===lesson.target;hint=`这一步找的是${tileName(lesson.target)}，看看牌面和左上角名称。`;}
     if(lesson.kind==='sequence'){
       const values=tiles.map(t=>+t[1]).sort((a,b)=>a-b);
       valid=tiles.length===3&&tiles.every(t=>t[0]===tiles[0][0]&&t[0]!=='z')&&values[1]===values[0]+1&&values[2]===values[1]+1;
       hint='顺子要同花色、三个连续数字。试试一万、二万、三万。';
     }
     if(lesson.kind==='exchange'){valid=tiles.length===3&&tiles.every(t=>t[0]===tiles[0][0]);hint='换三张必须是同一花色的三张牌，不能把万、筒、条混在一起。';}
-    if(lesson.kind==='discard'){valid=tiles.length===1&&tiles[0]===lesson.target;hint='这局定缺万，先打出手里唯一的九万。';}
+    if(lesson.kind==='discard'){valid=tiles.length===1&&tiles[0]===lesson.target;hint=`请先打出${tileName(lesson.target)}。`;}
     if(lesson.kind==='riichi'){
       valid=tiles.length===1&&lesson.eligible.includes(tiles[0])&&action==='riichi';
       hint=action==='silent'?'这是默听，会保留普通听牌。这一步练习立直，请再点“立直打出”。':'先选一张有金边的字牌，打出后才能听牌并立直。';
     }
     if(lesson.kind==='choice'){valid=action===lesson.answer;hint=lesson.hint;}
     this.correct=valid;this.feedback=valid?lesson.success:hint;
+    if(valid&&lesson.stages&&this.stage<lesson.stages.length-1){this.stage++;this.selected.clear();return;}
     if(valid){this.done=true;this.completed.add(this.step);if(['discard','riichi'].includes(lesson.kind))this.discarded=tiles[0];}
   }
   go(index){

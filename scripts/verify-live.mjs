@@ -18,17 +18,17 @@ class Client extends EventEmitter {
  close(){this.ws.close();}
 }
 const reports=[];
-for(const path of ['','game/app.js','game/game.css','game/theme.css','game/experience.css','game/practice.js','game/orientation.js','game/learn.js','game/tiles.js','styles.css','catalog.html','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/manifest.json','api/health'])assert.equal((await fetch(new URL(path,base))).status,200,path);
+for(const path of ['','game/app.js','game/game.css','game/theme.css','game/experience.css','game/table.css','game/fonts.css','game/labels.js','game/modes.js','game/mcr-guide.js','game/mcr-patterns.js','game/practice.js','game/orientation.js','game/learn.js','game/tiles.js','styles.css','assets/fonts/noto-sans-sc-ui-v1.woff2','assets/fonts/noto-sans-sc-extra-v1.woff2','catalog.html','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/manifest.json','api/health'])assert.equal((await fetch(new URL(path,base))).status,200,path);
 for(const path of ['.data/rooms.json','server/index.mjs'])assert.equal((await fetch(new URL(path,base))).status,404,path);
 const expectedVersion=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
 assert.deepEqual(await (await fetch(new URL('api/health',base))).json(),{ok:true,version:expectedVersion});
-for(const path of ['index.html','game/app.js','game/theme.css','game/experience.css','game/practice.js','game/orientation.js','game/learn.js','game/tiles.js','styles.css','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/honor-red.png']){
+for(const path of ['index.html','game/app.js','game/theme.css','game/experience.css','game/table.css','game/fonts.css','game/labels.js','game/modes.js','game/mcr-guide.js','game/mcr-patterns.js','game/practice.js','game/orientation.js','game/learn.js','game/tiles.js','styles.css','assets/fonts/noto-sans-sc-ui-v1.woff2','assets/fonts/noto-sans-sc-extra-v1.woff2','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/honor-red.png']){
  const online=Buffer.from(await (await fetch(new URL(path,base))).arrayBuffer());
  const local=await readFile(new URL('../'+path,import.meta.url));
  assert.equal(createHash('sha256').update(online).digest('hex'),createHash('sha256').update(local).digest('hex'),path);
 }
 console.log('PASS: '+base.protocol+' resources at '+base.pathname+', private-file denial, version and UI asset checksums.');
-for(const mode of ['riichi','sichuan']){
+for(const mode of ['riichi','sichuan','mcr']){
  const clients=[];let code,finished=false;
  try{
   for(let i=0;i<4;i++)clients.push(await new Client().open());
@@ -60,7 +60,7 @@ for(const mode of ['riichi','sichuan']){
  }finally{for(const c of clients)c.close();if(code&&!finished)console.error('Unfinished test room retained for recovery: '+code);}
 }
 const exitReports=[];
-for(const mode of ['riichi','sichuan']){
+for(const mode of ['riichi','sichuan','mcr']){
  const clients=[];let code;
  try{
   for(let i=0;i<2;i++)clients.push(await new Client().open());

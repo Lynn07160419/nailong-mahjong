@@ -1,0 +1,22 @@
+{
+  "version": "2.5.0",
+  "url": "http://39.96.206.228:8444/",
+  "time": "2026-11-17T11:48:18.915Z",
+  "reports": [
+    {
+      "mode": "mcr",
+      "code": "961025",
+      "steps": 65,
+      "continuedAfterHarnessTimeout": false,
+      "scoredRounds": 4,
+      "scores": [
+        1,
+        -32,
+        -86,
+        117
+      ],
+      "finished": true,
+      "cleaned": true
+    }
+  ]
+}

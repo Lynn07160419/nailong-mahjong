@@ -1,0 +1,8 @@
+{
+  "upstream": "https://github.com/summerinsects/mahjong-algorithm",
+  "commit": "44a178af08bf11f82a8993fddbe2fe8876ddd8f3",
+  "ruleSetId": "mcr-wmo2014-v1",
+  "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.74 (1092ec30a3fb1d46b1782ff1b4db5094d3d06ae5)",
+  "artifactSha256": "59ca2f730238de4c47b43d65c68ef0f37dbed5666b3a2856168e80aae2c9a2fc",
+  "patchSha256": "6bb57623c197803439ee3b63b542d93de5d241b661f397a0241a446cb99e7a7e"
+}

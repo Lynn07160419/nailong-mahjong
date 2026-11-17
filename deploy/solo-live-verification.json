@@ -1,33 +1,50 @@
 {
-  "url": "https://39.96.206.228/mahjong/",
-  "time": "2026-11-17T03:41:41.663Z",
+  "version": "2.5.0",
+  "url": "http://39.96.206.228:8444/",
+  "time": "2026-11-17T11:48:18.915Z",
+  "checks": "public HTTP/WS; one human client plus three server bots; reconnect, complete matches, automatic scores, privacy and cleanup",
   "reports": [
     {
       "mode": "sichuan",
-      "code": "881449",
-      "steps": 2,
-      "continuedAfterHarnessTimeout": true,
+      "code": "904223",
+      "steps": 88,
+      "continuedAfterHarnessTimeout": false,
       "scoredRounds": 4,
       "scores": [
-        1,
-        5,
-        -14,
-        8
+        0,
+        -2,
+        -2,
+        4
       ],
       "finished": true,
       "cleaned": true
     },
     {
       "mode": "riichi",
-      "code": "124056",
-      "steps": 122,
+      "code": "528786",
+      "steps": 51,
       "continuedAfterHarnessTimeout": false,
       "scoredRounds": 4,
       "scores": [
-        38100,
-        14900,
-        23700,
-        23300
+        22400,
+        27700,
+        26500,
+        23400
+      ],
+      "finished": true,
+      "cleaned": true
+    },
+    {
+      "mode": "mcr",
+      "code": "961025",
+      "steps": 65,
+      "continuedAfterHarnessTimeout": false,
+      "scoredRounds": 4,
+      "scores": [
+        1,
+        -32,
+        -86,
+        117
       ],
       "finished": true,
       "cleaned": true

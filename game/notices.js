@@ -11,6 +11,7 @@ export function createNotices(){
     const result=newCalls(room?.game?.history||[],cursor);cursor=result.cursor;
     if(document.hidden)return;
     for(const call of result.calls){
+      if(call.call==='补花')continue;
       const el=document.createElement('div');el.className='action-notice';el.dataset.kind=call.call;
       const name=document.createElement('span'),label=document.createElement('strong');
       name.textContent=room.players[call.seat]?.name||'奶友';label.textContent=call.call;

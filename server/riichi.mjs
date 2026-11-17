@@ -1,4 +1,5 @@
 import Majiang from '@kobalab/majiang-core';
+import {chineseLabel} from '../game/labels.js';
 import { randomInt } from 'node:crypto';
 import { compactCodes, meldCodes, tileName, WINDS } from '../game/tiles.js';
 
@@ -134,14 +135,14 @@ export class RiichiGame {
       const hasDraw=Boolean(p?._zimo && p._zimo.length===2);
       return {seat:id,wind:WINDS[l],score:m.defen[id]+(phase==='settlement'?(result?.fenpei[l]||0):0),riichi:Boolean(p?.lizhi),won:revealed&&Boolean(g.message.hule),revealed,
         handCount:codes.length,hand:id===seat||revealed?codes.map((code,i)=>({id:`${i}:${code}`,code,discard:code+(hasDraw&&i===codes.length-1?'_':''),drawn:hasDraw&&i===codes.length-1})):null,
-        melds:(p?._fulou||[]).map(s=>({kind:s.match(/\d/g).length===4?'kong':'meld',tiles:meldCodes(s),concealed:!/[+=-]/.test(s)})),
+        melds:(p?._fulou||[]).map(s=>({notation:s,kind:s.match(/\d/g).length===4?'kong':'meld',tiles:meldCodes(s),concealed:!/[+=-]/.test(s)})),
         river:(m.he[l]?._pai||[]).map((code,i)=>({code:code.slice(0,2),riichi:code.includes('*'),called:/[+=-]$/.test(code),last:l===m.lunban&&i===m.he[l]._pai.length-1&&g._status==='dapai'}))};
     });
     let summary=null;
     if(phase==='settlement') {
       const h=g.message.hule;
-      summary={title:h?(h.baojia===null?'自摸':'荣和'):result.name,detail:h?`${h.damanguan?`${h.damanguan} 倍役满`:`${h.fanshu} 番 ${h.fu||0} 符`} · ${h.defen} 点`:'本局结算',
-        winners:h?[m.player_id[h.l]]:[],yaku:(h?.hupai||[]).map(y=>({name:y.name==='緑一色'?'黑一色':y.name,fan:y.fanshu})),
+      summary={title:h?(h.baojia===null?'自摸':'荣和'):chineseLabel(result.name),detail:h?`${h.damanguan?`${h.damanguan} 倍役满`:`${h.fanshu} 番 ${h.fu||0} 符`} · ${h.defen} 点`:'本局结算',
+        winners:h?[m.player_id[h.l]]:[],yaku:(h?.hupai||[]).map(y=>({name:chineseLabel(y.name),fan:y.fanshu})),
         deltas:Array.from({length:4},(_,id)=>result.fenpei[m.player_id.indexOf(id)]),ura:h?.fubaopai||[],ready:g._reply.map(Boolean),
         scoring:h?{winner:m.player_id[h.l],from:h.baojia===null?null:m.player_id[h.baojia],dealer:h.l===0,fan:h.fanshu,fu:h.fu,yakuman:h.damanguan||0,points:h.defen,honba:m.changbang,sticks:m.lizhibang}:null};
     }

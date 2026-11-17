@@ -8,7 +8,7 @@ import { WebSocketServer,WebSocket } from 'ws';
 import { RoomStore } from './rooms.mjs';
 
 const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url)));
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.zip':'application/zip','.md':'text/plain; charset=utf-8'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.zip':'application/zip','.md':'text/plain; charset=utf-8'};
 export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,'.data'),basePath=process.env.BASE_PATH||'',turnMs=60000,responseMs=15000,maxMessages=60,botThinkMs=900,tickMs=250}={}){
   const base=basePath.replace(/\/$/,'');
   const store=new RoomStore({dataDir,turnMs,responseMs,botThinkMs});
@@ -22,14 +22,14 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
       if(base&&path===base){res.writeHead(308,{Location:base+'/'});return res.end();}
       if(base&&!path.startsWith(base+'/')){res.writeHead(404);return res.end();}
       path=path.slice(base.length)||'/';
-      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'2.4.0'}));}
+      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'2.5.0'}));}
       if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
       if(path==='/')path='/index.html';
       const allowed=['/index.html','/catalog.html','/app.js','/styles.css','/DESIGN.md','/RULES.md','/assets/nailong-mahjong-assets.zip'].includes(path)||/^\/game\/[a-z0-9-]+\.(js|css|svg)$/.test(path)||/^\/assets\/tiles\/[a-z0-9.-]+\.(png|svg|json)$/.test(path)||/^\/assets\/ui\/[a-z0-9-]+\.webp$/.test(path);
-      if(!allowed){res.writeHead(404);return res.end('未找到页面');}
+      if(!allowed&&!/^\/assets\/fonts\/[a-z0-9-]+\.woff2$/.test(path)){res.writeHead(404);return res.end('未找到页面');}
       const file=resolve(ROOT,'.'+path);if(!file.startsWith(ROOT+sep)){res.writeHead(403);return res.end();}
       const info=await stat(file);if(!info.isFile())throw new Error('Not a file');
-      const headers={'Content-Type':MIME[extname(file)]||'application/octet-stream','Content-Length':info.size,'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Cache-Control':path.startsWith('/assets/tiles/')?'public, max-age=86400':'no-cache'};
+      const headers={'Content-Type':MIME[extname(file)]||'application/octet-stream','Content-Length':info.size,'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Cache-Control':path.startsWith('/assets/fonts/')?'public, max-age=31536000, immutable':path.startsWith('/assets/tiles/')?'public, max-age=86400':'no-cache'};
       if(path.endsWith('.html'))headers['Content-Security-Policy']="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'";
       res.writeHead(200,headers);if(req.method==='HEAD')return res.end();createReadStream(file).pipe(res);
     }catch{res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});res.end('未找到页面');}
@@ -74,7 +74,7 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
   const ticker=setInterval(()=>{try{for(const code of store.tick())broadcast(code);}catch(error){console.error('Room tick:',error.message);}},tickMs);
   const heartbeat=setInterval(()=>{for(const socket of wss.clients){if(!socket.alive){socket.terminate();continue;}socket.alive=false;socket.ping();}},15000);
   ticker.unref();heartbeat.unref();
-  const close=async()=>{clearInterval(ticker);clearInterval(heartbeat);for(const socket of wss.clients)socket.terminate();await Promise.all([new Promise(done=>wss.close(done)),new Promise(done=>server.close(done))]);};
+  const close=async()=>{store.close();clearInterval(ticker);clearInterval(heartbeat);for(const socket of wss.clients)socket.terminate();await Promise.all([new Promise(done=>wss.close(done)),new Promise(done=>server.close(done))]);};
   return {server,store,wss,close};
 }
 

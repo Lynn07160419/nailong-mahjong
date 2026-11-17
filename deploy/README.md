@@ -2,8 +2,8 @@
 
 正式入口 `http://39.96.206.228:8444/`，使用独立 HTTP 端口，公开网址不带路径后缀。项目服务 `nailong-mahjong`，独立 Linux 用户同名，内部仅监听 `127.0.0.1:8803`。
 
-- 当前发布目录：`/var/www/nailong-mahjong/releases/20261117-v2.4`（互动教程、紧凑牌桌与中途退出接管）
-- 上一版目录：`/var/www/nailong-mahjong/releases/20261117-v2.3`
+- 当前发布目录：`/var/www/nailong-mahjong/releases/20261117-v2.5`（分区牌桌、内置字体、改进机器人、国标麻将）
+- 上一版目录：`/var/www/nailong-mahjong/releases/20261117-v2.4`
 - 当前版本链接：`/var/www/nailong-mahjong/current`
 - 持久数据：`/var/lib/nailong-mahjong/rooms.json`
 - systemd：`/etc/systemd/system/nailong-mahjong.service`
@@ -17,7 +17,9 @@
 
 ## 回滚
 
-更新时优先切回上一版 release。首次部署若需撤下：备份当前 `/var/lib/nailong-mahjong` 后停止 `nailong-mahjong`，仅从 HTTPS 站点删除这一行 `include /etc/nginx/snippets/nailong-mahjong.conf;`，执行 `nginx -t` 后 reload。保留项目数据和发布目录，其他服务不重启。若同期其他任务修改过 HTTPS 配置，不能直接拿旧整文件覆盖。
+v2.5 新增国标存档，**不能直接退回 v2.4**，旧版会把未知模式当作川麻。已有国标数据时使用支持该规则版本的修复 release 向前恢复；可以设置 `MCR_CREATE_ENABLED=false` 仅停止新国标房间，保留已有对局。发布脚本只在数据中尚无国标或隔离房间时允许退回旧版，始终保留最新数据。首次部署若需撤下：备份当前 `/var/lib/nailong-mahjong` 后停止 `nailong-mahjong`，仅从 HTTPS 站点删除这一行 `include /etc/nginx/snippets/nailong-mahjong.conf;`，执行 `nginx -t` 后 reload。保留项目数据和发布目录，其他服务不重启。若同期其他任务修改过 HTTPS 配置，不能直接拿旧整文件覆盖。
+
+本次更新与验收见 [UPDATE-v2.5.md](UPDATE-v2.5.md)。
 
 ## 首次发布包
 
