@@ -55,7 +55,7 @@ input::placeholder { color: #879382; opacity: 1; }
 .art-tile.b { left: 220px; top: 21px; transform: rotate(13deg); }
 .art-tile.c { left: 125px; top: 10px; transform: rotate(-3deg); z-index: 1; }
 .hero-mascot { position: absolute; width: 100px; height: 115px; object-fit: contain; left: 316px; top: 103px; filter: drop-shadow(0 7px 4px #30452d20); transform: rotate(7deg); }
-.art-caption { display: block; bottom: 6px; right: 83px; font-size: 12px; letter-spacing: 3px; color: #7e896a; }
+.art-caption { display: block; position: static; margin: 8px 0 0; transform: none; font-size: 12px; line-height: 1.6; letter-spacing: 3px; color: #7e896a; }
 .home-features { display: flex; align-items: center; gap: 18px; color: #67775c; font-size: 11px; padding-top: 10px; }
 .home-features span + span::before { content: '·'; padding-right: 18px; color: #a3af94; }
 .entry { padding: 3px 0 0; align-self: center; min-width: 0; }
@@ -289,7 +289,7 @@ input::placeholder { color: #879382; opacity: 1; }
   .home-intro h1 { font-size: 61px; margin: 23px 0 18px; }
   .home-sub { font-size: 12px; }
   .home-art { position: relative; top: auto; right: auto; width: 410px; max-width: none; height: 215px; margin-top: 9px; transform: scale(.8); transform-origin: left top; }
-  .home-features { margin-top: -20px; margin-bottom: 44px; }
+  .home-features { margin-top: 0; margin-bottom: 44px; }
   .entry { max-width: 490px; }
   .entry-heading { margin-bottom: 24px; }
   .entry h2 { font-size: 27px; }
@@ -352,7 +352,7 @@ input::placeholder { color: #879382; opacity: 1; }
 .phone-landscape .home-intro h1 { font-size: 54px; margin: 19px 0 17px; }
 .phone-landscape .home-sub { font-size: 11px; }
 .phone-landscape .home-art { position: relative; top: auto; right: auto; width: 435px; max-width: none; height: 195px; transform: scale(.72); transform-origin: left top; margin-left: -13px; margin-top: 17px; }
-.phone-landscape .home-features { gap: 10px; margin: -20px 0 0; font-size: 8px; }
+.phone-landscape .home-features { gap: 10px; margin: 0; font-size: 8px; }
 .phone-landscape .home-features span + span::before { padding-right: 10px; }
 .phone-landscape .entry { max-width: none; padding: 0; }
 .phone-landscape .entry-heading { margin-bottom: 21px; gap: 12px; }
