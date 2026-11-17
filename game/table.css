@@ -253,19 +253,65 @@
 .phone-landscape .mcr-wait-note { font-size: 10px; gap: 8px; }
 .phone-landscape.in-game .flower-count { min-height: 15px; }
 @media (max-width: 560px) { .pattern-list { grid-template-columns: 1fr; } }
-/* Keep the desktop lobby within a typical laptop screen as well. */
-@media (min-width: 1000px) and (max-height: 850px) {
-  body:not(.in-game) .topbar { height: 64px; }
-  body:not(.in-game) .home { padding-block: 24px 18px; min-height: calc(100dvh - 112px); }
-  .home-intro h1 { font-size: 72px; margin-block: 12px 16px; }
-  .home-art { height: 208px; transform: scale(.88); transform-origin: left top; }
-  .entry-heading { margin-bottom: 16px; }
-  .tutorial-entry { padding-block: 11px; margin: 0 0 14px; }
-  .or-line { margin-block: 18px; }
-  #nickname { margin-bottom: 8px; padding-block: 8px; }
-  .mode-tabs button { padding-block: 10px; gap: 6px; min-height: 0; }
-  .mode-tabs button small { margin-top: 4px; }
-  .mode-symbol { width: 32px; height: 35px; font-size: 21px; }
-  .room-settings { margin-block: 12px 14px; }
-  .home-footer { min-height: 48px; padding-block: 14px; }
+/* Fit the task screens to the browser viewport; reading pages retain their flow. */
+@media (min-width: 900px) {
+  :root:not(.in-game) { --desktop-header: clamp(48px, 8dvh, 64px); }
+  :root:not(.in-game) #app { min-height: 100dvh; display: flex; flex-direction: column; }
+  :root:not(.in-game) .topbar { flex: 0 0 var(--desktop-header); height: var(--desktop-header); width: 100%; padding-inline: 32px; }
+  :root:not(.in-game) .home { width: 100%; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: clamp(40px, 6vw, 86px); padding: clamp(12px, 2.5dvh, 28px) 36px; }
+  .home-intro { padding-top: 0; align-self: center; }
+  .home-intro h1 { font-size: clamp(54px, 9dvh, 82px); margin-block: 0 18px; }
+  .home-sub { font-size: 13px; line-height: 1.8; }
+  .home-art { height: 200px; width: 440px; transform: scale(.84); transform-origin: left top; margin-top: 10px; }
+  .art-caption { margin-top: 6px; }
+  .home-features { margin: 0; padding-top: 8px; font-size: 10px; }
+  .home .entry { padding: 0; }
+  .home .entry-heading { gap: 12px; align-items: center; margin-bottom: 12px; }
+  .home .entry-heading .eyebrow { font-size: 9px; line-height: 1.4; }
+  .home .entry h2 { font-size: 25px; line-height: 1.25; margin-top: 5px; }
+  .home .tutorial-entry { min-height: 48px; padding: 9px 15px; margin: 0 0 12px; gap: 12px; }
+  .home .tutorial-entry>.ui-icon { width: 23px; height: 23px; }
+  .home .tutorial-entry strong { font-size: 14px; }
+  .home .tutorial-entry small { margin-top: 3px; font-size: 10px; }
+  .home .field-label { font-size: 11px; margin-bottom: 2px; }
+  .home #nickname { min-height: 40px; padding-block: 8px; margin-bottom: 8px; font-size: 16px; }
+  .home .mode-tabs { gap: 12px; }
+  .home .mode-tabs button { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 7px; padding-block: 10px; min-height: 0; }
+  .home .mode-symbol { width: 28px; height: 32px; font-size: 20px; }
+  .home .mode-tabs button span { font-size: 14px; line-height: 1.4; }
+  .home .mode-tabs button small { font-size: 9px; line-height: 1.5; margin-top: 4px; }
+  .home .mode-check { display: none; }
+  .home .room-settings { margin-block: 10px 12px; font-size: 11px; }
+  .home .length-options button { min-height: 36px; padding: 7px 12px; }
+  .home .create-button { min-height: 46px; padding-block: 10px; font-size: 14px; }
+  .home .entry-note { margin-top: 7px; font-size: 10px; }
+  .home .or-line { margin-block: 12px; font-size: 9px; }
+  .home .join-row input, .home .join-row .button { min-height: 42px; font-size: 13px; }
+  .home .join-row .button { padding-block: 9px; }
+  :root:not(.in-game) .home-footer { width: calc(100% - 72px); margin: 0 auto; flex: 0 0 auto; min-height: 36px; padding: 10px 0; font-size: 9px; }
+  .home-footer>span:first-child { font-size: 10px; }
+
+  :root.in-lobby .lobby { width: 100%; height: calc(100dvh - var(--desktop-header)); min-height: 480px; padding: 16px 32px 12px; display: grid; grid-template-rows: auto minmax(260px, 1fr) auto auto; gap: 10px; }
+  :root.in-lobby .lobby-top { display: flex; gap: 24px; align-items: center; }
+  :root.in-lobby .lobby-heading h1 { font-size: clamp(27px, 4.4dvh, 36px); line-height: 1.25; margin-block: 7px; }
+  :root.in-lobby .lobby-heading .eyebrow { font-size: 10px; }
+  :root.in-lobby .invite-line { display: grid; margin: 0; gap: 5px; }
+  :root.in-lobby .invite-line strong { font-size: 28px; }
+  :root.in-lobby .lobby-seats { width: 100%; max-width: 760px; height: 100%; max-height: 440px; min-height: 260px; margin: 0 auto; align-self: center; }
+  :root.in-lobby .lobby-avatar { width: clamp(50px, 8dvh, 72px); height: clamp(50px, 8dvh, 72px); margin-bottom: 6px; }
+  :root.in-lobby .lobby-controls { gap: 16px; margin: 0; }
+  :root.in-lobby .lobby-controls .button { min-height: 44px; padding-block: 10px; }
+  :root.in-lobby .lobby-note { margin: 0; font-size: 10px; line-height: 1.6; }
+  :root.in-lobby .lobby-note>span { margin-top: 2px; }
+}
+@media (min-width: 900px) and (max-height: 700px) {
+  :root:not(.in-game) .brand-en { display: none; }
+  .home-art { height: 165px; transform: scale(.7); }
+  .home-intro h1 { margin-bottom: 13px; }
+  .home-sub { font-size: 12px; }
+  :root.in-lobby .lobby { padding-block: 12px 10px; gap: 8px; }
+  :root.in-lobby .lobby-felt { inset: 42px 85px; }
+  :root.in-lobby .lobby-center { gap: 5px; font-size: 9px; }
+  :root.in-lobby .lobby-center .eye-logo { display: none; }
+  :root.in-lobby .lobby-center strong { font-size: 28px; }
 }
