@@ -1,7 +1,7 @@
 export function setupOrientation(){
   const root=document.documentElement;
   const gate=document.createElement('div');gate.id='orientation-gate';
-  gate.innerHTML='<div class="rotate-phone" aria-hidden="true">↻</div><h2>横过来，打得更顺手</h2><p>横屏能放大手牌，避免点错。</p><button class="button primary" data-landscape>进入横屏</button><p class="orientation-help">也可以直接把手机横过来</p><button class="text-button" data-portrait>暂时竖屏查看</button>';
+  gate.innerHTML='<div class="rotate-phone" aria-hidden="true">↻</div><h2>横过来，打得更顺手</h2><button class="button primary" data-landscape>进入横屏</button><p class="orientation-help">也可以直接把手机横过来</p><button class="text-button" data-portrait>暂时竖屏查看</button>';
   gate.setAttribute('role','dialog');gate.setAttribute('aria-label','横屏打麻将');document.body.append(gate);
   let dismissed=false;
   const compact=()=>Math.min(innerWidth,innerHeight)<=600&&Math.max(innerWidth,innerHeight)<=1100;

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const base=new URL(process.argv[2]||'http://127.0.0.1:4173/');
+const socketProtocol=base.protocol==='https:'?'WSS':'WS';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 class Client extends EventEmitter {
  constructor(){super();const url=new URL('ws',base);url.protocol=base.protocol==='https:'?'wss:':'ws:';this.ws=new WebSocket(url,{origin:base.origin});this.seq=0;this.pending=new Map();this.times=[];this.state=null;
@@ -17,16 +18,16 @@ class Client extends EventEmitter {
  close(){this.ws.close();}
 }
 const reports=[];
-for(const path of ['','game/app.js','game/game.css','game/theme.css','game/learn.js','game/tiles.js','styles.css','catalog.html','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/manifest.json','api/health'])assert.equal((await fetch(new URL(path,base))).status,200,path);
+for(const path of ['','game/app.js','game/game.css','game/theme.css','game/orientation.js','game/learn.js','game/tiles.js','styles.css','catalog.html','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/manifest.json','api/health'])assert.equal((await fetch(new URL(path,base))).status,200,path);
 for(const path of ['.data/rooms.json','server/index.mjs'])assert.equal((await fetch(new URL(path,base))).status,404,path);
 const expectedVersion=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
 assert.deepEqual(await (await fetch(new URL('api/health',base))).json(),{ok:true,version:expectedVersion});
-for(const path of ['index.html','game/app.js','game/theme.css','game/learn.js','game/tiles.js','styles.css','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/honor-red.png']){
+for(const path of ['index.html','game/app.js','game/theme.css','game/orientation.js','game/learn.js','game/tiles.js','styles.css','assets/ui/naiwa.webp','assets/ui/naigou.webp','assets/ui/naiji.webp','assets/ui/naidan.webp','assets/tiles/honor-red.png']){
  const online=Buffer.from(await (await fetch(new URL(path,base))).arrayBuffer());
  const local=await readFile(new URL('../'+path,import.meta.url));
  assert.equal(createHash('sha256').update(online).digest('hex'),createHash('sha256').update(local).digest('hex'),path);
 }
-console.log('PASS: HTTPS resources, subpath, private-file denial, version and new UI asset checksums.');
+console.log('PASS: '+base.protocol+' resources at '+base.pathname+', private-file denial, version and UI asset checksums.');
 for(const mode of ['riichi','sichuan']){
  const clients=[];let code,finished=false;
  try{
@@ -40,7 +41,7 @@ for(const mode of ['riichi','sichuan']){
   const started=await clients[0].send({type:'start'});for(const c of clients)await c.until(s=>s?.revision>=started.revision&&s.game);
   const old=clients[2],saved=old.session,hand=old.state.game.players[2].hand;old.close();clients[2]=await new Client().open();
   const rejoined=await clients[2].send({type:'resume',code,token:saved.token});for(const c of clients)await c.until(s=>s?.revision>=rejoined.revision);
-  assert.deepEqual(clients[2].state.game.players[2].hand,hand);console.log(mode+': WSS four seats ready; reconnect retained hand. Room '+code);
+  assert.deepEqual(clients[2].state.game.players[2].hand,hand);console.log(mode+': '+socketProtocol+' four seats ready; reconnect retained hand. Room '+code);
   let steps=0;
   while(clients[0].state.game.phase!=='finished'&&steps++<2500){
    const c=clients.find(c=>c.state.game.options.length);assert(c,'waiting for a legal actor');
@@ -58,5 +59,5 @@ for(const mode of ['riichi','sichuan']){
   reports.push({mode,code,steps,scores,finished:true,cleaned:true});console.log('PASS: '+mode+' complete public match, '+steps+' actions; all four players left and test room removed.');
  }finally{for(const c of clients)c.close();if(code&&!finished)console.error('Unfinished test room retained for recovery: '+code);}
 }
-const result={version:expectedVersion,url:base.href,time:new Date().toISOString(),checks:'public HTTP/WSS, seat changes, ready reset, four clients, full matches, reconnect, privacy, scores, cleanup',reports};
+const result={version:expectedVersion,url:base.href,time:new Date().toISOString(),checks:'public '+base.protocol.slice(0,-1).toUpperCase()+'/'+socketProtocol+', seat changes, ready reset, four clients, full matches, reconnect, privacy, scores, cleanup',reports};
 await writeFile(new URL('../deploy/live-verification.json',import.meta.url),JSON.stringify(result,null,2)+'\n');
