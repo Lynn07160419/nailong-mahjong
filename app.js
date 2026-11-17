@@ -1,4 +1,4 @@
-const manifest = await fetch('assets/tiles/manifest.json').then(r => {
+const manifest = await fetch('assets/tiles/manifest.json?v=1.5.0').then(r => {
   if (!r.ok) throw new Error('牌面文件尚未生成');
   return r.json();
 });
@@ -23,7 +23,7 @@ function tileButton(tile, className = 'tile-item') {
   b.dataset.tile = tile.id;
   b.setAttribute('aria-label', `查看${tile.name}牌面`);
   const img = document.createElement('img');
-  img.src = `assets/tiles/${tile.id}.png`;
+  img.src = `assets/tiles/${tile.id}.png?v=1.5.0`;
   img.alt = tile.name;
   img.width = 256; img.height = 352;
   img.loading = 'lazy';
@@ -55,7 +55,7 @@ function showTile(id) {
   if (!tile) return;
   activeTile = manifest.tiles.indexOf(tile);
   const img = document.querySelector('#dialog-image');
-  img.src = `assets/tiles/${id}.png`; img.alt = tile.name;
+  img.src = `assets/tiles/${id}.png?v=1.5.0`; img.alt = tile.name;
   document.querySelector('#dialog-title').textContent = tile.name;
   document.querySelector('#dialog-suit').textContent = tile.suit === 'back' ? '统一牌背' : groups.find(g=>g[0] === tile.suit)[1];
   document.querySelector('#dialog-description').textContent = tile.description;
@@ -63,7 +63,7 @@ function showTile(id) {
   document.querySelector('#dialog-index').textContent = `${String(activeTile+1).padStart(2,'0')} / 43`;
   for (const ext of ['png','svg']) {
     const a = document.querySelector(`#download-${ext}`);
-    a.href = `assets/tiles/${id}.${ext}`;
+    a.href = `assets/tiles/${id}.${ext}?v=1.5.0`;
     a.download = `${id}.${ext}`;
   }
   if (!dialog.open) dialog.showModal();

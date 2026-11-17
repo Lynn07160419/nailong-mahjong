@@ -14,7 +14,7 @@ class Client extends EventEmitter{
  async until(check){if(check(this.state))return;await new Promise((resolve,reject)=>{let timer;const idle=()=>{clearTimeout(timer);timer=setTimeout(()=>{this.off('state',done);reject(new Error('No state progress for 20 seconds'));},20000);};const done=()=>{if(check(this.state)){clearTimeout(timer);this.off('state',done);resolve();}else idle();};idle();this.on('state',done);});}
  close(){this.ws.close();}
 }
-const health=await (await fetch(new URL('api/health',base))).json();assert.equal(health.version,'2.1.0');
+const health=await (await fetch(new URL('api/health',base))).json();assert.equal(health.version,'2.2.0');
 assert.equal((await fetch(new URL('game/learn.js',base))).status,200);
 const reports=[];
 for(const mode of ['sichuan','riichi']){

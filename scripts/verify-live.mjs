@@ -1,4 +1,5 @@
 import WebSocket from 'ws';
+import {chooseBotAction} from '../server/bots.mjs';
 import {once,EventEmitter} from 'node:events';
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -21,12 +22,15 @@ for(const path of ['.data/rooms.json','server/index.mjs'])assert.equal((await fe
 const onlineTile=Buffer.from(await (await fetch(new URL('assets/tiles/honor-red.png',base))).arrayBuffer());
 const localTile=await readFile(new URL('../assets/tiles/honor-red.png',import.meta.url));
 assert.equal(createHash('sha256').update(onlineTile).digest('hex'),createHash('sha256').update(localTile).digest('hex'));
-console.log('PASS: HTTPS resources, subpath, private-file denial, frozen red tile checksum.');
+console.log('PASS: HTTPS resources, subpath, private-file denial, current red tile checksum.');
 for(const mode of ['riichi','sichuan']){
  const clients=[];let code,finished=false;
  try{
   for(let i=0;i<4;i++)clients.push(await new Client().open());
   await clients[0].send({type:'create',nickname:'验收·甲',mode,settings:{length:'east',rounds:4}});await clients[0].until(s=>s?.code);code=clients[0].state.code;
+  await clients[0].send({type:'seat',seat:2});await clients[0].until(s=>s.you===2&&s.host===2);
+  await clients[0].send({type:'ready',ready:true});
+  await clients[0].send({type:'seat',seat:0});await clients[0].until(s=>s.you===0&&s.host===0&&!s.players[0].ready);
   for(let i=1;i<4;i++)await clients[i].send({type:'join',nickname:`验收·${i}`,code});
   for(const c of clients)await c.send({type:'ready',ready:true});
   const started=await clients[0].send({type:'start'});for(const c of clients)await c.until(s=>s?.revision>=started.revision&&s.game);
@@ -37,9 +41,7 @@ for(const mode of ['riichi','sichuan']){
   while(clients[0].state.game.phase!=='finished'&&steps++<2500){
    const c=clients.find(c=>c.state.game.options.length);assert(c,'waiting for a legal actor');
    const g=c.state.game,p=g.players[c.state.you],options=g.options;
-   let action;
-   if(g.phase==='exchange'){const suit=['m','p','s'].find(s=>p.hand.filter(t=>t.code[0]===s).length>=3);action={choice:'exchange',tiles:p.hand.filter(t=>t.code[0]===suit).slice(0,3).map(t=>t.id)};}
-   else{const option=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='pass')||options.filter(o=>o.kind==='discard').at(-1)||options[0];action={choice:option.id};}
+   const action=chooseBotAction(g,c.state.you);
    const ack=await c.send({type:'action',decision:g.decision,...action});for(const client of clients)await client.until(s=>s.revision>=ack.revision);
    for(const client of clients)for(const player of client.state.game.players)if(player.seat!==client.state.you&&!player.revealed)assert.equal(player.hand,null);
    assert(clients.every(client=>client.state.game.decision===clients[0].state.game.decision));
@@ -52,5 +54,5 @@ for(const mode of ['riichi','sichuan']){
   reports.push({mode,code,steps,scores,finished:true,cleaned:true});console.log('PASS: '+mode+' complete public match, '+steps+' actions; all four players left and test room removed.');
  }finally{for(const c of clients)c.close();if(code&&!finished)console.error('Unfinished test room retained for recovery: '+code);}
 }
-const result={url:base.href,time:new Date().toISOString(),checks:'public HTTP/WSS, four clients, full matches, reconnect, privacy, scores, cleanup',reports};
+const result={url:base.href,time:new Date().toISOString(),checks:'public HTTP/WSS, seat changes, ready reset, four clients, full matches, reconnect, privacy, scores, cleanup',reports};
 await writeFile(new URL('../deploy/live-verification.json',import.meta.url),JSON.stringify(result,null,2)+'\n');

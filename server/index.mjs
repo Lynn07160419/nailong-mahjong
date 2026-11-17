@@ -22,7 +22,7 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
       if(base&&path===base){res.writeHead(308,{Location:base+'/'});return res.end();}
       if(base&&!path.startsWith(base+'/')){res.writeHead(404);return res.end();}
       path=path.slice(base.length)||'/';
-      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'2.1.0'}));}
+      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'2.2.0'}));}
       if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
       if(path==='/')path='/index.html';
       const allowed=['/index.html','/catalog.html','/app.js','/styles.css','/DESIGN.md','/RULES.md','/assets/nailong-mahjong-assets.zip'].includes(path)||/^\/game\/[a-z0-9-]+\.(js|css|svg)$/.test(path)||/^\/assets\/tiles\/[a-z0-9.-]+\.(png|svg|json)$/.test(path);
@@ -61,6 +61,7 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
         }else{
           if(!s)throw new Error('请先创建或加入房间');
           const updated=store.command(s.code,s.seat,message);
+          if(message.type==='seat')s.seat=message.seat;
           send(socket,{type:'ack',requestId:message.requestId,revision:updated.revision});
           if(message.type==='leave'){sessions.delete(socket);send(socket,{type:'left'});}
           broadcast(s.code);

@@ -1,11 +1,16 @@
 import {tileImage,tileName,SUITS} from './tiles.js';
 import {openLearning} from './learn.js';
+import {tileOption,HandOrder,winningGroups} from './hand.js';
+import {createNotices} from './notices.js';
+import {setupOrientation} from './orientation.js';
 const BASE=new URL('../',import.meta.url);
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const img=(code,cls='')=>`<img class="${cls}" src="${tileImage(code)}" alt="${esc(tileName(code))}" draggable="false">`;
 const modeName=mode=>mode==='riichi'?'日本立直':'四川血战';
-let room=null,socket,connected=false,reconnectTimer,stopped=false,requestCounter=0,busy=false,selected=new Set(),riichiSelect=false,lastDecision=null,clockOffset=0;
+let room=null,socket,connected=false,reconnectTimer,stopped=false,requestCounter=0,busy=false,selected=new Set(),lastDecision=null,clockOffset=0;
+let arranging=false,moveTile=null,handRound=null;
+const handOrder=new HandOrder(),notifyCalls=createNotices();
 const pending=new Map();
 let homeMode='sichuan';
 let tileHints=localStorage.getItem('nai-tile-hints')==='on';
@@ -24,8 +29,11 @@ function connect(){
     if(m.type==='session'){session={code:m.code,token:m.token};sessionStorage.setItem('nai-session',JSON.stringify(session));}
     if(m.type==='state'){
       const decision=m.room.game?.decision;
-      if(decision!==lastDecision){selected.clear();riichiSelect=false;lastDecision=decision;}
-      room=m.room;clockOffset=room.serverTime-Date.now();render();
+      if(decision!==lastDecision){selected.clear();moveTile=null;lastDecision=decision;}
+      const g=m.room.game,round=g?`${m.room.code}:${g.round}:${g.dealer}:${g.honba||0}`:null;
+      if(round!==handRound){handOrder.reset();arranging=false;handRound=round;}
+      if(g?.players[m.room.you].won||g?.summary){arranging=false;moveTile=null;}
+      room=m.room;clockOffset=room.serverTime-Date.now();notifyCalls(room);render();
     }
     if(m.type==='ack'){pending.get(m.requestId)?.resolve();pending.delete(m.requestId);}
     if(m.type==='error'){if(pending.has(m.requestId)){pending.get(m.requestId).reject(new Error(m.message));pending.delete(m.requestId);}else toast(m.message);}
@@ -44,7 +52,7 @@ async function send(data){
   return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(requestId);reject(new Error('请求超时，请检查网络'));},12000);pending.set(requestId,{resolve:()=>{clearTimeout(timer);resolve();},reject:e=>{clearTimeout(timer);reject(e);}});socket.send(JSON.stringify({...data,requestId}));});
 }
 async function command(data){if(busy)return;busy=true;try{await send(data);}catch(error){toast(error.message);}finally{busy=false;}}
-const header=()=>`<header class="topbar"><a class="brand" href="${BASE.pathname}"><span class="eye-logo"><i></i></span>奶龙麻将<span class="brand-en">NAI MAHJONG</span></a><nav>${room?`<span class="room-code">房间 <b>${room.code}</b></span><button data-ui="copy-link" class="text-button">邀请奶友 ↗</button>`:`<a href="${new URL('catalog.html',BASE).pathname}" target="_blank" rel="noopener">看看牌面 ↗</a>`}<button class="text-button" data-ui="learn">新手教程</button><button class="text-button" data-ui="rules">房规</button></nav></header>`;
+const header=()=>`<header class="topbar"><a class="brand" href="${BASE.pathname}"><span class="eye-logo"><i></i></span>奶龙麻将<span class="brand-en">NAI MAHJONG</span></a><nav>${room?`<span class="room-code">房间 <b>${room.code}</b></span><button data-ui="copy-link" class="text-button">邀请奶友 ↗</button>`:`<a href="${new URL('catalog.html',BASE).pathname}" target="_blank" rel="noopener">看看牌面 ↗</a>`}<button class="text-button landscape-control" data-ui="landscape">横屏 / 全屏</button><button class="text-button" data-ui="learn">新手教程</button><button class="text-button" data-ui="rules">房规</button></nav></header>`;
 function renderHome(){
   const name=localStorage.getItem('nai-nickname')||'';
   app.innerHTML=`${header()}<main class="home"><section class="home-intro"><p class="eyebrow"><span class="live-dot"></span> 好友开桌 · 一个人也能玩</p><h1>奶友，<br>来一<span class="gold-word">桌。</span></h1><p class="home-sub">熟悉的麻将，有点抽象的牌友。<br>发个房间号，把朋友叫上桌。</p><div class="home-art" aria-label="定稿奶龙麻将牌面"><div class="art-halo"></div><div class="art-tile a">${img('s1')}</div><div class="art-tile b">${img('z7')}</div><div class="art-tile c">${img('m1')}</div><span class="art-caption">今天，也要胡得很开心。</span></div></section>
@@ -58,54 +66,70 @@ function renderLobby(){
   const allReady=room.players.filter(Boolean).every(p=>p.online&&p.ready),empty=4-count;
   app.innerHTML=`${header()}<main class="lobby"><div class="lobby-heading"><p class="eyebrow">YOUR TABLE IS READY</p><h1>${count===4?'奶家人，到齐了。':count===1?'一个人，也能开桌。':'奶友不齐，也能开。'}</h1><p>${modeName(room.mode)} · ${room.mode==='sichuan'?`${room.settings.rounds} 局 · 换三张 · 定缺`:room.settings.length==='east'?'东风战 · 无赤宝牌':'半庄东南战 · 无赤宝牌'}</p></div>
   <div class="invite-line"><span>房间号</span><strong>${room.code}</strong><button class="text-button" data-ui="copy-code">复制房间号</button><button class="text-button" data-ui="copy-link">复制邀请链接 ↗</button></div>
-  <div class="lobby-seats">${room.players.map((p,i)=>`<section class="lobby-seat ${p?'occupied':''}"><div class="lobby-avatar">${img(['z7','m1','s1','p1'][i])}</div><h3>${p?esc(p.name):'机器人待命'}</h3><p>${p?`${i===room.host?'房主 · ':''}${i===room.you?'你 · ':''}${!p.online?'暂时离线':p.ready?'已准备 ✓':'等待准备'}`:'开局自动补位，也可邀请朋友'}</p></section>`).join('')}</div>
+  <div class="lobby-seats">${room.players.map((p,i)=>`<section class="lobby-seat ${p?'occupied':''}"><div class="lobby-avatar">${img(['z7','m1','s1','p1'][i])}</div><span class="seat-number">${i+1} 号位</span><h3>${p?esc(p.name):'空座位'}</h3><p>${p?`${i===room.host?'房主 · ':''}${i===room.you?'你 · ':''}${!p.online?'暂时离线':p.ready?'已准备 ✓':'等待准备'}`:'开局时由机器人补位'}</p>${!p?`<button class="text-button choose-seat" data-seat="${i}">坐这里 →</button>`:i===room.you?'<span class="your-seat">你的位置</span>':''}</section>`).join('')}</div>
   <div class="lobby-controls"><button class="button ${me.ready?'secondary':'primary'}" data-ui="ready">${me.ready?'取消准备':'我准备好了'}</button>${room.you===room.host?`<button class="button primary" data-ui="start" ${allReady?'':'disabled'}>${empty?'机器人补位开局':'开始对局'} →</button>`:''}<button class="text-button" data-ui="leave">离开房间</button></div>
-  <p class="lobby-note">${allReady?empty?`已入座玩家均已准备，开局将补入 ${empty} 位机器人。`:'全员准备完毕，房主可以开局。':'已入座的真人玩家准备后，房主即可开局。空位自动补入机器人。'}</p></main>`;
+  <p class="lobby-note">点击空位可以换座；换座后需重新准备，庄家开局随机决定。<br>${allReady?empty?`已入座玩家均已准备，开局将补入 ${empty} 位机器人。`:'全员准备完毕，房主可以开局。':'已入座的真人玩家准备后，房主即可开局。空位自动补入机器人。'}</p></main>`;
 }
 function playerMeta(p,position){
   const member=room.players[p.seat];
   return `<div class="player-meta ${room.game.turn===p.seat?'current':''} ${p.won?'has-won':''}"><span class="wind-chip">${p.wind}</span><div><b>${esc(member.name)}${p.seat===room.you?'<small> 你</small>':''}</b><span class="player-score">${p.score.toLocaleString()}${room.mode==='riichi'?' 点':' 分'}${p.riichi?' · 立直':''}${p.won?` · ${p.winOrder?`第${p.winOrder}个胡`:'已和牌'}`:''}</span></div><span class="seat-status">${member.bot?'机器人 · ':''}${!member.online?'离线':p.missing?`缺${SUITS[p.missing]}`:p.chosen?'已选 ✓':''}</span></div>`;
 }
 function melds(p){return `<div class="melds">${p.melds.map(m=>`<div class="meld ${m.concealed?'concealed':''}" title="${m.concealed?'暗杠':m.kind==='kong'?'杠':'副露'}">${m.tiles.map((code,i)=>img(m.concealed&&(i===0||i===m.tiles.length-1)?'_':code)).join('')}</div>`).join('')}</div>`;}
-function opponent(p,position){return `<section class="opponent seat-${position}" aria-label="${esc(room.players[p.seat].name)}的牌">${playerMeta(p,position)}<div class="opponent-hand ${p.revealed?'revealed':''}">${p.hand?p.hand.map(t=>img(t.code)).join(''):Array.from({length:p.handCount},()=>img('_')).join('')}</div>${melds(p)}</section>`;}
+function opponent(p,position){return `<section class="opponent seat-${position}" aria-label="${esc(room.players[p.seat].name)}的牌">${playerMeta(p,position)}<div class="opponent-hand ${p.revealed?'revealed':''}">${p.hand?(p.won?groupedHand(p):p.hand.map(t=>img(t.code)).join('')):Array.from({length:p.handCount},()=>img('_')).join('')}</div>${melds(p)}</section>`;}
 function river(p,position){return `<div class="river river-${position}" aria-label="${esc(room.players[p.seat].name)}的牌河">${p.river.map(t=>`<div class="river-tile ${t.called?'called':''} ${t.riichi?'riichi-tile':''} ${t.last?'last-discard':''}" title="${tileName(t.code)}${t.called?'（已被鸣牌）':''}">${img(t.code)}</div>`).join('')}</div>`;}
 function prompt(){
   const g=room.game,me=g.players[room.you],options=g.options;
+  if(arranging)return moveTile?'再点一张牌，交换这两张的位置':'手动理牌 · 点两张手牌交换位置';
   if(g.phase==='exchange')return options.length?`换三张 · 选同一花色的三张牌 <b>${selected.size} / 3</b>`:'已选好，等其他奶友换牌';
   if(g.phase==='dingque')return options.length?'定缺 · 选择这一局要打缺的花色':'已定缺，等其他奶友选择';
   if(g.phase==='settlement')return '本局已结束，看看谁胡得最开心';
   if(g.phase==='finished')return '这一桌，打完啦';
   if(me.won)return '已经胡啦，看看奶友们继续血战';
   if(g.phase==='reaction')return options.length?'这张牌，你要吗？':'等待其他奶友响应';
-  if(g.turn===room.you)return riichiSelect?'选择一张高亮手牌，立直打出':selected.size?`已选${tileName(me.hand.find(t=>selected.has(t.id))?.code)} · 再点一次，或点「打出」`:'轮到你了 · 点选手牌，再点一次打出';
+  if(g.turn===room.you){
+    const tile=me.hand.find(t=>selected.has(t.id));
+    if(tileOption(options,tile,'riichi'))return `已选${tileName(tile.code)} · 选择立直或默听打出`;
+    if(tile)return `已选${tileName(tile.code)} · 再点一次，或点「打出」`;
+    return options.some(o=>o.kind==='riichi')?'金边牌可立直 · 先选牌，再选立直或默听':'轮到你了 · 点选手牌，再点一次打出';
+  }
   return `等 ${esc(room.players[g.turn]?.name||'奶友')} 出牌`;
 }
+function winGroups(p){
+  const yaku=p.winYaku||room.game.summary?.yaku||[];
+  return winningGroups(p.hand,{sevenPairs:yaku.some(y=>/七[对対]/.test(y.name)),allTriplets:yaku.some(y=>/对对胡|対々和/.test(y.name))});
+}
+function groupedHand(p){return winGroups(p).map(g=>`<span class="winning-group" title="${g.kind}">${g.tiles.map(t=>img(t.code)).join('')}<small>${g.kind}</small></span>`).join('');}
 function handMarkup(me){
+  if(me.won)return `<div class="won-hand-groups">${groupedHand(me)}</div>`;
   const g=room.game,options=g.options,exchange=g.phase==='exchange'&&options.length;
-  return (me.hand||[]).map(t=>{
-    const option=options.find(o=>o.kind===(riichiSelect?'riichi':'discard')&&(o.tileId?t.id===o.tileId:t.discard===o.tile));
-    const selectable=exchange||Boolean(option),sel=selected.has(t.id);
-    return `<button class="hand-tile ${sel?'selected':''} ${t.drawn?'drawn':''} ${t.received?'received':''} ${me.missing===t.code[0]?'missing-suit':''} ${selectable?'selectable':''}" data-hand="${esc(t.id)}" ${selectable?'':'disabled'} aria-label="${tileName(t.code)}${t.drawn?'，刚摸的牌':''}" aria-pressed="${sel}" title="${tileName(t.code)}">${img(t.code)}${tileHints?`<span class="hand-tile-name">${tileName(t.code)}</span>`:''}${exchange&&sel?`<span class="selection-mark">✓</span>`:''}</button>`;
+  const hasRiichi=options.some(o=>o.kind==='riichi')&&!arranging;
+  return handOrder.reconcile(me.hand||[]).map(t=>{
+    const option=tileOption(options,t),canRiichi=Boolean(tileOption(options,t,'riichi'));
+    const selectable=arranging||exchange||Boolean(option),sel=arranging?moveTile===t.id:selected.has(t.id);
+    return `<button class="hand-tile ${sel?'selected':''} ${t.drawn?'drawn':''} ${t.received?'received':''} ${me.missing===t.code[0]?'missing-suit':''} ${selectable?'selectable':''} ${hasRiichi?(canRiichi?'riichi-eligible':'riichi-muted'):''}" data-hand="${esc(t.id)}" ${selectable?'':'disabled'} aria-label="${tileName(t.code)}${t.drawn?'，刚摸的牌':''}${hasRiichi&&canRiichi?'，可立直':''}" aria-pressed="${sel}" title="${tileName(t.code)}${hasRiichi&&canRiichi?' · 可立直':''}">${img(t.code)}<span class="face-name">${tileName(t.code)}</span>${hasRiichi&&!canRiichi?'<span class="tile-mask" aria-hidden="true"></span>':''}${hasRiichi&&canRiichi?'<span class="riichi-badge">立直</span>':''}${tileHints?`<span class="hand-tile-name">${tileName(t.code)}</span>`:''}${exchange&&sel?`<span class="selection-mark">✓</span>`:''}</button>`;
   }).join('');
 }
 function actionButtons(){
-  const g=room.game,opts=g.options,items=opts.filter(o=>!['discard','riichi','continue'].includes(o.kind));
+  const g=room.game,opts=g.options;
+  if(arranging)return '<button class="button gold" data-ui="arrange">完成理牌</button>';
+  const items=opts.filter(o=>!['discard','riichi','continue'].includes(o.kind));
   let html=items.map(o=>`<button class="button ${o.kind==='win'?'gold':o.kind==='pass'?'quiet':'secondary'}" data-choice="${esc(o.id)}" ${o.kind==='exchange'&&selected.size!==3?'disabled':''}>${o.meld?`<span class="action-meld">${o.meld.map(c=>img(c)).join('')}</span>`:''}${o.label}</button>`).join('');
-  if(opts.some(o=>o.kind==='riichi'))html+=`<button class="button ${riichiSelect?'gold':'secondary'}" data-ui="riichi">${riichiSelect?'取消立直':'立直'}</button>`;
-  if(selected.size&&g.phase==='playing')html+=`<button class="button gold" data-ui="discard">${riichiSelect?'立直打出':'打出'}</button>`;
+  const tile=g.players[room.you].hand?.find(t=>selected.has(t.id));
+  if(tileOption(opts,tile,'riichi'))html+='<button class="button gold" data-ui="declare-riichi">立直打出</button><button class="button secondary" data-ui="discard">默听打出</button>';
+  else if(tileOption(opts,tile))html+='<button class="button gold" data-ui="discard">打出</button>';
   return html;
 }
 function renderGame(){
   const g=room.game,me=g.players[room.you];
   const seat=offset=>g.players[(room.you+offset)%4];
-  app.innerHTML=`${header()}<main class="game-page"><div class="game-topline"><span>${modeName(room.mode)} <i>／</i> ${g.round}</span><button class="text-button" data-ui="rules">${room.mode==='sichuan'?'3 番封顶 · 自摸加底':'有役才能和 · 无赤宝牌'} ↗</button></div><div class="mahjong-table">
+  app.innerHTML=`${header()}<main class="game-page"><div class="game-topline"><span>${modeName(room.mode)} <i>／</i> ${g.round}</span><div class="table-links"><button class="text-button" data-ui="history">动态 / 计分</button><button class="text-button" data-ui="rules">${room.mode==='sichuan'?'3 番封顶 · 自摸加底':'有役才能和 · 无赤宝牌'} ↗</button></div></div><div class="mahjong-table">
 +    ${opponent(seat(2),'top')}${opponent(seat(3),'left')}${opponent(seat(1),'right')}
 +    <div class="table-center"><span class="table-wordmark">奶龙麻将</span><strong>${g.round}</strong><span class="wall-count">余牌 <b>${g.remaining}</b></span>${room.mode==='riichi'?`<span class="sticks">${g.honba} 本场 · ${g.riichiSticks} 根立直棒</span>`:'<span class="sticks">血战到底</span>'}<span class="turn-clock" id="turn-clock">60</span></div>
 +    ${river(me,'bottom')}${river(seat(1),'right')}${river(seat(2),'top')}${river(seat(3),'left')}
 +    ${g.dora.length?`<div class="dora-strip"><span>宝牌指示</span>${g.dora.map(c=>img(c)).join('')}</div>`:''}
 +    <div class="table-grain"></div><div class="self-meta">${playerMeta(me,'bottom')}${melds(me)}</div>
 +    ${g.phase==='exchange'||g.phase==='dingque'?`<div class="phase-ribbon">${g.phase==='exchange'?'换 三 张':'定 缺'}<span>${g.phase==='exchange'?'三张同花色，换个好手气':g.exchangeDirection===2?'已与对家交换':g.exchangeDirection===1?'已与下家交换':'已与上家交换'}</span></div>`:''}
-+    </div><section class="hand-area" aria-label="你的手牌和操作"><div class="action-line"><p class="turn-prompt">${prompt()}</p><div class="game-actions">${actionButtons()}</div></div><div class="hand-rail ${tileHints?'with-names':''}">${handMarkup(me)}</div><div class="hand-footer"><button class="text-button hint-toggle" data-ui="hints" aria-pressed="${tileHints}">牌名提示：${tileHints?'开':'关'}</button><span>${g.waits?.length?`听牌：${g.waits.map(tileName).join('、')}${g.furiten?' · 振听，只能自摸':''}`:me.missing?`定缺${SUITS[me.missing]} · 有缺门牌时须先打缺门`:'把奶友叫齐，好牌慢慢摸。'}</span><span class="live-dot-label"><i class="live-dot"></i> ${room.players.some(p=>p.bot)?'机器人陪练':'四人同步'}</span></div></section>${g.payments?.length?paymentMarkup(g.payments,'本局自动计分'):''}<details class="game-log"><summary>本局动态</summary><ol>${g.history.toReversed().map(h=>`<li>${h.seat!==null?`<b>${esc(room.players[h.seat].name)}</b> `:''}${esc(h.text)}</li>`).join('')}</ol></details></main>${g.summary?resultMarkup():''}`.replace(/^\+/gm,'');
++    </div><section class="hand-area" aria-label="你的手牌和操作"><div class="action-line"><p class="turn-prompt">${prompt()}</p><div class="game-actions">${actionButtons()}</div></div><div class="hand-rail ${arranging?'arranging':''} ${g.options.some(o=>o.kind==='riichi')&&!arranging?'riichi-choices':''} ${tileHints?'with-names':''}">${handMarkup(me)}</div><div class="hand-footer">${!me.won&&!g.summary?`<div class="hand-tools"><button class="text-button" data-ui="arrange" aria-pressed="${arranging}">${arranging?'完成理牌':'手动理牌'}</button><button class="text-button" data-ui="sort">自动理牌</button></div>`:''}<button class="text-button hint-toggle" data-ui="hints" aria-pressed="${tileHints}">牌名提示：${tileHints?'开':'关'}</button><span>${g.waits?.length?`听牌：${g.waits.map(tileName).join('、')}${g.furiten?' · 振听，只能自摸':''}`:me.missing?`定缺${SUITS[me.missing]} · 有缺门牌时须先打缺门`:'把奶友叫齐，好牌慢慢摸。'}</span><span class="live-dot-label"><i class="live-dot"></i> ${room.players.some(p=>p.bot)?'机器人陪练':'四人同步'}</span></div></section>${g.payments?.length?paymentMarkup(g.payments,'本局自动计分'):''}<details class="game-log"><summary>本局动态</summary><ol>${g.history.toReversed().map(h=>`<li>${h.seat!==null?`<b>${esc(room.players[h.seat].name)}</b> `:''}${esc(h.text)}</li>`).join('')}</ol></details></main>${g.summary?resultMarkup():''}`.replace(/^\+/gm,'');
   updateClock();
 }
 function paymentMarkup(payments,title){
@@ -113,7 +137,7 @@ function paymentMarkup(payments,title){
 }
 function scoreExplanation(r){
   const g=room.game;
-  const hands=(r.winners||[]).map(seat=>{const p=g.players[seat];return p.hand?`<div class="winning-hand"><span>${esc(room.players[seat].name)}的胡牌</span><div>${p.hand.map(t=>img(t.code)).join('')}${p.melds.map(m=>`<i class="winning-meld">${m.tiles.map(c=>img(c)).join('')}</i>`).join('')}</div></div>`:'';}).join('');
+  const hands=(r.winners||[]).map(seat=>{const p=g.players[seat];return p.hand?`<div class="winning-hand"><span>${esc(room.players[seat].name)}的胡牌</span><div>${groupedHand(p)}${p.melds.map(m=>`<i class="winning-meld">${m.tiles.map(c=>img(c)).join('')}</i>`).join('')}</div></div>`:'';}).join('');
   let text='';
   if(r.scoring){const s=r.scoring;text=`${s.dealer?'庄家':'闲家'}${s.from===null?'自摸':'荣和'}，${s.yakuman?`${s.yakuman} 倍役满`:`${s.fan} 番 ${s.fu} 符`}，和牌点数 ${s.points.toLocaleString()} 点。${s.honba?`另计 ${s.honba} 本场。`:''}${s.sticks?`收取 ${s.sticks} 根立直棒。`:''}下方显示各家的实际增减。`;}
   else if(room.mode==='sichuan'&&r.wins?.length)text=r.wins.map(w=>`${esc(room.players[w.seat].name)}：${w.fan} 番${w.fan>3?'（按 3 番封顶）':''} → 底分 ${w.base}，${w.from===null?`自摸每家付 ${w.payment}`:`点炮者付 ${w.payment}`}，胡牌收入 ${w.total} 分。`).join('<br>');
@@ -124,22 +148,23 @@ function resultMarkup(){
   const g=room.game,r=g.summary,finished=g.phase==='finished';
   return `<div class="result-scrim"><section class="result-panel" role="dialog" aria-modal="true" aria-labelledby="result-title"><p class="eyebrow">${finished?'UNTIL THE NEXT HAND':'A LITTLE LUCK'}</p><h2 id="result-title">${esc(r.title)}</h2><p class="result-detail">${esc(r.detail)}</p>${!finished?scoreExplanation(r):''}${r.yaku?.length?`<div class="yaku-list">${r.yaku.map(y=>`<span>${esc(y.name)} <b>${esc(y.fan)}${typeof y.fan==='number'?'番':''}</b></span>`).join('')}</div>`:''}${r.wins?.length?`<p class="win-recap">${r.wins.map(w=>`${esc(room.players[w.seat].name)}：${w.yaku.map(y=>y.name).join('＋')}（${w.fan}番）`).join('<br>')}</p>`:''}<div class="score-list">${g.players.toSorted((a,b)=>finished?b.score-a.score:a.seat-b.seat).map((p,i)=>`<div><span>${finished?`<i>${i+1}</i>`:''}${esc(room.players[p.seat].name)}${p.seat===room.you?' <small>你</small>':''}</span><strong>${p.score.toLocaleString()}</strong><em class="${r.deltas[p.seat]>=0?'gain':'loss'}">${r.deltas[p.seat]>0?'+':''}${r.deltas[p.seat]}</em></div>`).join('')}</div>${r.ura?.length?`<div class="ura-list">里宝牌指示 ${r.ura.map(c=>img(c)).join('')}</div>`:''}${r.details?.length?`<details class="settlement-details"><summary>查看计分明细</summary>${r.details.map(d=>`<p>${esc(room.players[d.from].name)} → ${esc(room.players[d.to].name)} · ${d.reason} ${d.amount} 分</p>`).join('')}</details>`:''}<div class="result-actions">${finished?`${room.you===room.host?'<button class="button primary" data-ui="rematch">再开一场 →</button>':'<span>等房主再开一场</span>'}<button class="text-button" data-ui="leave">离开房间</button>`:`${g.options.some(o=>o.kind==='continue')?'<button class="button primary" data-choice="continue">准备继续 →</button>':'<span>已准备，等其他奶友…</span>'}<small>${r.ready?.filter(Boolean).length||0} / 4 已准备</small>`}</div></section></div>`;
 }
-function render(){if(!room)renderHome();else if(!room.game)renderLobby();else renderGame();}
+function render(){document.documentElement.classList.toggle('in-game',Boolean(room?.game));if(!room)renderHome();else if(!room.game)renderLobby();else renderGame();}
 function updateClock(){const el=$('#turn-clock');if(!el||!room.deadline)return;const seconds=Math.max(0,Math.ceil((room.deadline-Date.now()-clockOffset)/1000));el.textContent=seconds;el.classList.toggle('urgent',seconds<=10);el.title=room.game.phase==='reaction'?'超时自动过；可胡时自动胡':'超时自动操作，断线不会卡住全桌';}
 async function copy(text){try{await navigator.clipboard.writeText(text);toast('已复制，发给奶友就能入座');}catch{const input=document.createElement('textarea');input.value=text;document.body.append(input);input.select();document.execCommand('copy');input.remove();toast('已复制');}}
 function showRules(){
   $('#rules-content').innerHTML=`<p class="eyebrow">HOUSE RULES</p><h2 id="rules-title">这桌，怎么打？</h2><p class="rules-lead">所有操作和结算按下面这套房规进行。</p><h3>四川血战到底</h3><ul><li>108 张万、筒、条。先选同花色三张同步交换，再定缺；有缺门牌时必须先打完。</li><li>可以碰、明杠、暗杠和加杠，不能吃。胡牌后退出本局后续摸打和付款；三家胡或摸完牌结束。一炮可以多响。</li><li>平胡 0 番，对对胡 1 番，清一色 2 番，七对 2 番，每根 1 番，金钩钓另加 1 番；杠上花、杠上炮、抢杠胡、海底各加 1 番。不开天胡、地胡、将对、带幺九、门清、中张。</li><li>3 番封顶：基础分 1 / 2 / 4 / 8；自摸每个未胡对手多付 1 分。直杠放杠者付 2，暗杠未胡对手各付 2，加杠各付 1。</li><li>只可抢加杠。杠后点炮触发呼叫转移。过手胡：下次自己摸牌前，不可胡同番或更低番。</li><li>流局时仅未胡者查花猪和查大叫：花猪向已清缺者各付 8；其余未听者向听牌者按最大结构番赔付。未听及花猪退未转移的已收杠分；三家胡结束不查叫、不退杠。</li></ul><h3>四人日本立直</h3><ul><li>136 张，无花牌、无赤宝牌。25000 点起，支持东风战或东南半庄，不打延长战。</li><li>有役才能和；支持吃碰杠、立直、一发、门清自摸、抢杠、岭上开花、宝牌、里宝牌、杠宝牌，按番和符计点。牌面的“黑一色”对应传统绿一色。</li><li>振听不能荣和；立直后原则上摸切，仅允许不改变听牌的暗杠。双响有效，三响流局；四风连打、四家立直、四杠及九种九牌按规则流局。</li><li>庄家和牌或听牌连庄，荒牌未听罚符共 3000 点；含本场和立直棒，允许流局满贯。击飞结束，末局庄家首位达 30000 点可结束。</li></ul><h3>朋友房</h3><p>支持 1–4 位真人，已入座玩家准备后由房主开局，空位自动补入机器人。机器人会自动换牌、定缺、摸打、鸣牌和胡牌；全部真人离线时暂停，再开一场会腾出机器人座位供朋友加入。出牌 60 秒，响应 15 秒，结算 90 秒；超时自动摸切或过，有合法胡牌则自动胡。刷新或短暂断线可以重连；全员离线时暂停计时，房间保留 24 小时。</p><p class="rule-sources">规则参考：<a href="https://www.ttbz.org.cn/Home/PdfFileStreamGet/c3QsMTEyODcw" target="_blank" rel="noopener">四川麻将团体标准</a> · <a href="https://github.com/kobalab/majiang-core" target="_blank" rel="noopener">立直规则核心</a>。本页列明的选择为本房间统一约定。</p>`;
   $('#rules-dialog').showModal();
 }
-async function discardSelected(){
+async function discardSelected(riichi=false){
   const g=room.game,me=g.players[room.you],t=me.hand.find(t=>selected.has(t.id));if(!t)return;
-  const opt=g.options.find(o=>o.kind===(riichiSelect?'riichi':'discard')&&(o.tileId?o.tileId===t.id:o.tile===t.discard));
+  const opt=tileOption(g.options,t,riichi?'riichi':'discard');
   if(opt)await command({type:'action',decision:g.decision,choice:opt.id});
 }
 app.addEventListener('click',async event=>{
   const mode=event.target.closest('[data-mode]');if(mode){const name=$('#nickname').value;localStorage.setItem('nai-nickname',name);homeMode=mode.dataset.mode;render();return;}
   const hand=event.target.closest('[data-hand]');if(hand&&!hand.disabled){
     const id=hand.dataset.hand,g=room.game,me=g.players[room.you];
+    if(arranging){if(moveTile&&moveTile!==id){handOrder.swap(moveTile,id);moveTile=null;}else moveTile=moveTile===id?null:id;render();return;}
     if(g.phase==='exchange'){
       if(selected.has(id))selected.delete(id);else{
         if(selected.size===3){toast('每次换三张');return;}
@@ -148,8 +173,9 @@ app.addEventListener('click',async event=>{
       }
       render();return;
     }
-    if(selected.has(id))await discardSelected();else{selected.clear();selected.add(id);render();}return;
+    if(selected.has(id)){if(!tileOption(g.options,me.hand.find(t=>t.id===id),'riichi'))await discardSelected();}else{selected.clear();selected.add(id);render();}return;
   }
+  const seat=event.target.closest('[data-seat]');if(seat){await command({type:'seat',seat:Number(seat.dataset.seat)});return;}
   const action=event.target.closest('[data-choice]');if(action&&!action.disabled){const choice=action.dataset.choice;await command({type:'action',decision:room.game.decision,choice,...(choice==='exchange'?{tiles:[...selected]}:{})});return;}
   const control=event.target.closest('[data-ui]');if(!control||control.disabled)return;
   const ui=control.dataset.ui;
@@ -164,12 +190,15 @@ app.addEventListener('click',async event=>{
   if(ui==='copy-code')await copy(room.code);
   if(ui==='copy-link'){const url=new URL(BASE);url.searchParams.set('room',room.code);await copy(url.href);}
   if(ui==='rules')showRules();
+  if(ui==='history'){const g=room.game;$('#rules-content').innerHTML=`<h2 id="rules-title">本局动态与计分</h2>${g.payments?.length?paymentMarkup(g.payments,'自动计分明细'):''}<ol class="history-list">${g.history.toReversed().map(h=>`<li>${h.seat!==null?esc(room.players[h.seat].name)+' · ':''}${esc(h.text)}</li>`).join('')}</ol>`;$('#rules-dialog').showModal();}
   if(ui==='learn')openLearning(room?.mode||homeMode);
   if(ui==='hints'){tileHints=!tileHints;localStorage.setItem('nai-tile-hints',tileHints?'on':'off');render();}
-  if(ui==='riichi'){riichiSelect=!riichiSelect;selected.clear();render();}
+  if(ui==='declare-riichi')await discardSelected(true);
+  if(ui==='arrange'){arranging=!arranging;moveTile=null;selected.clear();render();}
+  if(ui==='sort'){handOrder.sort(room.game.players[room.you].hand);arranging=false;moveTile=null;selected.clear();render();}
   if(ui==='discard')await discardSelected();
 });
 $('#rules-dialog').addEventListener('click',event=>{if(event.target.closest('[data-ui="close-rules"]'))$('#rules-dialog').close();});
 app.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.id==='join-code')app.querySelector('[data-ui="join"]').click();});
 setInterval(updateClock,500);
-render();connect();
+render();setupOrientation();connect();

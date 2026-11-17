@@ -73,7 +73,15 @@ export class RoomStore {
     const room=this.rooms.get(code);if(!room||!room.players[seat])throw new Error('请先加入房间');
     const player=room.players[seat];
     if(player.bot)throw new Error('机器人座位由系统控制');
-    if(message.type==='ready'){
+    if(message.type==='seat'){
+      if(room.engine)throw new Error('请在开局前选择座位');
+      const target=message.seat;
+      if(!Number.isInteger(target)||target<0||target>3)throw new Error('请选择有效座位');
+      if(target===seat)return room;
+      if(room.players[target])throw new Error('这个座位已经有人了，请选择空位');
+      room.players[target]=player;room.players[seat]=null;player.ready=false;
+      if(room.host===seat)room.host=target;
+    }else if(message.type==='ready'){
       if(room.engine)throw new Error('牌局已经开始');player.ready=Boolean(message.ready);
     }else if(message.type==='start'){
       if(seat!==room.host)throw new Error('由房主开始对局');

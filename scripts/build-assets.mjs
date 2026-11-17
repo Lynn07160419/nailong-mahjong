@@ -76,7 +76,7 @@ function text(content,x,y,size,color='#31594b',anchor='start',weight='500') {
 const palette={dots:'#536d47',bamboo:'#454537',wan:'#a85640',honors:'#48655e',flowers:'#99794d'};
 function chrome(tile,art) {
   const color=tile.color||palette[tile.suit];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tile.name)}"><title>${esc(tile.name)}</title><desc>${esc(tile.description)}</desc><defs><linearGradient id="face" x1="0" y1="0" x2="0.7" y2="1"><stop stop-color="#fffef8"/><stop offset="1" stop-color="#f5f2e6"/></linearGradient><linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#437357"/><stop offset="1" stop-color="#224b3d"/></linearGradient></defs><rect x="4" y="17" width="248" height="328" rx="20" fill="url(#edge)"/><rect x="4" y="10" width="248" height="327" rx="20" fill="#dcdccb"/><rect x="4" y="4" width="248" height="324" rx="20" fill="url(#face)" stroke="#e2decd" stroke-width="1"/><path d="M24 8H232Q247 8 247 23" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2"/>${tile.suit==='flowers'?text(tile.rank,231,34,12,color,'end'):''}${art}<path d="M22 327H234" fill="none" stroke="#c5c7b3" stroke-width="1"/><circle cx="128" cy="338" r="1.4" fill="#75916a"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tile.name)}"><title>${esc(tile.name)}</title><desc>${esc(tile.description)}</desc><defs><linearGradient id="face" x1="0" y1="0" x2="0.7" y2="1"><stop stop-color="#fffef8"/><stop offset="1" stop-color="#f5f2e6"/></linearGradient><linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#437357"/><stop offset="1" stop-color="#224b3d"/></linearGradient></defs><rect x="4" y="17" width="248" height="328" rx="20" fill="url(#edge)"/><rect x="4" y="10" width="248" height="327" rx="20" fill="#dcdccb"/><rect x="4" y="4" width="248" height="324" rx="20" fill="url(#face)" stroke="#e2decd" stroke-width="1"/><path d="M24 8H232Q247 8 247 23" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2"/>${text(tile.name,20,35,23,color,'start','600')}${tile.suit==='flowers'?text(tile.rank,231,34,12,color,'end'):''}${art}<path d="M22 327H234" fill="none" stroke="#c5c7b3" stroke-width="1"/><circle cx="128" cy="338" r="1.4" fill="#75916a"/></svg>`;
 }
 const cn=['一','二','三','四','五','六','七','八','九'];
 const numeral=['one','two','three','four','five','six','seven','eight','nine'];
@@ -85,7 +85,7 @@ async function save(tile,art) {
   const svg=tile.id==='back'?art:chrome(tile,art);
   await writeFile(resolve(tileRoot,`${tile.id}.svg`),svg);
   await sharp(Buffer.from(svg)).resize(W*2,H*2).png().toFile(resolve(tileRoot,`${tile.id}.png`));
-  tiles.push({allBlackEligible:false,...tile,corner:'',width:W,height:H,pngWidth:W*2,pngHeight:H*2,files:{svg:`${tile.id}.svg`,png:`${tile.id}.png`}});
+  tiles.push({allBlackEligible:false,...tile,corner:tile.name,width:W,height:H,pngWidth:W*2,pngHeight:H*2,files:{svg:`${tile.id}.svg`,png:`${tile.id}.png`}});
 }
 
 const dotLayouts={
@@ -105,7 +105,7 @@ for(let n=1;n<=9;n++) {
 }
 
 const bambooLayouts={
-  2:[[78,180,62,202,0],[178,180,62,202,0]],
+  2:[[128,111,55,118,0],[128,250,55,118,0]],
   3:[[128,112,48,132,0],[76,239,48,132,0],[180,239,48,132,0]],
   4:[[77,112,47,118,0],[179,112,47,118,0],[77,246,47,118,0],[179,246,47,118,0]],
   5:[[67,108,42,105,0],[189,108,42,105,0],[128,180,42,105,0],[67,253,42,105,0],[189,253,42,105,0]],
@@ -117,6 +117,7 @@ const bambooLayouts={
 const yellowBambooIndices={5:[2],7:[0],9:[1,4,7]};
 const bambooDescriptions={
   1:'用户提供的奶鸡成为一条的鸟形牌符，保留原图红鸡冠、黄身体、黄脚和绿眼睛。',
+  2:'两根炭黑奶鼠在牌面中央上下排列，属于黑一色牌种。',
   5:'四根炭黑奶鼠围着中央一根黄身奶鼠，五点式排布对应实牌的中间异色条。',
   6:'六根炭黑奶鼠按真实六条排成三列两行，属于黑一色牌种。',
   7:'上方一根黄身奶鼠，下方六根炭黑奶鼠按三列两行排列，形成 1＋3＋3 的七条。',
@@ -165,7 +166,7 @@ for(let i=0;i<tiles.length;i++){
 }
 await sharp({create:{width:atlasColumns*W,height:atlasRows*H,channels:4,background:'#00000000'}}).composite(composites).png().toFile(resolve(tileRoot,'atlas.png'));
 const deck=tiles.filter(t=>t.suit!=='back').flatMap(t=>Array.from({length:t.copies},(_,i)=>({instanceId:`${t.id}-${i+1}`,faceId:t.id,suit:t.suit,rank:t.rank,allBlackEligible:t.allBlackEligible})));
-const manifest={name:'奶龙麻将',version:'1.4.1',style:'奶蛙字形与动作 / 哑光黄与脚掌炭黑 / 黑一色',colorSystem:{primary:'#454537',secondary:'#e3c958',patternName:'黑一色',allBlackTileIds:tiles.filter(t=>t.allBlackEligible).map(t=>t.id),description:'黑一色沿用传统绿一色的牌种：二、三、四、六、八条与发财使用炭黑主体；五条中心、七条顶部、九条中列保留黄色。'},tileSize:{width:W,height:H},pngScale:2,faceCount:42,deckSize:144,atlas:{file:'atlas.png',columns:atlasColumns,rows:atlasRows,width:atlasColumns*W,height:atlasRows*H},tiles};
+const manifest={name:'奶龙麻将',version:'1.5.0',style:'奶蛙字形与动作 / 哑光黄与脚掌炭黑 / 黑一色',colorSystem:{primary:'#454537',secondary:'#e3c958',patternName:'黑一色',allBlackTileIds:tiles.filter(t=>t.allBlackEligible).map(t=>t.id),description:'黑一色沿用传统绿一色的牌种：二、三、四、六、八条与发财使用炭黑主体；五条中心、七条顶部、九条中列保留黄色。'},tileSize:{width:W,height:H},pngScale:2,faceCount:42,deckSize:144,atlas:{file:'atlas.png',columns:atlasColumns,rows:atlasRows,width:atlasColumns*W,height:atlasRows*H},tiles};
 await writeFile(resolve(tileRoot,'manifest.json'),JSON.stringify(manifest,null,2));
 await writeFile(resolve(tileRoot,'deck-144.json'),JSON.stringify(deck,null,2));
 

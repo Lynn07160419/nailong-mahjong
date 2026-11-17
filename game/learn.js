@@ -20,7 +20,7 @@ const lessons={
     {title:'分数已经算好，看看为什么加减',body:'点胡牌即可，番数和付款由系统判断。对局中的“本局自动计分”可展开查看谁付给谁；局末会列出每位胡家的番型、底分、胡牌收入，以及杠分、查叫和退杠记录。',example:'<p class="learn-score-example">2 番自摸 → 底分 4 ＋ 自摸加底 1<br><strong>每位未胡对手付 5 分</strong></p>'}
   ],
   riichi:[commonGoal,entry,
-    {title:'日麻还要有“役”，才能和牌',body:'凑齐牌型还不够，至少要有一个役。新手可以先不吃不碰，保持门清；听牌时按“立直”，再选高亮牌打出。成功和牌时立直算役。门清自摸、断幺九、役牌也都是常见的役。',example:'<dl class="learn-terms"><dt>立直</dt><dd>门清听牌后宣告，先交 1000 点立直棒。</dd><dt>断幺九</dt><dd>整副和牌只用 2–8 的数牌。</dd><dt>役牌</dt><dd>白、发、中，或自己的风、场风，凑成刻子或杠。</dd></dl>'},
+    {title:'日麻还要有“役”，才能和牌',body:'凑齐牌型还不够，至少要有一个役。新手可以先不吃不碰，保持门清；可以立直的弃牌会显示金边。先选一张金边牌，再选“立直打出”或“默听打出”。成功和牌时立直算役。门清自摸、断幺九、役牌也都是常见的役。',example:'<dl class="learn-terms"><dt>立直</dt><dd>门清听牌后宣告，先交 1000 点立直棒。</dd><dt>断幺九</dt><dd>整副和牌只用 2–8 的数牌。</dd><dt>役牌</dt><dd>白、发、中，或自己的风、场风，凑成刻子或杠。</dd></dl>'},
     {title:'吃碰杠：先想清楚会不会失去役',body:'吃只能接上家打出的牌，凑同花色顺子；碰可以接任何一家，凑刻子；杠凑四张并补牌。吃、碰或明杠会破坏门清，通常不能再立直。可用操作由系统高亮，无效操作不会出现。',example:`<div class="learn-groups">${group('m345')}${group('z777')}${group('s2222')}</div><p class="learn-caption">吃成顺子　｜　碰成刻子　｜　杠成四张</p>`},
     {title:'听牌、荣和、自摸与振听',body:'再来一张就能和，叫听牌，手牌下方会提示等待的牌。接别人弃牌和叫荣和，自己摸到叫自摸。如果自己的弃牌里有当前听牌中的一张，就会振听，不能荣和，但仍能自摸。放过和牌也可能暂时振听；立直后放过则本局不能再荣和。',example:pictures(['p5'])},
     {title:'系统算番符，你看结算就好',body:'役和宝牌决定番数，牌的结构决定符数，再结合庄闲、自摸或荣和算点。宝牌只加番，本身不是役。结算会显示和牌手牌、役名、番符、和牌点数和四家增减，本场和立直棒也会自动计入。',example:'<p class="learn-score-example">闲家 3 番 40 符荣和 · 0 本场<br><strong>放铳者支付 5200 点</strong><small>没有立直棒时，和牌者收取 5200 点。</small></p>'}
@@ -30,7 +30,7 @@ const lessons={
 function tilesContent(){
   const codes=suit==='z'?Array.from({length:7},(_,i)=>'z'+(i+1)):Array.from({length:9},(_,i)=>suit+(i+1));
   const notes={m:'上方数字 + 奶狗，就是几万。数字决定张数，奶狗代表万字花色。',p:'圆眼睛代表筒子，也叫饼。数圆点认牌；九筒中心的奶蛋也算一个点。',s:'奶鸡是一条；其余按奶鼠竹节的根数认条子。二、三、四、六、八条为黑色，配合黑色发财对应“黑一色”。',z:'东：向右伸手；西：向左伸手；南：捧腹弯腰笑；北：仰头笑；中：立正奶娃。白、发按下图记。这七种字牌只在日麻中使用。'};
-  return `<p class="learn-lead">牌面换了奶家人的样子，牌名和玩法仍然一样。每一种牌都有四张。</p><div class="learn-suits" role="group" aria-label="牌面花色">${Object.entries({m:'万子',p:'筒子',s:'条子',z:'字牌'}).map(([s,label])=>`<button data-learn-suit="${s}" aria-pressed="${s===suit}">${label}</button>`).join('')}</div><p class="learn-note">${notes[suit]}</p><div class="tile-dictionary">${codes.map(c=>`<figure><img src="${tileImage(c)}" alt="${tileName(c)}"><figcaption><strong>${tileName(c)}</strong><small>${c[0]==='p'?tileName(c).replace('筒','饼'):c[0]==='s'?'也叫“索”':c[0]==='z'?'日麻字牌':'数字＋奶狗'}</small></figcaption></figure>`).join('')}</div><div class="learn-bottom"><span>局内打开“牌名提示”，名字显示在手牌下方。</span><button class="button secondary" data-learn-tab="quiz">认牌小测 →</button></div>`;
+  return `<p class="learn-lead">牌面换了奶家人的样子，牌名和玩法仍然一样。每一种牌都有四张。</p><div class="learn-suits" role="group" aria-label="牌面花色">${Object.entries({m:'万子',p:'筒子',s:'条子',z:'字牌'}).map(([s,label])=>`<button data-learn-suit="${s}" aria-pressed="${s===suit}">${label}</button>`).join('')}</div><p class="learn-note">${notes[suit]}</p><div class="tile-dictionary">${codes.map(c=>`<figure><img src="${tileImage(c)}" alt="${tileName(c)}"><figcaption><strong>${tileName(c)}</strong><small>${c[0]==='p'?tileName(c).replace('筒','饼'):c[0]==='s'?'也叫“索”':c[0]==='z'?'日麻字牌':'数字＋奶狗'}</small></figcaption></figure>`).join('')}</div><div class="learn-bottom"><span>每张牌左上角都标有牌名；局内还可以开启手牌下方的牌名提示。</span><button class="button secondary" data-learn-tab="quiz">认牌小测 →</button></div>`;
 }
 function lessonContent(){
   const item=lessons[mode][step];

@@ -22,9 +22,12 @@ class NetworkGame extends Majiang.Game {
     this.epoch++;
     const item = messages[0][type];
     const seat = item?.l === undefined ? null : this._model.player_id[item.l];
-    const labels = {qipai:'新一局开始',dapai:'打出',fulou:'副露',gang:'杠',hule:'和牌',pingju:'流局'};
+    const meld=type==='fulou'?meldCodes(item.m):[];
+    const call=type==='fulou'?(meld.length===4?'杠':new Set(meld).size===1?'碰':'吃'):type==='gang'?(/^[mpsz]\d{4}$/.test(item.m)?'暗杠':'加杠'):type==='hule'?(item.baojia===null?'自摸':'荣和'):type==='dapai'&&item.p.endsWith('*')?'立直':null;
+    const labels = {qipai:'新一局开始',dapai:'打出',fulou:call,gang:call,hule:call,pingju:'流局'};
     if (labels[type]) {
-      this.history.push({seat,text: type==='dapai' ? `${item.p.endsWith('*')?'立直，':''}打出${tileName(item.p)}` : labels[type]});
+      this.historySequence=(this.historySequence||0)+1;
+      this.history.push({id:this.historySequence,seat,call,text: type==='dapai' ? `${item.p.endsWith('*')?'立直，':''}打出${tileName(item.p)}` : labels[type]});
       this.history = this.history.slice(-24);
     }
   }
