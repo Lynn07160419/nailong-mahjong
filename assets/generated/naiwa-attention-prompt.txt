@@ -1,0 +1,8 @@
+Use case: precise-object-edit.
+Asset type: one transparent Naiwa / 奶娃 character sprite to replace the red-dragon 中 symbol on a mahjong tile.
+Input images: Image 1 (naiwa-wave.webp) is the character identity EDIT TARGET. Image 2 (east-pose.png) is the matching existing tile-art style reference.
+Primary request: Repose this SAME yellow Naiwa character into a clear front-facing standing-at-attention pose (立正). Head and body upright, looking straight toward viewer, torso centered, both arms straight down closely against the sides, hands flat beside the outer thighs, both legs straight, both feet together with heels touching. Symmetrical balanced narrow vertical silhouette. Full body visible.
+Preserve the exact character identity: simple rounded head flowing directly into a plump yellow torso with no separate neck, wide-set green-ring eyes with black pupils, ONE small fine horizontal smiling mouth, large pale-cream oval belly patch, charcoal-brown hands and feet, short thick legs and softly rounded toes. The softly vacant deadpan Naiwa face is essential. Keep the same pear-shaped proportions and yellow matte softly shaded 3D material as the reference; do not use original Nailoong dinosaur anatomy or a generic baby mascot.
+Composition: a single standing character, centered, substantial transparent margin on all sides, entire head, hands and both feet included, eye-level front view, useful on a small mahjong tile.
+Background: actual transparent alpha. No floor, no cast shadow, no scenery.
+Constraints: pose change only. No Chinese glyph, lettering, corner label, tile border, badge, salute, raised arms, crossed arms, spread legs, duplicated face, extra mouth, accessories, clothes, horns, tail or props. Exactly two arms and two legs.

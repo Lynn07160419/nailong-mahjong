@@ -1,0 +1,4 @@
+Use case: precise-object-edit.
+Edit this EXISTING 3-column by 2-row sprite atlas, keeping its exact layout and every sprite silhouette.
+Only change TWO sprites: TOP RIGHT (long Naishu bamboo rod) and BOTTOM MIDDLE (rectangular hollow white-dragon body frame). Recolor the yellow bodies of these two sprites to dark warm charcoal-black like Naiwa's dark feet: main #454537, shadows #292b24, softly lit #6b6b57. Convert cream belly panels to slightly lighter warm charcoal-gray; recolor the bamboo's green node rings to dark charcoal as well. Keep tiny green eyes, black pupils and flat mouths. Keep the charcoal frame's center entirely empty and transparent. No new mouths.
+Other four sprites remain as they are. This is a color change only, same matte low-key 3D style, same proportions, same ears and tail, no glossy highlights, no redesign. Preserve true transparent background and empty gutters; no floor or glowing background.

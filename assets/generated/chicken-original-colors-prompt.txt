@@ -1,0 +1,3 @@
+Use case: background-extraction.
+Asset type: transparent sprite for the one-bamboo mahjong tile.
+Image 1 is the EDIT TARGET. Extract the exact same Nai-chicken character from the supplied image, removing only the white/gray background and floor shadow. Preserve its original red comb, yellow body, yellow short feet, green-ringed black eyes, small fine smile, rounded wings, layered fan tail, upright pose, proportions, orientation and matte softly shaded 3D texture. The user explicitly says NOT to change this chicken's colors. No charcoal recoloring of the comb or feet. Do not redesign, add decorations, add text or draw a tile frame. Center the entire complete chicken with transparent padding, nothing cropped. Actual transparent alpha background.

@@ -1,0 +1,71 @@
+import {tileImage,tileName,compactCodes} from './tiles.js';
+
+let mode='sichuan',tab='tiles',suit='p',step=0,question=0,answered=null;
+const pictures=codes=>`<div class="learn-example">${codes.map(c=>`<figure><img src="${tileImage(c)}" alt="${tileName(c)}"><figcaption>${tileName(c)}</figcaption></figure>`).join('')}</div>`;
+const group=text=>`<div class="learn-group">${compactCodes(text).map(c=>`<img src="${tileImage(c)}" alt="${tileName(c)}">`).join('')}</div>`;
+const quiz=[
+  {code:'p1',choices:['一筒','一条','一万'],answer:'一筒',why:'一只圆眼睛就是一筒，也叫一饼。筒子用圆点的数量认牌。'},
+  {code:'s1',choices:['红中','一条','一筒'],answer:'一条',why:'这只奶鸡对应一条，和传统麻将的一条用鸟类图案一样。'},
+  {code:'m3',choices:['三条','三筒','三万'],answer:'三万',why:'奶狗代表“万”，上方的“三”决定它是三万。'},
+  {code:'z7',choices:['东风','发财','红中'],answer:'红中',why:'立正的奶娃是红中。日麻有这张字牌，川麻不使用字牌。'},
+  {code:'z1',choices:['西风','东风','南风'],answer:'东风',why:'朝画面右侧伸手的是东风；朝画面左侧伸手的是西风。'}
+];
+const commonGoal={title:'先记住：四组牌，加一对',body:'常见胡牌由四组“顺子或刻子”，再加一对相同牌组成。顺子是同花色连续三张，例如一二三万；刻子是三张一样的牌。七对等特殊牌型另算。川麻还要先打完缺门，日麻还要有役。',example:`<div class="learn-groups">${['m123','m777','p456','p789','p22'].map(group).join('')}</div><p class="learn-caption">顺子 ＋ 刻子 ＋ 顺子 ＋ 顺子 ＋ 一对</p>`};
+const entry={title:'先和机器人开一桌',body:'填昵称、选规则、创建房间，再点“我准备好了”和“机器人补位开局”。一个人会补三位机器人；朋友输入房间号也能一起玩。每轮摸一张，再打出一张；点选手牌后，再点一次或按“打出”。',example:pictures(['m3','p5','s8'])};
+const lessons={
+  sichuan:[commonGoal,entry,
+    {title:'换三张：同花色，交出三张',body:'开局先从手里选三张同花色牌，按“确认换三张”。全桌选好后统一交换，方向由这一局随机决定。尽量保留成组的牌；换来的牌会暂时高亮。',example:pictures(['p2','p6','p9'])},
+    {title:'定缺：选一门，这局要打完',body:'在万、筒、条中选一门定缺。通常选手里最少、最难成组的一门。有缺门牌时必须先打缺门；不能碰杠缺门，手里还留着缺门也不能胡。定缺一经确认，本局不能改。',example:pictures(['m1','m5','m9'])},
+    {title:'可以碰杠，胡了还要继续血战',body:'两张相同牌可碰别人打出的第三张；四张可在合法时杠，杠后补牌。川麻不能吃。别人点炮可以胡，自己摸到叫自摸。胡牌后你退出本局摸打与后续付款，其他人继续，直到三家胡或摸完牌。',example:`<div class="learn-groups">${group('p555')}${group('s8888')}</div><p class="learn-caption">碰：三张相同　｜　杠：四张相同</p>`},
+    {title:'分数已经算好，看看为什么加减',body:'点胡牌即可，番数和付款由系统判断。对局中的“本局自动计分”可展开查看谁付给谁；局末会列出每位胡家的番型、底分、胡牌收入，以及杠分、查叫和退杠记录。',example:'<p class="learn-score-example">2 番自摸 → 底分 4 ＋ 自摸加底 1<br><strong>每位未胡对手付 5 分</strong></p>'}
+  ],
+  riichi:[commonGoal,entry,
+    {title:'日麻还要有“役”，才能和牌',body:'凑齐牌型还不够，至少要有一个役。新手可以先不吃不碰，保持门清；听牌时按“立直”，再选高亮牌打出。成功和牌时立直算役。门清自摸、断幺九、役牌也都是常见的役。',example:'<dl class="learn-terms"><dt>立直</dt><dd>门清听牌后宣告，先交 1000 点立直棒。</dd><dt>断幺九</dt><dd>整副和牌只用 2–8 的数牌。</dd><dt>役牌</dt><dd>白、发、中，或自己的风、场风，凑成刻子或杠。</dd></dl>'},
+    {title:'吃碰杠：先想清楚会不会失去役',body:'吃只能接上家打出的牌，凑同花色顺子；碰可以接任何一家，凑刻子；杠凑四张并补牌。吃、碰或明杠会破坏门清，通常不能再立直。可用操作由系统高亮，无效操作不会出现。',example:`<div class="learn-groups">${group('m345')}${group('z777')}${group('s2222')}</div><p class="learn-caption">吃成顺子　｜　碰成刻子　｜　杠成四张</p>`},
+    {title:'听牌、荣和、自摸与振听',body:'再来一张就能和，叫听牌，手牌下方会提示等待的牌。接别人弃牌和叫荣和，自己摸到叫自摸。如果自己的弃牌里有当前听牌中的一张，就会振听，不能荣和，但仍能自摸。放过和牌也可能暂时振听；立直后放过则本局不能再荣和。',example:pictures(['p5'])},
+    {title:'系统算番符，你看结算就好',body:'役和宝牌决定番数，牌的结构决定符数，再结合庄闲、自摸或荣和算点。宝牌只加番，本身不是役。结算会显示和牌手牌、役名、番符、和牌点数和四家增减，本场和立直棒也会自动计入。',example:'<p class="learn-score-example">闲家 3 番 40 符荣和 · 0 本场<br><strong>放铳者支付 5200 点</strong><small>没有立直棒时，和牌者收取 5200 点。</small></p>'}
+  ]
+};
+
+function tilesContent(){
+  const codes=suit==='z'?Array.from({length:7},(_,i)=>'z'+(i+1)):Array.from({length:9},(_,i)=>suit+(i+1));
+  const notes={m:'上方数字 + 奶狗，就是几万。数字决定张数，奶狗代表万字花色。',p:'圆眼睛代表筒子，也叫饼。数圆点认牌；九筒中心的奶蛋也算一个点。',s:'奶鸡是一条；其余按奶鼠竹节的根数认条子。二、三、四、六、八条为黑色，配合黑色发财对应“黑一色”。',z:'东：向右伸手；西：向左伸手；南：捧腹弯腰笑；北：仰头笑；中：立正奶娃。白、发按下图记。这七种字牌只在日麻中使用。'};
+  return `<p class="learn-lead">牌面换了奶家人的样子，牌名和玩法仍然一样。每一种牌都有四张。</p><div class="learn-suits" role="group" aria-label="牌面花色">${Object.entries({m:'万子',p:'筒子',s:'条子',z:'字牌'}).map(([s,label])=>`<button data-learn-suit="${s}" aria-pressed="${s===suit}">${label}</button>`).join('')}</div><p class="learn-note">${notes[suit]}</p><div class="tile-dictionary">${codes.map(c=>`<figure><img src="${tileImage(c)}" alt="${tileName(c)}"><figcaption><strong>${tileName(c)}</strong><small>${c[0]==='p'?tileName(c).replace('筒','饼'):c[0]==='s'?'也叫“索”':c[0]==='z'?'日麻字牌':'数字＋奶狗'}</small></figcaption></figure>`).join('')}</div><div class="learn-bottom"><span>局内打开“牌名提示”，名字显示在手牌下方。</span><button class="button secondary" data-learn-tab="quiz">认牌小测 →</button></div>`;
+}
+function lessonContent(){
+  const item=lessons[mode][step];
+  return `<div class="lesson-progress" aria-label="教程进度">${lessons[mode].map((x,i)=>`<button data-learn-step="${i}" aria-label="第 ${i+1} 步：${x.title}" aria-current="${i===step?'step':'false'}">${i+1}</button>`).join('')}</div><p class="eyebrow">STEP ${step+1} / ${lessons[mode].length}</p><h3 class="lesson-title">${item.title}</h3><p class="learn-lead">${item.body}</p>${item.example}<div class="learn-bottom"><button class="text-button" data-learn-step="${Math.max(0,step-1)}" ${step===0?'disabled':''}>← 上一步</button>${step<lessons[mode].length-1?`<button class="button primary" data-learn-step="${step+1}">下一步 →</button>`:'<button class="button primary" data-learn-close>学会了，去开桌 →</button>'}</div>`;
+}
+function scoreContent(){
+  return mode==='sichuan'?`<p class="learn-lead">每次胡牌、杠牌和局末查叫都会自动算分，无需手工报分。以本桌房规为准。</p><table class="learn-table"><thead><tr><th>番数</th><th>底分 / 点炮付款</th><th>自摸每家付</th></tr></thead><tbody>${[0,1,2,3].map(n=>`<tr><td>${n===3?'3 番及以上':n+' 番'}</td><td>${2**n}</td><td>${2**n+1}</td></tr>`).join('')}</tbody></table><dl class="learn-terms"><dt>常见番型</dt><dd>平胡 0；对对胡 1；清一色 2；七对 2；每根加 1；金钩钓另加 1。总计 3 番封顶。</dd><dt>谁来付款</dt><dd>点炮者独付；自摸由其他未胡玩家各付底分 + 1。已胡玩家不再参与之后的付款。</dd><dt>杠牌</dt><dd>明杠：放杠者付 2；暗杠：未胡对手各付 2；加杠：未胡对手各付 1。</dd><dt>流局</dt><dd>还留缺门牌要查花猪；未听牌者向听牌者赔查大叫；未听与花猪退回未转移的杠收入。三家胡结束时不查叫、不退杠。</dd></dl><p class="learn-note">例：2 番自摸，若还有三位未胡对手，你收 5 × 3 = 15 分；若只剩一位，则收 5 分。</p>`:
+  `<p class="learn-lead">有役才能和。系统先检查役，再算番符、庄闲付款、本场和立直棒。你只需按“荣和”或“自摸”。</p><dl class="learn-terms"><dt>番</dt><dd>役与宝牌的加成。宝牌本身不能让无役的手牌和牌。</dd><dt>符</dt><dd>依据刻子、杠、对子、等待形状和和牌方式计算。通常进位到 10 符；七对固定 25 符，平和自摸为 20 符。</dd><dt>封顶</dt><dd>达到满贯后按满贯、跳满、倍满、三倍满、役满等等级算点。</dd><dt>自摸和荣和</dt><dd>荣和通常由放铳者支付；自摸由其余三家分担，庄家与闲家的付款不同。特殊包牌责任也由规则核心处理。</dd></dl><table class="learn-table"><caption>3 番 40 符 · 0 本场 · 无立直棒示例</caption><thead><tr><th>和牌方式</th><th>谁支付多少</th></tr></thead><tbody><tr><td>闲家荣和</td><td>放铳者付 5200</td></tr><tr><td>庄家荣和</td><td>放铳者付 7700</td></tr><tr><td>闲家自摸</td><td>庄家付 2600，另两家各付 1300</td></tr><tr><td>庄家自摸</td><td>每家付 2600，共 7800</td></tr></tbody></table><p class="learn-note">结算页的四家增减才是本次实际入账。立直交出的 1000 点先放在桌上，本场和立直棒也会影响最后收取的点数。</p>`;
+}
+function quizContent(){
+  if(question===quiz.length)return `<div class="quiz-complete"><h3>五张牌，都认识啦。</h3><p>随时回来查牌，也可以开一桌机器人练习。</p><button class="button primary" data-learn-close>去开桌 →</button><button class="text-button" data-quiz-restart>再认一次</button></div>`;
+  const q=quiz[question],correct=answered===q.answer;
+  return `<p class="eyebrow">认牌练习 ${question+1} / ${quiz.length}</p><h3 class="lesson-title">这张是什么牌？</h3><img class="quiz-tile" src="${tileImage(q.code)}" alt="待辨认的麻将牌"><div class="quiz-choices">${q.choices.map(name=>`<button class="button ${answered===name?(correct?'primary':'secondary'):'secondary'}" data-quiz-answer="${name}" ${correct?'disabled':''}>${name}</button>`).join('')}</div><div class="quiz-feedback" role="status">${answered?correct?`答对了！${q.why}`:'还差一点，再看看图案和数字。':''}</div>${correct?'<button class="button primary" data-quiz-next>继续 →</button>':''}`;
+}
+function render(){
+  const dialog=document.querySelector('#learn-dialog');
+  dialog.innerHTML=`<button class="dialog-x" data-learn-close aria-label="关闭新手教程">×</button><p class="eyebrow">FIRST HAND, GOOD HAND</p><h2 id="learn-title">从认识一张牌开始。</h2><div class="learn-tabs" role="group" aria-label="教程内容">${Object.entries({tiles:'认识牌面',steps:'一步步学',score:'自动计分',quiz:'认牌小测'}).map(([id,label])=>`<button data-learn-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')}</div>${['steps','score'].includes(tab)?`<div class="learn-modes" role="group" aria-label="教程规则"><button data-learn-mode="sichuan" aria-pressed="${mode==='sichuan'}">四川血战</button><button data-learn-mode="riichi" aria-pressed="${mode==='riichi'}">日本立直</button></div>`:''}<section class="learn-body">${tab==='tiles'?tilesContent():tab==='steps'?lessonContent():tab==='score'?scoreContent():quizContent()}</section><p class="learn-footnote">日麻入门参考 <a href="https://mahjongsoul.com/startguide/assets/jantama_startguide.pdf" target="_blank" rel="noopener">雀魂官方指南</a>；计分以本站“房规”与实际结算为准。</p>`;
+}
+export function openLearning(selectedMode='sichuan'){
+  mode=selectedMode;
+  let dialog=document.querySelector('#learn-dialog');
+  if(!dialog){
+    dialog=document.createElement('dialog');dialog.id='learn-dialog';dialog.setAttribute('aria-labelledby','learn-title');document.body.append(dialog);
+    dialog.addEventListener('click',event=>{
+      const b=event.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-learn-close')){dialog.close();return;}
+      if(b.dataset.learnTab)tab=b.dataset.learnTab;
+      if(b.dataset.learnSuit)suit=b.dataset.learnSuit;
+      if(b.dataset.learnMode){mode=b.dataset.learnMode;step=0;}
+      if(b.hasAttribute('data-learn-step'))step=Number(b.dataset.learnStep);
+      if(b.dataset.quizAnswer)answered=b.dataset.quizAnswer;
+      if(b.hasAttribute('data-quiz-next')){question++;answered=null;}
+      if(b.hasAttribute('data-quiz-restart')){question=0;answered=null;}
+      render();
+    });
+  }
+  render();dialog.showModal();
+}

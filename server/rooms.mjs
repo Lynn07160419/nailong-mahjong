@@ -1,0 +1,116 @@
+import { randomBytes,randomInt,timingSafeEqual } from 'node:crypto';
+import { mkdirSync,readFileSync,writeFileSync,renameSync,existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { RiichiGame } from './riichi.mjs';
+import { SichuanGame } from './sichuan.mjs';
+import { chooseBotAction } from './bots.mjs';
+
+const safeToken=(a,b)=>typeof a==='string'&&typeof b==='string'&&/^[a-f0-9]{64}$/.test(a)&&/^[a-f0-9]{64}$/.test(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
+const nickname=value=>{
+  if(typeof value!=='string')throw new Error('请填写昵称');
+  const name=Array.from(value.replace(/[\x00-\x1f\x7f]/g,'').trim()).slice(0,16).join('');
+  if(!name)throw new Error('请填写昵称');return name;
+};
+export class RoomStore {
+  constructor({dataDir,now=()=>Date.now(),turnMs=60000,responseMs=15000,botThinkMs=900}={}){
+    this.rooms=new Map();this.now=now;this.turnMs=turnMs;this.responseMs=responseMs;
+    this.botThinkMs=botThinkMs;
+    this.file=dataDir?resolve(dataDir,'rooms.json'):null;
+    if(dataDir)mkdirSync(dataDir,{recursive:true,mode:0o700});
+    if(this.file&&existsSync(this.file)){
+      const data=JSON.parse(readFileSync(this.file,'utf8'));
+      if(data.version!==1)throw new Error('不支持的房间存档版本');
+      for(const saved of data.rooms){
+        if(this.now()-saved.updatedAt>86400000)continue;
+        const {engine,...room}=saved;
+        room.players=room.players.map(p=>p?{...p,online:Boolean(p.bot)}:null);
+        room.engine=engine?(room.mode==='riichi'?new RiichiGame({saved:engine}):new SichuanGame({saved:engine})):null;
+        room.deadline=null;room.botDeadline=null;this.rooms.set(room.code,room);
+      }
+    }
+  }
+  save(){
+    if(!this.file)return;
+    const rooms=[...this.rooms.values()].map(({engine,...room})=>({...room,players:room.players.map(p=>p?{...p,online:false}:null),engine:engine?.export()||null}));
+    writeFileSync(this.file+'.tmp',JSON.stringify({version:1,rooms}),{mode:0o600});renameSync(this.file+'.tmp',this.file);
+  }
+  public(room,seat){
+    return {code:room.code,mode:room.mode,settings:room.settings,host:room.host,you:seat,revision:room.revision,deadline:room.deadline,serverTime:this.now(),
+      players:room.players.map((p,i)=>p?{seat:i,name:p.name,online:p.online,ready:p.ready,bot:Boolean(p.bot)}:null),
+      game:room.engine?.view(seat)||null};
+  }
+  mark(room){room.revision++;room.updatedAt=this.now();this.updateDeadline(room);this.save();}
+  updateDeadline(room){
+    if(!room.engine||room.engine.phase==='finished'||!room.players.some(p=>p&&!p.bot&&p.online)){room.deadline=null;room.botDeadline=null;return;}
+    if(room.decision!==room.engine.decisionKey||!room.deadline){
+      room.decision=room.engine.decisionKey;
+      room.deadline=this.now()+(room.engine.phase==='reaction'?this.responseMs:room.engine.phase==='settlement'?90000:this.turnMs);
+      room.botDeadline=this.now()+this.botThinkMs;
+    }
+  }
+  create(name,mode,settings={}){
+    if(!['riichi','sichuan'].includes(mode))throw new Error('请选择日麻或川麻');
+    if(this.rooms.size>=64)throw new Error('当前房间已满，请稍后再试');
+    const normalized=nickname(name);let code;do{code=String(randomInt(100000,1000000));}while(this.rooms.has(code));
+    const player={name:normalized,token:randomBytes(32).toString('hex'),online:true,ready:false};
+    const room={code,mode,settings:mode==='riichi'?{length:settings.length==='east'?'east':'hanchan'}:{rounds:settings.rounds===8?8:4},host:0,players:[player,null,null,null],engine:null,revision:0,createdAt:this.now(),updatedAt:this.now(),deadline:null,decision:null};
+    this.rooms.set(code,room);this.mark(room);return {room,seat:0,token:player.token};
+  }
+  join(code,name){
+    const room=this.rooms.get(String(code));if(!room)throw new Error('房间不存在，请检查六位房间号');
+    if(room.engine)throw new Error('这桌已经开始，请用原来的浏览器重连');
+    const seat=room.players.indexOf(null);if(seat<0)throw new Error('房间已满，四位奶友都到齐了');
+    const player={name:nickname(name),token:randomBytes(32).toString('hex'),online:true,ready:false};
+    room.players[seat]=player;this.mark(room);return {room,seat,token:player.token};
+  }
+  resume(code,token){
+    const room=this.rooms.get(String(code));if(!room)throw new Error('房间已结束或已过期');
+    const seat=room.players.findIndex(p=>p&&!p.bot&&safeToken(p.token,token));if(seat<0)throw new Error('重连凭证失效，请重新加入');
+    room.players[seat].online=true;this.mark(room);return {room,seat,token:room.players[seat].token};
+  }
+  disconnect(code,seat){const room=this.rooms.get(code);if(!room||!room.players[seat])return;room.players[seat].online=false;this.mark(room);}
+  command(code,seat,message){
+    const room=this.rooms.get(code);if(!room||!room.players[seat])throw new Error('请先加入房间');
+    const player=room.players[seat];
+    if(player.bot)throw new Error('机器人座位由系统控制');
+    if(message.type==='ready'){
+      if(room.engine)throw new Error('牌局已经开始');player.ready=Boolean(message.ready);
+    }else if(message.type==='start'){
+      if(seat!==room.host)throw new Error('由房主开始对局');
+      if(room.engine)throw new Error('对局已经开始');
+      if(room.players.some(p=>p&&(!p.online||!p.ready)))throw new Error('请等已入座的玩家上线并准备后再开始');
+      room.players=room.players.map((p,i)=>p||{name:['奶娃机器人','奶狗机器人','奶鸡机器人','奶蛋机器人'][i],bot:true,token:null,online:true,ready:true});
+      room.engine=room.mode==='riichi'?new RiichiGame({names:room.players.map(p=>p.name),length:room.settings.length}):new SichuanGame({rounds:room.settings.rounds});
+    }else if(message.type==='action'){
+      if(!room.engine)throw new Error('对局尚未开始');room.engine.action(seat,message);
+    }else if(message.type==='rematch'){
+      if(seat!==room.host||room.engine?.phase!=='finished')throw new Error('对局结束后由房主再开一场');
+      room.engine=null;room.players=room.players.map(p=>p?.bot?null:p);for(const p of room.players)if(p)p.ready=false;
+    }else if(message.type==='leave'){
+      if(room.engine&&room.engine.phase!=='finished')throw new Error('对局中可关闭页面暂离，重开会自动回到牌桌');
+      if(room.engine){room.engine=null;room.players=room.players.map(p=>p?.bot?null:p);for(const p of room.players)if(p)p.ready=false;}
+      room.players[seat]=null;if(seat===room.host)room.host=room.players.findIndex(Boolean);
+      if(room.host<0)this.rooms.delete(room.code);
+    }else throw new Error('未知操作');
+    this.mark(room);return room;
+  }
+  tick(){
+    const changed=[];
+    for(const room of this.rooms.values()){
+      if(!room.players.some(p=>p&&!p.bot&&p.online)&&this.now()-room.updatedAt>86400000){this.rooms.delete(room.code);this.save();continue;}
+      if(room.engine&&room.botDeadline!==null&&room.botDeadline<=this.now()){
+        const decision=room.engine.decisionKey;let moved=false;
+        for(let seat=0;seat<4;seat++){
+          if(room.engine.decisionKey!==decision)break;
+          if(!room.players[seat]?.bot||!room.engine.options(seat).length)continue;
+          const action=chooseBotAction(room.engine.view(seat),seat);
+          if(action){room.engine.action(seat,action);moved=true;}
+        }
+        room.botDeadline=null;
+        if(moved){this.mark(room);changed.push(room.code);}
+      }
+      if(room.deadline&&room.deadline<=this.now()&&room.engine){room.engine.timeout();room.deadline=null;this.mark(room);changed.push(room.code);}
+    }
+    return changed;
+  }
+}

@@ -1,0 +1,22 @@
+# ECS 部署
+
+目标 `https://39.96.206.228/mahjong/`。项目服务 `nailong-mahjong`，独立 Linux 用户同名，内部仅监听 `127.0.0.1:8803`。
+
+- 发布目录：`/var/www/nailong-mahjong/releases/20261116-v2`
+- 当前版本链接：`/var/www/nailong-mahjong/current`
+- 持久数据：`/var/lib/nailong-mahjong/rooms.json`
+- systemd：`/etc/systemd/system/nailong-mahjong.service`
+- Nginx：`/etc/nginx/snippets/nailong-mahjong.conf`，由现有 HTTPS 443 站点 include。
+- 首次配置备份：`/var/backups/nailong-mahjong-initial-20261116-v2`
+
+`install-server.sh` 只用于首次部署，检测到同名 unit、snippet 或 current 链接即停止。再次发布应使用新 release 目录、保留当前数据，并备份 unit/配置后切换 current 链接，只重启此服务。不要运行首次安装脚本覆盖现有数据。
+
+## 回滚
+
+更新时优先切回上一版 release。首次部署若需撤下：备份当前 `/var/lib/nailong-mahjong` 后停止 `nailong-mahjong`，仅从 HTTPS 站点删除这一行 `include /etc/nginx/snippets/nailong-mahjong.conf;`，执行 `nginx -t` 后 reload。保留项目数据和发布目录，其他服务不重启。若同期其他任务修改过 HTTPS 配置，不能直接拿旧整文件覆盖。
+
+## 本次发布包
+
+`/tmp/nailong-mahjong-20261116-v2.tgz` 只包含源码、测试、定稿牌面、依赖清单和部署文件；不包含本地 `.data/`、Mac node_modules、SSH 密钥或环境文件。每个文件的 SHA-256 见 `release-manifest.json`。服务器使用 `npm ci --omit=dev` 安装 Linux 依赖。
+
+公网验收需包含：四连接 WSS 的创建/加入/准备/摸打/结算/退出，以及页面、脚本和牌面资源的真实路径。通过接口正常退出测试房间，不删除生产存档。最终结果见 `VERIFICATION.md`。

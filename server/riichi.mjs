@@ -1,0 +1,154 @@
+import Majiang from '@kobalab/majiang-core';
+import { randomInt } from 'node:crypto';
+import { compactCodes, meldCodes, tileName, WINDS } from '../game/tiles.js';
+
+export const RIICHI_RULE = Majiang.rule({ '赤牌': {m:0,p:0,s:0}, '場数':2, '延長戦方式':0 });
+const clone = value => JSON.parse(JSON.stringify(value));
+
+// Keep all rule decisions inside the upstream engine. Its asynchronous player
+// callbacks are replaced with an explicit, serializable request/response boundary.
+class NetworkGame extends Majiang.Game {
+  constructor(rule) {
+    super([], undefined, rule, '奶龙麻将 · 四人立直');
+    this._sync = true;
+    this.epoch = 0;
+    this.history = [];
+    this.message = null;
+  }
+  call_players(type, messages) {
+    this._status = type;
+    this._reply = [];
+    this.message = messages[0];
+    this.epoch++;
+    const item = messages[0][type];
+    const seat = item?.l === undefined ? null : this._model.player_id[item.l];
+    const labels = {qipai:'新一局开始',dapai:'打出',fulou:'副露',gang:'杠',hule:'和牌',pingju:'流局'};
+    if (labels[type]) {
+      this.history.push({seat,text: type==='dapai' ? `${item.p.endsWith('*')?'立直，':''}打出${tileName(item.p)}` : labels[type]});
+      this.history = this.history.slice(-24);
+    }
+  }
+  notify_players() {}
+  qipai(shan) {
+    if (!shan) {
+      shan = new Majiang.Shan(this._rule);
+      for (let i=shan._pai.length-1;i>0;i--) { const j=randomInt(i+1); [shan._pai[i],shan._pai[j]]=[shan._pai[j],shan._pai[i]]; }
+      shan._baopai = [shan._pai[4]];
+      shan._fubaopai = this._rule['裏ドラあり'] ? [shan._pai[9]] : null;
+    }
+    super.qipai(shan);
+  }
+}
+
+export class RiichiGame {
+  constructor({names=['东家','南家','西家','北家'],length='hanchan',saved}={}) {
+    this.game = new NetworkGame(Majiang.rule({...RIICHI_RULE, '場数':length==='east'?1:2}));
+    if (saved) {
+      Object.assign(this.game, saved);
+      const m=this.game._model;
+      m.shoupai=m.shoupai.map(p=>Object.assign(new Majiang.Shoupai(),p));
+      m.he=m.he.map(p=>Object.assign(new Majiang.He(),p));
+      if(m.shan)m.shan=Object.assign(Object.create(Majiang.Shan.prototype),m.shan);
+    } else {
+      this.game._model.player=names;
+      this.game.kaiju(randomInt(4));
+      this.pump();
+    }
+  }
+  get decisionKey() { return `jp:${this.game.epoch}`; }
+  get phase() {
+    const s=this.game._status;
+    return s==='jieju'?'finished':['hule','pingju'].includes(s)?'settlement':['dapai','gang'].includes(s)?'reaction':'playing';
+  }
+  export() {
+    return clone(Object.fromEntries(Object.entries(this.game).filter(([k,v])=>!['_players','_callback','_view','_stop','_timeout_id','_handler'].includes(k)&&typeof v!=='function')));
+  }
+  options(seat) {
+    const g=this.game,m=g._model,l=m.player_id.indexOf(seat),turn=m.lunban,s=g._status;
+    if(g._reply[seat] || s==='jieju') return [];
+    if(['hule','pingju'].includes(s))return [{id:'continue',kind:'continue',label:'准备下一局',reply:{}}];
+    if(['zimo','gangzimo'].includes(s) && l===turn) {
+      const out=g.get_dapai().map(p=>({id:`discard:${p}`,kind:'discard',tile:p,label:`打${tileName(p)}`,reply:{dapai:p}}));
+      if(g.allow_hule())out.push({id:'tsumo',kind:'win',label:'自摸',reply:{hule:true}});
+      for(const p of g.allow_lizhi()||[])out.push({id:`riichi:${p}`,kind:'riichi',tile:p,label:`立直 · 打${tileName(p)}`,reply:{dapai:p+'*'}});
+      for(const meld of g.get_gang_mianzi()||[])out.push({id:`kan:${meld}`,kind:'kong',meld:meldCodes(meld),label:/^\w\d{4}$/.test(meld)?'暗杠':'加杠',reply:{gang:meld}});
+      if(g.allow_pingju())out.push({id:'abort',kind:'abort',label:'九种九牌',reply:{daopai:true}});
+      return out;
+    }
+    if(s==='fulou' && l===turn && !g._gang)return g.get_dapai().map(p=>({id:`discard:${p}`,kind:'discard',tile:p,label:`打${tileName(p)}`,reply:{dapai:p}}));
+    if((s==='dapai'||s==='gang') && l!==turn) {
+      const out=[];
+      const concealedKan=s==='gang' && /^[mpsz]\d{4}$/.test(g._gang);
+      if(!concealedKan && g.allow_hule(l))out.push({id:'ron',kind:'win',label:s==='gang'?'抢杠和':'荣和',reply:{hule:true}});
+      if(s==='dapai') {
+        for(const meld of g.get_gang_mianzi(l)||[])out.push({id:`kan:${meld}`,kind:'kong',meld:meldCodes(meld),label:'杠',reply:{fulou:meld}});
+        for(const meld of g.get_peng_mianzi(l)||[])out.push({id:`pon:${meld}`,kind:'pong',meld:meldCodes(meld),label:'碰',reply:{fulou:meld}});
+        for(const meld of g.get_chi_mianzi(l)||[])out.push({id:`chi:${meld}`,kind:'chi',meld:meldCodes(meld),label:'吃',reply:{fulou:meld}});
+      }
+      if(out.length)out.push({id:'pass',kind:'pass',label:'过',reply:{}});
+      return out;
+    }
+    return [];
+  }
+  pump() {
+    for(let guard=0;guard<32;guard++) {
+      if(this.phase==='finished')return;
+      const g=this.game;
+      for(let i=0;i<4;i++)if(!g._reply[i] && this.options(i).length===0)g._reply[i]={};
+      if(g._reply.filter(Boolean).length<4)return;
+      g.next();
+    }
+    throw new Error('日麻状态未能推进');
+  }
+  action(seat,action) {
+    if(action.decision!==this.decisionKey)throw new Error('牌局已更新，请重新选择');
+    const option=this.options(seat).find(o=>o.id===action.choice);
+    if(!option)throw new Error('当前不能执行这个操作');
+    this.game._reply[seat]=option.reply;
+    this.pump();
+  }
+  timeout() {
+    const g=this.game;
+    for(let i=0;i<4;i++) {
+      if(g._reply[i])continue;
+      const options=this.options(i);
+      const option=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='pass')||options.filter(o=>o.kind==='discard').at(-1)||options[0];
+      g._reply[i]=option?.reply||{};
+    }
+    this.pump();
+  }
+  view(seat) {
+    const g=this.game,m=g._model,phase=this.phase;
+    const result=g.message?.hule || g.message?.pingju;
+    const options=this.options(seat).map(({reply,...o})=>o);
+    const players=Array.from({length:4},(_,id)=>{
+      const l=m.player_id.indexOf(id),p=m.shoupai[l];
+      let codes=compactCodes(p?.toString()||'');
+      let revealed=false;
+      if(phase==='settlement' && g.message.hule?.l===l){codes=compactCodes(result.shoupai);revealed=true;}
+      if(phase==='settlement' && g.message.pingju?.shoupai[l]){codes=compactCodes(result.shoupai[l]);revealed=true;}
+      if(phase==='finished')revealed=true;
+      const hasDraw=Boolean(p?._zimo && p._zimo.length===2);
+      return {seat:id,wind:WINDS[l],score:m.defen[id]+(phase==='settlement'?(result?.fenpei[l]||0):0),riichi:Boolean(p?.lizhi),won:revealed&&Boolean(g.message.hule),revealed,
+        handCount:codes.length,hand:id===seat||revealed?codes.map((code,i)=>({id:`${i}:${code}`,code,discard:code+(hasDraw&&i===codes.length-1?'_':''),drawn:hasDraw&&i===codes.length-1})):null,
+        melds:(p?._fulou||[]).map(s=>({kind:s.match(/\d/g).length===4?'kong':'meld',tiles:meldCodes(s),concealed:!/[+=-]/.test(s)})),
+        river:(m.he[l]?._pai||[]).map((code,i)=>({code:code.slice(0,2),riichi:code.includes('*'),called:/[+=-]$/.test(code),last:l===m.lunban&&i===m.he[l]._pai.length-1&&g._status==='dapai'}))};
+    });
+    let summary=null;
+    if(phase==='settlement') {
+      const h=g.message.hule;
+      summary={title:h?(h.baojia===null?'自摸':'荣和'):result.name,detail:h?`${h.damanguan?`${h.damanguan} 倍役满`:`${h.fanshu} 番 ${h.fu||0} 符`} · ${h.defen} 点`:'本局结算',
+        winners:h?[m.player_id[h.l]]:[],yaku:(h?.hupai||[]).map(y=>({name:y.name==='緑一色'?'黑一色':y.name,fan:y.fanshu})),
+        deltas:Array.from({length:4},(_,id)=>result.fenpei[m.player_id.indexOf(id)]),ura:h?.fubaopai||[],ready:g._reply.map(Boolean),
+        scoring:h?{winner:m.player_id[h.l],from:h.baojia===null?null:m.player_id[h.baojia],dealer:h.l===0,fan:h.fanshu,fu:h.fu,yakuman:h.damanguan||0,points:h.defen,honba:m.changbang,sticks:m.lizhibang}:null};
+    }
+    if(phase==='finished')summary={title:'对局结束',detail:'最终排名',rank:g._paipu.rank,points:g._paipu.point,deltas:[0,0,0,0],winners:[],yaku:[]};
+    const own=m.shoupai[m.player_id.indexOf(seat)];
+    let waits=[];
+    if(own && !own._zimo && Majiang.Util.xiangting(own)===0)waits=Majiang.Util.tingpai(own);
+    return {mode:'riichi',phase,decision:this.decisionKey,round:`${WINDS[m.zhuangfeng]} ${m.jushu+1} 局`,honba:m.changbang,riichiSticks:m.lizhibang,
+      turn:m.lunban<0?null:m.player_id[m.lunban],dealer:m.player_id[0],remaining:m.shan?.paishu||0,dora:m.shan?.baopai||[],
+      lastDiscard:g._status==='dapai'?{seat:m.player_id[m.lunban],code:g._dapai.slice(0,2)}:null,
+      players,options,waits,furiten:own?g._neng_rong[m.player_id.indexOf(seat)]===false:false,summary,history:g.history};
+  }
+}

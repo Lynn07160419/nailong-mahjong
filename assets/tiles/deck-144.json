@@ -1,0 +1,1010 @@
+[
+  {
+    "instanceId": "dots-1-1",
+    "faceId": "dots-1",
+    "suit": "dots",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-1-2",
+    "faceId": "dots-1",
+    "suit": "dots",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-1-3",
+    "faceId": "dots-1",
+    "suit": "dots",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-1-4",
+    "faceId": "dots-1",
+    "suit": "dots",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-2-1",
+    "faceId": "dots-2",
+    "suit": "dots",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-2-2",
+    "faceId": "dots-2",
+    "suit": "dots",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-2-3",
+    "faceId": "dots-2",
+    "suit": "dots",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-2-4",
+    "faceId": "dots-2",
+    "suit": "dots",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-3-1",
+    "faceId": "dots-3",
+    "suit": "dots",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-3-2",
+    "faceId": "dots-3",
+    "suit": "dots",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-3-3",
+    "faceId": "dots-3",
+    "suit": "dots",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-3-4",
+    "faceId": "dots-3",
+    "suit": "dots",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-4-1",
+    "faceId": "dots-4",
+    "suit": "dots",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-4-2",
+    "faceId": "dots-4",
+    "suit": "dots",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-4-3",
+    "faceId": "dots-4",
+    "suit": "dots",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-4-4",
+    "faceId": "dots-4",
+    "suit": "dots",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-5-1",
+    "faceId": "dots-5",
+    "suit": "dots",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-5-2",
+    "faceId": "dots-5",
+    "suit": "dots",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-5-3",
+    "faceId": "dots-5",
+    "suit": "dots",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-5-4",
+    "faceId": "dots-5",
+    "suit": "dots",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-6-1",
+    "faceId": "dots-6",
+    "suit": "dots",
+    "rank": 6,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-6-2",
+    "faceId": "dots-6",
+    "suit": "dots",
+    "rank": 6,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-6-3",
+    "faceId": "dots-6",
+    "suit": "dots",
+    "rank": 6,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-6-4",
+    "faceId": "dots-6",
+    "suit": "dots",
+    "rank": 6,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-7-1",
+    "faceId": "dots-7",
+    "suit": "dots",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-7-2",
+    "faceId": "dots-7",
+    "suit": "dots",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-7-3",
+    "faceId": "dots-7",
+    "suit": "dots",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-7-4",
+    "faceId": "dots-7",
+    "suit": "dots",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-8-1",
+    "faceId": "dots-8",
+    "suit": "dots",
+    "rank": 8,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-8-2",
+    "faceId": "dots-8",
+    "suit": "dots",
+    "rank": 8,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-8-3",
+    "faceId": "dots-8",
+    "suit": "dots",
+    "rank": 8,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-8-4",
+    "faceId": "dots-8",
+    "suit": "dots",
+    "rank": 8,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-9-1",
+    "faceId": "dots-9",
+    "suit": "dots",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-9-2",
+    "faceId": "dots-9",
+    "suit": "dots",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-9-3",
+    "faceId": "dots-9",
+    "suit": "dots",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "dots-9-4",
+    "faceId": "dots-9",
+    "suit": "dots",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-1-1",
+    "faceId": "bamboo-1",
+    "suit": "bamboo",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-1-2",
+    "faceId": "bamboo-1",
+    "suit": "bamboo",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-1-3",
+    "faceId": "bamboo-1",
+    "suit": "bamboo",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-1-4",
+    "faceId": "bamboo-1",
+    "suit": "bamboo",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-2-1",
+    "faceId": "bamboo-2",
+    "suit": "bamboo",
+    "rank": 2,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-2-2",
+    "faceId": "bamboo-2",
+    "suit": "bamboo",
+    "rank": 2,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-2-3",
+    "faceId": "bamboo-2",
+    "suit": "bamboo",
+    "rank": 2,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-2-4",
+    "faceId": "bamboo-2",
+    "suit": "bamboo",
+    "rank": 2,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-3-1",
+    "faceId": "bamboo-3",
+    "suit": "bamboo",
+    "rank": 3,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-3-2",
+    "faceId": "bamboo-3",
+    "suit": "bamboo",
+    "rank": 3,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-3-3",
+    "faceId": "bamboo-3",
+    "suit": "bamboo",
+    "rank": 3,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-3-4",
+    "faceId": "bamboo-3",
+    "suit": "bamboo",
+    "rank": 3,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-4-1",
+    "faceId": "bamboo-4",
+    "suit": "bamboo",
+    "rank": 4,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-4-2",
+    "faceId": "bamboo-4",
+    "suit": "bamboo",
+    "rank": 4,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-4-3",
+    "faceId": "bamboo-4",
+    "suit": "bamboo",
+    "rank": 4,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-4-4",
+    "faceId": "bamboo-4",
+    "suit": "bamboo",
+    "rank": 4,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-5-1",
+    "faceId": "bamboo-5",
+    "suit": "bamboo",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-5-2",
+    "faceId": "bamboo-5",
+    "suit": "bamboo",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-5-3",
+    "faceId": "bamboo-5",
+    "suit": "bamboo",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-5-4",
+    "faceId": "bamboo-5",
+    "suit": "bamboo",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-6-1",
+    "faceId": "bamboo-6",
+    "suit": "bamboo",
+    "rank": 6,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-6-2",
+    "faceId": "bamboo-6",
+    "suit": "bamboo",
+    "rank": 6,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-6-3",
+    "faceId": "bamboo-6",
+    "suit": "bamboo",
+    "rank": 6,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-6-4",
+    "faceId": "bamboo-6",
+    "suit": "bamboo",
+    "rank": 6,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-7-1",
+    "faceId": "bamboo-7",
+    "suit": "bamboo",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-7-2",
+    "faceId": "bamboo-7",
+    "suit": "bamboo",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-7-3",
+    "faceId": "bamboo-7",
+    "suit": "bamboo",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-7-4",
+    "faceId": "bamboo-7",
+    "suit": "bamboo",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-8-1",
+    "faceId": "bamboo-8",
+    "suit": "bamboo",
+    "rank": 8,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-8-2",
+    "faceId": "bamboo-8",
+    "suit": "bamboo",
+    "rank": 8,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-8-3",
+    "faceId": "bamboo-8",
+    "suit": "bamboo",
+    "rank": 8,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-8-4",
+    "faceId": "bamboo-8",
+    "suit": "bamboo",
+    "rank": 8,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "bamboo-9-1",
+    "faceId": "bamboo-9",
+    "suit": "bamboo",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-9-2",
+    "faceId": "bamboo-9",
+    "suit": "bamboo",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-9-3",
+    "faceId": "bamboo-9",
+    "suit": "bamboo",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "bamboo-9-4",
+    "faceId": "bamboo-9",
+    "suit": "bamboo",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-1-1",
+    "faceId": "wan-1",
+    "suit": "wan",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-1-2",
+    "faceId": "wan-1",
+    "suit": "wan",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-1-3",
+    "faceId": "wan-1",
+    "suit": "wan",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-1-4",
+    "faceId": "wan-1",
+    "suit": "wan",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-2-1",
+    "faceId": "wan-2",
+    "suit": "wan",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-2-2",
+    "faceId": "wan-2",
+    "suit": "wan",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-2-3",
+    "faceId": "wan-2",
+    "suit": "wan",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-2-4",
+    "faceId": "wan-2",
+    "suit": "wan",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-3-1",
+    "faceId": "wan-3",
+    "suit": "wan",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-3-2",
+    "faceId": "wan-3",
+    "suit": "wan",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-3-3",
+    "faceId": "wan-3",
+    "suit": "wan",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-3-4",
+    "faceId": "wan-3",
+    "suit": "wan",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-4-1",
+    "faceId": "wan-4",
+    "suit": "wan",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-4-2",
+    "faceId": "wan-4",
+    "suit": "wan",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-4-3",
+    "faceId": "wan-4",
+    "suit": "wan",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-4-4",
+    "faceId": "wan-4",
+    "suit": "wan",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-5-1",
+    "faceId": "wan-5",
+    "suit": "wan",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-5-2",
+    "faceId": "wan-5",
+    "suit": "wan",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-5-3",
+    "faceId": "wan-5",
+    "suit": "wan",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-5-4",
+    "faceId": "wan-5",
+    "suit": "wan",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-6-1",
+    "faceId": "wan-6",
+    "suit": "wan",
+    "rank": 6,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-6-2",
+    "faceId": "wan-6",
+    "suit": "wan",
+    "rank": 6,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-6-3",
+    "faceId": "wan-6",
+    "suit": "wan",
+    "rank": 6,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-6-4",
+    "faceId": "wan-6",
+    "suit": "wan",
+    "rank": 6,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-7-1",
+    "faceId": "wan-7",
+    "suit": "wan",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-7-2",
+    "faceId": "wan-7",
+    "suit": "wan",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-7-3",
+    "faceId": "wan-7",
+    "suit": "wan",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-7-4",
+    "faceId": "wan-7",
+    "suit": "wan",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-8-1",
+    "faceId": "wan-8",
+    "suit": "wan",
+    "rank": 8,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-8-2",
+    "faceId": "wan-8",
+    "suit": "wan",
+    "rank": 8,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-8-3",
+    "faceId": "wan-8",
+    "suit": "wan",
+    "rank": 8,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-8-4",
+    "faceId": "wan-8",
+    "suit": "wan",
+    "rank": 8,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-9-1",
+    "faceId": "wan-9",
+    "suit": "wan",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-9-2",
+    "faceId": "wan-9",
+    "suit": "wan",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-9-3",
+    "faceId": "wan-9",
+    "suit": "wan",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "wan-9-4",
+    "faceId": "wan-9",
+    "suit": "wan",
+    "rank": 9,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-east-1",
+    "faceId": "honor-east",
+    "suit": "honors",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-east-2",
+    "faceId": "honor-east",
+    "suit": "honors",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-east-3",
+    "faceId": "honor-east",
+    "suit": "honors",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-east-4",
+    "faceId": "honor-east",
+    "suit": "honors",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-south-1",
+    "faceId": "honor-south",
+    "suit": "honors",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-south-2",
+    "faceId": "honor-south",
+    "suit": "honors",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-south-3",
+    "faceId": "honor-south",
+    "suit": "honors",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-south-4",
+    "faceId": "honor-south",
+    "suit": "honors",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-west-1",
+    "faceId": "honor-west",
+    "suit": "honors",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-west-2",
+    "faceId": "honor-west",
+    "suit": "honors",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-west-3",
+    "faceId": "honor-west",
+    "suit": "honors",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-west-4",
+    "faceId": "honor-west",
+    "suit": "honors",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-north-1",
+    "faceId": "honor-north",
+    "suit": "honors",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-north-2",
+    "faceId": "honor-north",
+    "suit": "honors",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-north-3",
+    "faceId": "honor-north",
+    "suit": "honors",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-north-4",
+    "faceId": "honor-north",
+    "suit": "honors",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-red-1",
+    "faceId": "honor-red",
+    "suit": "honors",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-red-2",
+    "faceId": "honor-red",
+    "suit": "honors",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-red-3",
+    "faceId": "honor-red",
+    "suit": "honors",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-red-4",
+    "faceId": "honor-red",
+    "suit": "honors",
+    "rank": 5,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-green-1",
+    "faceId": "honor-green",
+    "suit": "honors",
+    "rank": 6,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "honor-green-2",
+    "faceId": "honor-green",
+    "suit": "honors",
+    "rank": 6,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "honor-green-3",
+    "faceId": "honor-green",
+    "suit": "honors",
+    "rank": 6,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "honor-green-4",
+    "faceId": "honor-green",
+    "suit": "honors",
+    "rank": 6,
+    "allBlackEligible": true
+  },
+  {
+    "instanceId": "honor-white-1",
+    "faceId": "honor-white",
+    "suit": "honors",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-white-2",
+    "faceId": "honor-white",
+    "suit": "honors",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-white-3",
+    "faceId": "honor-white",
+    "suit": "honors",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "honor-white-4",
+    "faceId": "honor-white",
+    "suit": "honors",
+    "rank": 7,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "flower-plum-1",
+    "faceId": "flower-plum",
+    "suit": "flowers",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "flower-orchid-1",
+    "faceId": "flower-orchid",
+    "suit": "flowers",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "flower-chrysanthemum-1",
+    "faceId": "flower-chrysanthemum",
+    "suit": "flowers",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "flower-plant-bamboo-1",
+    "faceId": "flower-plant-bamboo",
+    "suit": "flowers",
+    "rank": 4,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "flower-spring-1",
+    "faceId": "flower-spring",
+    "suit": "flowers",
+    "rank": 1,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "flower-summer-1",
+    "faceId": "flower-summer",
+    "suit": "flowers",
+    "rank": 2,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "flower-autumn-1",
+    "faceId": "flower-autumn",
+    "suit": "flowers",
+    "rank": 3,
+    "allBlackEligible": false
+  },
+  {
+    "instanceId": "flower-winter-1",
+    "faceId": "flower-winter",
+    "suit": "flowers",
+    "rank": 4,
+    "allBlackEligible": false
+  }
+]

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#173e35">
+  <title>奶龙麻将 · 牌面设计</title>
+  <meta name="description" content="奶蛙的眼睛长成筒，奶鼠的尾巴长成条。42 款原创牌面设计与手牌预览。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="#" aria-label="奶龙麻将首页"><span class="brand-eye" aria-hidden="true"></span>奶龙麻将<span class="brand-sub">NAI MAHJONG</span></a>
+    <nav aria-label="页面导航"><a href="#catalog">整副牌</a><a href="#table">上桌看看</a><a class="download-link" href="assets/nailong-mahjong-assets.zip" download>下载牌面 <span aria-hidden="true">↗</span></a></nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> 奶家人，上桌。</p>
+        <h1 id="page-title">这副麻将，<br>有点<span class="title-eye">眼</span>熟。</h1>
+        <p class="intro">眼睛长成筒，鼠尾长成条。<br>连东南西北，也长出了自己的表情。</p>
+        <a class="primary-link" href="#catalog">看看整副牌 <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hero-art" aria-label="一筒、一万和一条的牌面预览">
+        <div class="hero-orbit" aria-hidden="true"></div>
+        <button class="hero-tile hero-tile-left" data-tile="bamboo-1" aria-label="查看一条"><img src="assets/tiles/bamboo-1.png" alt="奶鸡成为一条的鸟形牌符" width="256" height="352"></button>
+        <button class="hero-tile hero-tile-right" data-tile="wan-1" aria-label="查看一万"><img src="assets/tiles/wan-1.png" alt="奶蛙数字与大笑奶狗组成一万" width="256" height="352"></button>
+        <button class="hero-tile hero-tile-center" data-tile="dots-1" aria-label="查看一筒"><img src="assets/tiles/dots-1.png" alt="奶蛙的一只绿眼睛组成一筒" width="256" height="352"></button>
+        <span class="hero-note">看你一眼，就一饼。</span>
+      </div>
+      <div class="hero-foot"><span>42 种牌面 · 144 张成套</span><span>奶蛙 / 奶蛋 / 奶鼠 / 奶鸡</span><span class="edition">牌面设计 02</span></div>
+    </section>
+
+    <section class="catalog" id="catalog" aria-labelledby="catalog-title">
+      <div class="section-heading"><div><p class="eyebrow">THE FULL SET</p><h2 id="catalog-title">一副齐齐整整的奶。</h2></div><p>点开一张，仔细看看。</p></div>
+      <div class="catalog-toolbar">
+        <div class="filters" role="group" aria-label="筛选花色">
+          <button class="active" data-filter="all" aria-pressed="true">全部 <small>42</small></button>
+          <button data-filter="dots" aria-pressed="false">筒子</button>
+          <button data-filter="bamboo" aria-pressed="false">条子</button>
+          <button data-filter="wan" aria-pressed="false">万子</button>
+          <button data-filter="honors" aria-pressed="false">风箭</button>
+          <button data-filter="flowers" aria-pressed="false">花牌</button>
+        </div>
+        <div class="size-control"><label for="tile-size">牌面大小</label><input id="tile-size" type="range" min="72" max="156" value="112" step="4"><output for="tile-size" id="size-output">112</output></div>
+      </div>
+      <p class="palette-note"><span class="charcoal-dot" aria-hidden="true"></span>黑一色：二、三、四、六、八条＋发。<span class="yellow-dot" aria-hidden="true"></span>五条中央、七条顶部、九条中列保留黄色。</p>
+      <div id="tile-catalog" aria-live="polite"></div>
+    </section>
+
+    <section class="table-section" id="table" aria-labelledby="table-title">
+      <div class="section-heading"><div><p class="eyebrow">ON THE TABLE</p><h2 id="table-title">摸一手，看看眼力。</h2></div><button id="deal" class="light-button">换一手 <span aria-hidden="true">↻</span></button></div>
+      <div class="table-surface">
+        <div class="table-topline"><span class="seat-mark">东</span><span id="table-note">13 张手牌 + 1 张摸牌</span><label class="flip-control"><input type="checkbox" id="flip-hand"><span>看看牌背</span></label></div>
+        <div id="hand" class="hand" aria-label="随机十四张手牌"></div>
+        <div class="table-bottomline"><span>把角色做进牌符里。</span><span>实际大小预览</span></div>
+      </div>
+    </section>
+
+    <section class="back-section" aria-labelledby="back-title">
+      <div class="back-art"><img src="assets/tiles/back.png" width="256" height="352" alt="墨绿色统一牌背"></div>
+      <div><p class="eyebrow">ONE FAMILY, ONE BACK</p><h2 id="back-title">背过身，也是奶家人。</h2><p>统一的深绿牌背，藏着一枚奶蛙与奶蛋组成的环形标记。<br>42 种正面都共用这一张背面。</p><a class="primary-link" href="assets/nailong-mahjong-assets.zip" download>带走整套牌面 <span aria-hidden="true">↗</span></a><p class="format-note">PNG / SVG / 精灵图 / 144 张牌组数据</p></div>
+    </section>
+  </main>
+
+  <footer><span>奶龙麻将</span><p>今天也要，胡得很抽象。</p><a href="DESIGN.md">设计说明 ↗</a></footer>
+
+  <dialog id="tile-dialog" aria-labelledby="dialog-title">
+    <button class="dialog-close" aria-label="关闭详情">×</button>
+    <div class="dialog-art"><img id="dialog-image" width="256" height="352" alt=""></div>
+    <div class="dialog-copy"><p class="eyebrow" id="dialog-suit"></p><h2 id="dialog-title"></h2><p id="dialog-description"></p><dl><div><dt>牌组数量</dt><dd id="dialog-count"></dd></div><div><dt>输出尺寸</dt><dd>512 × 704 px</dd></div></dl><div class="dialog-actions"><a id="download-png" download>下载 PNG ↗</a><a id="download-svg" download>下载 SVG ↗</a></div></div>
+    <div class="dialog-pagination"><button id="previous-tile" aria-label="上一张牌">←</button><span id="dialog-index"></span><button id="next-tile" aria-label="下一张牌">→</button></div>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

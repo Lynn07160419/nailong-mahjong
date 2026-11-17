@@ -1,0 +1,5 @@
+Use case: precise-object-edit.
+Input image: edit target, the existing transparent yellow Naiwa Chinese 中 glyph sprite.
+Make ONE tiny correction only: REMOVE the small thin curved closed mouth immediately below the two green eyes, on the UPPER HORIZONTAL BAR. Fill just that small mouth area with matching smooth yellow skin and the existing shading.
+KEEP the large open laughing mouth with teeth LOWER DOWN on the central vertical stroke, exactly as it is. The final character must have exactly ONE mouth, the lower laughing mouth.
+Preserve the original Chinese 中 silhouette, both green eyes, eye positions and size, two rectangular interior openings, cream belly patch, proportions, matte yellow skin, original lighting and texture, exact front view and composition. Do not redesign, restyle, add a nose, add eyebrows or move any feature. Preserve the transparent background and clean alpha. Entire sprite fully visible with a little clear transparent padding. No text, tile, scene, floor or extra objects.

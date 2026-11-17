@@ -1,0 +1,28 @@
+[Unit]
+Description=Nailong Mahjong four-player rooms
+After=network.target
+
+[Service]
+Type=simple
+User=nailong-mahjong
+Group=nailong-mahjong
+WorkingDirectory=/var/www/nailong-mahjong/current
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8803
+Environment=BASE_PATH=/mahjong
+Environment=DATA_DIR=/var/lib/nailong-mahjong
+ExecStart=/usr/bin/node --max-old-space-size=128 /var/www/nailong-mahjong/current/server/index.mjs
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/nailong-mahjong
+MemoryMax=192M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

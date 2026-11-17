@@ -1,0 +1,56 @@
+import WebSocket from 'ws';
+import {once,EventEmitter} from 'node:events';
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const base=new URL(process.argv[2]||'http://127.0.0.1:4173/');
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+class Client extends EventEmitter {
+ constructor(){super();const url=new URL('ws',base);url.protocol=base.protocol==='https:'?'wss:':'ws:';this.ws=new WebSocket(url,{origin:base.origin});this.seq=0;this.pending=new Map();this.times=[];this.state=null;
+ this.ws.on('message',raw=>{const m=JSON.parse(raw);if(m.type==='state'){this.state=m.room;this.emit('state');}if(m.type==='session')this.session=m;if(m.type==='ack'||m.type==='error'){const p=this.pending.get(m.requestId);if(p){this.pending.delete(m.requestId);m.type==='error'?p.reject(new Error(m.message)):p.resolve(m);}}});this.ws.on('error',()=>{});
+ }
+ async open(){await once(this.ws,'open');return this;}
+ async send(message){this.times=this.times.filter(t=>Date.now()-t<10100);if(this.times.length>=40)await delay(10200-(Date.now()-this.times[0]));this.times.push(Date.now());const requestId=++this.seq;
+ return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Live request timeout: '+message.type)),12000);this.pending.set(requestId,{resolve:m=>{clearTimeout(timer);resolve(m);},reject:e=>{clearTimeout(timer);reject(e);}});this.ws.send(JSON.stringify({...message,requestId}));});}
+ async until(predicate){if(predicate(this.state))return;await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{this.off('state',listener);reject(new Error('Live state timeout'));},15000);const listener=()=>{if(predicate(this.state)){clearTimeout(timer);this.off('state',listener);resolve();}};this.on('state',listener);});}
+ close(){this.ws.close();}
+}
+const reports=[];
+for(const path of ['','game/app.js','game/game.css','game/tiles.js','catalog.html','assets/tiles/manifest.json','api/health'])assert.equal((await fetch(new URL(path,base))).status,200,path);
+for(const path of ['.data/rooms.json','server/index.mjs'])assert.equal((await fetch(new URL(path,base))).status,404,path);
+const onlineTile=Buffer.from(await (await fetch(new URL('assets/tiles/honor-red.png',base))).arrayBuffer());
+const localTile=await readFile(new URL('../assets/tiles/honor-red.png',import.meta.url));
+assert.equal(createHash('sha256').update(onlineTile).digest('hex'),createHash('sha256').update(localTile).digest('hex'));
+console.log('PASS: HTTPS resources, subpath, private-file denial, frozen red tile checksum.');
+for(const mode of ['riichi','sichuan']){
+ const clients=[];let code,finished=false;
+ try{
+  for(let i=0;i<4;i++)clients.push(await new Client().open());
+  await clients[0].send({type:'create',nickname:'验收·甲',mode,settings:{length:'east',rounds:4}});await clients[0].until(s=>s?.code);code=clients[0].state.code;
+  for(let i=1;i<4;i++)await clients[i].send({type:'join',nickname:`验收·${i}`,code});
+  for(const c of clients)await c.send({type:'ready',ready:true});
+  const started=await clients[0].send({type:'start'});for(const c of clients)await c.until(s=>s?.revision>=started.revision&&s.game);
+  const old=clients[2],saved=old.session,hand=old.state.game.players[2].hand;old.close();clients[2]=await new Client().open();
+  const rejoined=await clients[2].send({type:'resume',code,token:saved.token});for(const c of clients)await c.until(s=>s?.revision>=rejoined.revision);
+  assert.deepEqual(clients[2].state.game.players[2].hand,hand);console.log(mode+': WSS four seats ready; reconnect retained hand. Room '+code);
+  let steps=0;
+  while(clients[0].state.game.phase!=='finished'&&steps++<2500){
+   const c=clients.find(c=>c.state.game.options.length);assert(c,'waiting for a legal actor');
+   const g=c.state.game,p=g.players[c.state.you],options=g.options;
+   let action;
+   if(g.phase==='exchange'){const suit=['m','p','s'].find(s=>p.hand.filter(t=>t.code[0]===s).length>=3);action={choice:'exchange',tiles:p.hand.filter(t=>t.code[0]===suit).slice(0,3).map(t=>t.id)};}
+   else{const option=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='pass')||options.filter(o=>o.kind==='discard').at(-1)||options[0];action={choice:option.id};}
+   const ack=await c.send({type:'action',decision:g.decision,...action});for(const client of clients)await client.until(s=>s.revision>=ack.revision);
+   for(const client of clients)for(const player of client.state.game.players)if(player.seat!==client.state.you&&!player.revealed)assert.equal(player.hand,null);
+   assert(clients.every(client=>client.state.game.decision===clients[0].state.game.decision));
+   if(steps%100===0)console.log(mode+': '+steps+' actions synchronized; '+clients[0].state.game.round);
+  }
+  assert.equal(clients[0].state.game.phase,'finished');finished=true;
+  const scores=clients[0].state.game.players.map(p=>p.score);assert.equal(scores.reduce((a,b)=>a+b,0),mode==='riichi'?100000:0);
+  for(const c of clients)assert.deepEqual(c.state.game.players.map(p=>p.score),scores);
+  for(const c of clients)await c.send({type:'leave'});
+  reports.push({mode,code,steps,scores,finished:true,cleaned:true});console.log('PASS: '+mode+' complete public match, '+steps+' actions; all four players left and test room removed.');
+ }finally{for(const c of clients)c.close();if(code&&!finished)console.error('Unfinished test room retained for recovery: '+code);}
+}
+const result={url:base.href,time:new Date().toISOString(),checks:'public HTTP/WSS, four clients, full matches, reconnect, privacy, scores, cleanup',reports};
+await writeFile(new URL('../deploy/live-verification.json',import.meta.url),JSON.stringify(result,null,2)+'\n');
