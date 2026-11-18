@@ -1,0 +1,200 @@
+{
+  "version": "3.4.4",
+  "codeCommit": "2e9234d889a0fd12294e331772144eb233f079a9",
+  "release": {
+    "version": "3.4.4",
+    "archive": "/tmp/nailong-mahjong-20261118-v3.4.4.tgz",
+    "bytes": 177357,
+    "sha256": "8dbf6b77da5ec8b01388f7d8f415505b046f2a61334dab290b98b1a4f4a72242",
+    "manifestFiles": 464,
+    "deltaFiles": [
+      "README.md",
+      "assets/audio/README.md",
+      "assets/audio/voice-v1/LICENSE-Mahjong-2020.txt",
+      "assets/audio/voice-v1/chi.mp3",
+      "assets/audio/voice-v1/hu.mp3",
+      "assets/audio/voice-v1/kong.mp3",
+      "assets/audio/voice-v1/pong.mp3",
+      "assets/audio/voice-v1/sources.json",
+      "assets/audio/voice-v1/zimo.mp3",
+      "deploy/README.md",
+      "deploy/UPDATE-v3.4.4.md",
+      "deploy/VERIFICATION-v3.4.3.md",
+      "deploy/screenshots/v3.4.4-voice.jpg",
+      "deploy/update-server-v3.4.4.sh",
+      "deploy/verification-v3.4.3.json",
+      "game/app.js",
+      "game/audio.js",
+      "game/recorded-voice.js",
+      "package-lock.json",
+      "package.json",
+      "server/index.mjs",
+      "tests/recorded-voice.test.mjs",
+      "deploy/release-manifest.json"
+    ]
+  },
+  "public": {
+    "date": "2026-11-18T15:37:12.178Z",
+    "base": "http://39.96.206.228:8444/",
+    "health": {
+      "ok": true,
+      "version": "3.4.4"
+    },
+    "files": [
+      {
+        "path": "game/audio.js",
+        "status": 200,
+        "bytes": 10724,
+        "sha256": "9480af81ae4b75bc02ff88b02d845414446c9cf43fc00fae24da485cd6a73709",
+        "contentType": "text/javascript; charset=utf-8"
+      },
+      {
+        "path": "game/recorded-voice.js",
+        "status": 200,
+        "bytes": 2828,
+        "sha256": "fe7d639e1dd94ae814b1cf5412c4ff618315bea41e1770917afcab6c91d85b6a",
+        "contentType": "text/javascript; charset=utf-8"
+      },
+      {
+        "path": "game/app.js",
+        "status": 200,
+        "bytes": 52663,
+        "sha256": "54c03b084cf7dfd505f8e0bd9454d148af6f698244580726b1dd8e4818273913",
+        "contentType": "text/javascript; charset=utf-8"
+      },
+      {
+        "path": "assets/audio/voice-v1/chi.mp3",
+        "status": 200,
+        "bytes": 5686,
+        "sha256": "1a1f0fc77564326441fed2f7c1b8358558be63656f5c3dcfb11d89d7dc940b2e",
+        "contentType": "audio/mpeg"
+      },
+      {
+        "path": "assets/audio/voice-v1/pong.mp3",
+        "status": 200,
+        "bytes": 4641,
+        "sha256": "3c617d77b3a16e42f169ca70f1fef924f18fee5ef372c40054872f0b6ab666fe",
+        "contentType": "audio/mpeg"
+      },
+      {
+        "path": "assets/audio/voice-v1/kong.mp3",
+        "status": 200,
+        "bytes": 5477,
+        "sha256": "a00c5eb4a9243d0b34e651eda135f08e8186b46e4f1ae4b8d171fe32151631f5",
+        "contentType": "audio/mpeg"
+      },
+      {
+        "path": "assets/audio/voice-v1/hu.mp3",
+        "status": 200,
+        "bytes": 23240,
+        "sha256": "1d9ceb187de4b9def40bb62b4d5a2c9b4bbdce0630d6ab9d59c134fc96d0e212",
+        "contentType": "audio/mpeg"
+      },
+      {
+        "path": "assets/audio/voice-v1/zimo.mp3",
+        "status": 200,
+        "bytes": 21568,
+        "sha256": "c715b3d9492895b3ee5a057b0c5eecc44acf96545f08d59c589b49098ed7a6b4",
+        "contentType": "audio/mpeg"
+      }
+    ]
+  },
+  "multiplayer": {
+    "base": "http://39.96.206.228:8444/",
+    "version": "3.4.4",
+    "assetHash": "54c03b084cf7dfd505f8e0bd9454d148af6f698244580726b1dd8e4818273913",
+    "checks": [
+      {
+        "mode": "sichuan",
+        "allFourReceived": true,
+        "legacyEmote": true,
+        "rateLimit": true,
+        "invalidIdsRejected": true,
+        "isolatedRooms": true
+      },
+      {
+        "mode": "riichi",
+        "allFourReceived": true,
+        "legacyEmote": true,
+        "rateLimit": true,
+        "invalidIdsRejected": true,
+        "isolatedRooms": true
+      },
+      {
+        "mode": "mcr",
+        "allFourReceived": true,
+        "legacyEmote": true,
+        "rateLimit": true,
+        "invalidIdsRejected": true,
+        "isolatedRooms": true
+      }
+    ],
+    "cleaned": true
+  },
+  "otherSites": [
+    {
+      "url": "https://39.96.206.228/",
+      "status": "200",
+      "ok": true,
+      "error": ""
+    },
+    {
+      "url": "https://39.96.206.228/dining/",
+      "status": "200",
+      "ok": true,
+      "error": ""
+    },
+    {
+      "url": "https://39.96.206.228/portfolio/",
+      "status": "200",
+      "ok": true,
+      "error": ""
+    },
+    {
+      "url": "https://39.96.206.228:8443/",
+      "status": "200",
+      "ok": true,
+      "error": ""
+    },
+    {
+      "url": "http://39.96.206.228:8080/",
+      "status": "200",
+      "ok": true,
+      "error": ""
+    },
+    {
+      "url": "http://39.96.206.228:8081/",
+      "status": "200",
+      "ok": true,
+      "error": ""
+    }
+  ],
+  "tests": {
+    "localFullPass": 140,
+    "localFinalVoicePass": 4,
+    "serverPass": 140,
+    "assetsCheck": "passed"
+  },
+  "browser": {
+    "voiceDecodeAndPlayback": true,
+    "originalSpeed": 1,
+    "detune": 0,
+    "sequentialHuAndZimo": true,
+    "muteStopsPlayback": true,
+    "returnHomeStopsPlayback": true,
+    "riichiNoVoice": true,
+    "errors": [],
+    "log": "已就绪\n胡\n解码 0.472 秒\n解码 0.603 秒\n解码 0.577 秒\n解码 2.588 秒\n解码 2.797 秒\n播放 2.797 秒，速度 1，变调 0\n自摸\n播放 2.588 秒，速度 1，变调 0\n播放结束\n播放结束\n胡\n播放 2.797 秒，速度 1，变调 0\n语音已关\n播放结束\n碰\n语音已开\n胡\n播放 2.797 秒，速度 1，变调 0\n已停止\n播放结束\n立直\n",
+    "screenshot": "screenshots/v3.4.4-voice.jpg"
+  },
+  "deployment": {
+    "directory": "/var/www/nailong-mahjong/releases/20261118-v3.4.4",
+    "backup": "/var/backups/nailong-mahjong-update-20261118-v3.4.4",
+    "restoredRooms": 36,
+    "mainPID": 321309,
+    "restarts": 0,
+    "otherServicePidsUnchanged": true,
+    "nginxHashesUnchanged": true
+  },
+  "limitation": "暂未找到合适的普通话立直录音，立直保留文字和音效提示，不播放人声。"
+}
