@@ -28,7 +28,7 @@ export class McrGame {
     const extra=this.wall.shift();this.players[this.dealer].hand.push(extra);this.players[this.dealer].drawnId=extra.id;this.players[this.dealer].drawSource='initial';
     this.lastDiscard=null;this.response=null;this.summary=null;this.initialFlowerIndex=0;
     this.initialFlowerOrder=Array.from({length:4},(_,i)=>this.tableOrder[(this.tableOrder.indexOf(this.dealer)+i)%4]);
-    this.log(null,`${WINDS[this.roundWind]}风圈 · 第 ${this.round} / ${this.rounds} 盘`);this.processInitialFlowers();
+    this.log(null,`${WINDS[this.roundWind]}风圈，第 ${this.round} / ${this.rounds} 盘`);this.processInitialFlowers();
   }
   replaceFlower(seat,id){
     const p=this.players[seat],at=p.hand.findIndex(t=>t.id===id&&isFlower(t));if(at<0)throw new Error('请选择手中的花牌');
@@ -170,9 +170,9 @@ export class McrGame {
     const payments=mcrPayments(seat,from,score.totalFanPoints),deltas=[0,0,0,0];for(const pay of payments){deltas[pay.from]-=pay.amount;deltas[pay.to]+=pay.amount;}
     this.scores=this.scores.map((n,i)=>n+deltas[i]);
     this.summary={mode:'mcr',title:from===null?'国标自摸':'国标点和',detail:`番种 ${score.qualifyingPoints} 分 ＋ 花牌 ${score.flowerPoints} 分`,winners:[seat],deltas,ready:[false,false,false,false],yaku:score.patterns.map(p=>({name:p.name,fan:p.total,count:p.count})),details:payments,scoring:{kind:'mcr',winner:seat,from,winningTile:winning.code,...score}};
-    this.log(seat,`${from===null?'自摸':'胡牌'} · 番种共 ${score.totalFanPoints} 分`,from===null?'自摸':'胡');this.setPhase('settlement');
+    this.log(seat,`${from===null?'自摸':'胡牌'}，番种共 ${score.totalFanPoints} 分`,from===null?'自摸':'胡');this.setPhase('settlement');
   }
-  endDraw(){this.summary={mode:'mcr',title:'牌墙摸完，流局',detail:`第 ${this.round} / ${this.rounds} 盘 · 本盘不收付分数`,winners:[],deltas:[0,0,0,0],ready:[false,false,false,false],yaku:[],details:[]};this.setPhase('settlement');}
+  endDraw(){this.summary={mode:'mcr',title:'牌墙摸完，流局',detail:`第 ${this.round} / ${this.rounds} 盘，本盘不收付分数`,winners:[],deltas:[0,0,0,0],ready:[false,false,false,false],yaku:[],details:[]};this.setPhase('settlement');}
   timeout(){
     if(this.phase==='paused'||this.phase==='finished')return;
     if(this.phase==='settlement'){for(const seat of [0,1,2,3]){if(this.phase!=='settlement')break;if(!this.summary.ready[seat])this.action(seat,{decision:this.decisionKey,choice:'continue'});}return;}
@@ -200,6 +200,6 @@ export class McrGame {
         melds:p.melds.map(m=>({...m,ids:undefined,tiles:m.concealed&&p.seat!==seat&&!revealed?Array(4).fill('_'):[...m.tiles]})),river:copy(p.river),flowers:p.flowers.map(t=>t.code),winningGroups:revealed?p.winningGroups:null};
     });
     const waitDetails=['playing','reaction'].includes(this.phase)?this.waits(seat):[];
-    return {mode:'mcr',ruleSetId:this.ruleSetId,phase:this.phase,decision:this.decisionKey,round:`${WINDS[this.roundWind]}风圈 · ${this.round}/${this.rounds} 盘`,roundWind:this.roundWind,seatOrder:[...this.tableOrder],dealer:this.dealer,turn:this.turn,remaining:this.wall.length,dora:[],players,options:this.options(seat),lastDiscard:this.phase==='reaction'&&this.response.kind==='discard'?copy(this.lastDiscard):null,pendingKong:this.phase==='reaction'&&this.response.kind==='robKong'?{seat:this.response.from,tile:this.response.tile.code}:null,summary:copy(this.summary),waits:waitDetails.filter(w=>w.ron||w.selfDraw).map(w=>w.code),waitDetails,autoFlowers:this.autoFlowers[seat],history:copy(this.history),fault:this.fault?'计分异常，本房间已暂停，牌局已保留':null};
+    return {mode:'mcr',ruleSetId:this.ruleSetId,phase:this.phase,decision:this.decisionKey,round:`${WINDS[this.roundWind]}风圈，${this.round}/${this.rounds} 盘`,roundWind:this.roundWind,seatOrder:[...this.tableOrder],dealer:this.dealer,turn:this.turn,remaining:this.wall.length,dora:[],players,options:this.options(seat),lastDiscard:this.phase==='reaction'&&this.response.kind==='discard'?copy(this.lastDiscard):null,pendingKong:this.phase==='reaction'&&this.response.kind==='robKong'?{seat:this.response.from,tile:this.response.tile.code}:null,summary:copy(this.summary),waits:waitDetails.filter(w=>w.ron||w.selfDraw).map(w=>w.code),waitDetails,autoFlowers:this.autoFlowers[seat],history:copy(this.history),fault:this.fault?'计分异常，本房间已暂停，牌局已保留':null};
   }
 }

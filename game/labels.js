@@ -1,7 +1,7 @@
 // Keep the rule engine's identifiers private; player-facing names are Chinese.
 const names={
   '門前清自摸和':'门清自摸','ダブル立直':'双立直','一発':'一发','ドラ':'宝牌','裏ドラ':'里宝牌','赤ドラ':'红宝牌',
-  '翻牌 白':'役牌·白板','翻牌 發':'役牌·发财','翻牌 中':'役牌·红中','一盃口':'一杯口','二盃口':'二杯口',
+  '翻牌 白':'役牌 白板','翻牌 發':'役牌 发财','翻牌 中':'役牌 红中','一盃口':'一杯口','二盃口':'二杯口',
   '一気通貫':'一气贯通','三色同順':'三色同顺','混全帯幺九':'混全带幺九','純全帯幺九':'纯全带幺九',
   '七対子':'七对子','対々和':'对对胡','三槓子':'三杠子','四槓子':'四杠子','槍槓':'抢杠和','嶺上開花':'杠上开花',
   '河底撈魚':'河底捞鱼','混老頭':'混老头','清老頭':'清老头','緑一色':'黑一色','国士無双':'国士无双',
@@ -9,7 +9,7 @@ const names={
   '荒牌平局':'牌墙摸完，流局','九種九牌':'九种九牌流局','四風連打':'四风连打流局','四家立直':'四家立直流局',
   '四槓散了':'四杠流局','三家和了':'三家同时荣和，流局','流し満貫':'流局满贯'
 };
-export function chineseLabel(text){return names[text]||String(text).replace(/^場風 /,'场风·').replace(/^自風 /,'门风·').replaceAll('東','东');}
+export function chineseLabel(text){return names[text]||String(text).replace(/^場風 /,'场风 ').replace(/^自風 /,'门风 ').replaceAll('東','东');}
 export function doraFromIndicator(code){
   const suit=code?.[0],n=Number(code?.[1])||5;
   return suit==='z'?'z'+(n<5?n%4+1:(n-4)%3+5):suit+(n%9+1);

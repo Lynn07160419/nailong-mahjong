@@ -76,7 +76,7 @@ export class SichuanGame {
     const tile=this.wall.pop();this.players[this.dealer].hand.push(tile);this.players[this.dealer].drawnId=tile.id;this.players[this.dealer].canKong=true;
     this.turn=this.dealer;this.exchangeDirection=randomInt(1,4);this.winners=[];this.kongPayments=[];this.roundEvents=[];this.roundStart=[...this.scores];this.lastDiscard=null;this.response=null;this.summary=null;this.nextDealer=null;
     this.payments=[];this.paymentsComplete=true;
-    this.setPhase('exchange');this.log(null,`第 ${this.round} 局 · 选择同一花色的三张牌`);
+    this.setPhase('exchange');this.log(null,`第 ${this.round} 局，选择同一花色的三张牌`);
   }
   active(){return this.players.filter(p=>!p.won).map(p=>p.seat);}
   nextActive(seat){for(let n=1;n<=4;n++){const next=(seat+n)%4;if(!this.players[next].won)return next;}return seat;}
@@ -116,7 +116,7 @@ export class SichuanGame {
         for(const q of this.players)q.hand=q.hand.filter(t=>!q.exchange.includes(t.id));
         for(let i=0;i<4;i++)this.players[(i+this.exchangeDirection)%4].hand.push(...outgoing[i]);
         for(const q of this.players){q.drawnId=null;q.received=outgoing[(q.seat-this.exchangeDirection+4)%4].map(t=>t.id);}
-        this.setPhase('dingque');this.log(null,`换三张完成 · ${this.exchangeDirection===2?'对家':this.exchangeDirection===1?'下家':'上家'}交换`);
+        this.setPhase('dingque');this.log(null,`换三张完成，${this.exchangeDirection===2?'对家':this.exchangeDirection===1?'下家':'上家'}交换`);
       }
       return;
     }
@@ -229,11 +229,11 @@ export class SichuanGame {
       const p=this.players[seat],score=this.winScore(seat,tile?.code,context);
       if(!score)throw new Error('不能胡牌');
       const payers=from===null?active.filter(i=>i!==seat):[from];
-      for(const payer of payers)this.transfer(payer,seat,score.payment,`${from===null?'自摸':'点炮'} · ${score.fan} 番${score.fan>3?'（3 番封顶）':''}`);
+      for(const payer of payers)this.transfer(payer,seat,score.payment,`${from===null?'自摸':'点炮'}，${score.fan} 番${score.fan>3?'（3 番封顶）':''}`);
       if(tile)p.hand.push({...tile,id:`won-${seat}-${tile.id}`});
       p.won=true;p.winOrder=this.winners.length+1;p.drawnId=null;
       const win={seat,from,...score,total:score.payment*payers.length};
-      this.winners.push(win);this.roundEvents.push({text:`${from===null?'自摸':'胡牌'} · ${score.fan} 番`,seat,amount:win.total});
+      this.winners.push(win);this.roundEvents.push({text:`${from===null?'自摸':'胡牌'}，${score.fan} 番`,seat,amount:win.total});
       this.log(seat,`${from===null?'自摸':'胡牌'}，${score.fan} 番，收入 ${win.total} 分`,from===null?'自摸':'胡');
     }
     if(from!==null&&context.afterKong){

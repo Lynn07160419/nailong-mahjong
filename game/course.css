@@ -1,0 +1,105 @@
+/* The tutorial follows a short course. Reference material stays one click away. */
+#learn-dialog{width:880px;height:min(830px,calc(92*var(--vh)));max-height:calc(92*var(--vh));background:var(--paper)}
+#learn-dialog .learn-header{background:var(--cream);padding:18px 28px;border-bottom:1px solid var(--line)}
+#learn-dialog .learn-header h2{font-size:23px;margin:0}
+#learn-dialog .learn-scroll{padding:22px 32px 28px}
+#learn-dialog .learn-body{min-width:0}
+#learn-dialog .learn-lead{color:var(--muted);font-size:14px;line-height:1.85}
+.course-intro{display:flex;gap:24px;align-items:center;margin:0 0 14px}
+.course-intro>img{width:72px;height:90px;object-fit:contain;filter:drop-shadow(0 6px 3px #40290d1a)}
+.course-intro h3{font-size:27px;line-height:1.4;margin:0 0 9px;font-weight:900}
+.course-intro p{font-size:14px;color:var(--muted);margin:0}
+#learn-dialog .learn-modes{gap:18px;margin:18px 0 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#learn-dialog .learn-modes button,#learn-dialog .learn-suits button{padding:9px 8px;min-height:44px;color:var(--muted);font-size:14px;font-weight:800}
+#learn-dialog .learn-modes button[aria-pressed=true],#learn-dialog .learn-suits button[aria-pressed=true]{color:var(--ink);border-bottom:3px solid var(--ink)}
+.course-start{display:flex;gap:22px;align-items:center;justify-content:space-between;margin:8px 0 12px}
+.course-start p{font-size:13px;line-height:1.7;color:var(--muted);margin:0}
+.course-start .button{flex-shrink:0;min-width:135px}
+.course-chapters{list-style:none;padding:0;margin:8px 0 18px}
+.course-chapters li{border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:23px 3px}
+.course-chapters .text-button{flex-shrink:0;font-size:12px}
+.chapter-number{flex:none;display:grid;place-items:center;width:40px;height:40px;border:2px solid var(--ink);border-radius:50%;font-size:17px;font-weight:900;background:var(--butter)}
+.chapter-number.done{background:#d2e9bc}
+.chapter-number.optional{font-size:11px;background:var(--cream);border-style:dashed}
+.chapter-locked .chapter-number{background:var(--cream);border-color:#bbaa84;color:var(--muted)}
+.chapter-copy{min-width:0;flex:1}.chapter-copy strong{display:block;font-size:18px;font-weight:900}.chapter-copy small{display:block;font-size:12px;color:var(--muted);margin-top:5px;line-height:1.6}
+.chapter-status{font-size:12px;color:var(--muted);white-space:nowrap}
+.course-reference{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:var(--muted);padding-top:4px}
+.course-reference>span{margin-right:auto}.course-reference .text-button{font-size:12px}
+.course-back{display:flex;align-items:center;gap:16px;margin:-7px -8px 17px;color:var(--muted);font-size:12px}
+.course-back .text-button{font-size:12px}.course-back>span{margin-left:auto}
+#learn-dialog .practice-progress{display:flex;justify-content:space-between;gap:12px;margin:0;color:var(--muted);font-size:12px}
+.course-progress{width:100%;height:5px;appearance:none;border:0;border-radius:5px;overflow:hidden;background:var(--line);margin:12px 0 22px;display:block;color:var(--butter-deep)}
+.course-progress::-webkit-progress-bar{background:var(--line)}.course-progress::-webkit-progress-value{background:var(--butter-deep)}.course-progress::-moz-progress-bar{background:var(--butter-deep)}
+.practice-heading{display:flex;align-items:center;gap:20px}.practice-heading>img{width:48px;height:64px;object-fit:contain;flex:none}
+#learn-dialog .practice-heading .lesson-title{font-size:23px;margin:0 0 7px;font-weight:900;line-height:1.45}
+#learn-dialog .practice-heading .learn-lead{margin:0;font-size:14px}
+#learn-dialog .practice-scene{background:radial-gradient(ellipse at 50% 20%,#2d9972,#146349);padding:25px 24px 20px;margin:24px 0 16px;border-radius:22px;color:var(--cream)}
+#learn-dialog .practice-hand{gap:14px;padding:8px 0 12px}
+#learn-dialog .practice-tile{width:74px;border:0;background:none;box-shadow:none;flex-shrink:0}
+#learn-dialog .practice-tile.selected{transform:translateY(-8px);box-shadow:0 0 0 3px #ffe779}
+#learn-dialog .practice-tile.eligible{box-shadow:0 0 0 3px #ffe779,0 0 20px #ffe77966}
+#learn-dialog .practice-tile.eligible.selected{box-shadow:0 0 0 5px #ffe779,0 0 24px #ffe77988}
+#learn-dialog .practice-tile.muted img{filter:brightness(.47) saturate(.5)}
+#learn-dialog .practice-tile.received{box-shadow:0 0 0 3px #b7e695}
+#learn-dialog .practice-tile.discarded{opacity:.23;transform:none;box-shadow:none}
+#learn-dialog .practice-tile.just-drawn{margin-left:8px}
+#learn-dialog .practice-hand.long-hand{display:flex;flex-wrap:nowrap;gap:4px;justify-content:center;padding-top:15px}
+#learn-dialog .long-hand .practice-tile{width:calc((100% - 70px)/14);max-width:48px;min-width:0}
+#learn-dialog .practice-tile>span{font-size:9px;font-weight:800;background:#ffe779;color:var(--ink)}
+#learn-dialog .practice-offer{color:var(--cream);font-size:12px}
+#learn-dialog .practice-offer>img{width:55px}
+#learn-dialog .practice-actions{margin-top:17px;gap:12px}
+#learn-dialog .practice-actions .button{color:var(--ink);min-width:102px;min-height:44px;font-size:14px;border:2px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink)}
+#learn-dialog .practice-actions .button.primary{background:linear-gradient(#ffe37a,var(--butter) 55%,#f8b400)}
+#learn-dialog .practice-actions .button:disabled{background:#d7dbc7;color:#7b8879;border-color:#7b8879;box-shadow:0 3px 0 #7b8879}
+#learn-dialog .practice-feedback{color:var(--muted);min-height:42px;font-size:13px;line-height:1.8;margin:14px 0 5px;display:flex;gap:10px}
+#learn-dialog .practice-feedback:empty{min-height:0;margin:0}
+#learn-dialog .practice-feedback.correct{color:#296545}
+#learn-dialog .learn-bottom{border-top:1px solid var(--line);padding-top:17px;margin-top:17px;justify-content:space-between;flex-wrap:nowrap}
+.practice-groups{justify-content:center;gap:16px;margin:12px 0 22px!important;flex-wrap:wrap}
+.practice-groups>div{text-align:center}.practice-groups small{display:block;font-size:11px;margin-top:9px}.practice-groups img{width:36px}
+.reference-title{margin:0 0 16px;font-size:26px;font-weight:900}
+.lesson-reference details{padding:17px 0;border-bottom:1px solid var(--line)}
+.lesson-reference summary{font-size:16px;font-weight:800;cursor:pointer}
+.lesson-reference .learn-example{margin:10px 0}.lesson-reference .learn-example img{width:62px}
+#learn-dialog .learn-table th{background:var(--butter-soft)}
+#learn-dialog .learn-terms dd{color:var(--muted)}
+#learn-dialog .learn-footnote{font-size:11px}
+@media(max-width:600px){
+ #learn-dialog .learn-header{padding:14px 19px}#learn-dialog .learn-header h2{font-size:20px}#learn-dialog .learn-scroll{padding:18px 20px 22px}
+ .course-intro{gap:15px;margin-bottom:9px}.course-intro>img{width:50px;height:67px}.course-intro h3{font-size:21px;margin-bottom:6px}.course-intro p{font-size:12px}
+ #learn-dialog .learn-modes{gap:10px;margin:16px 0}.course-start{flex-direction:column;gap:14px;align-items:stretch;margin-bottom:14px}.course-start .button{align-self:flex-start}
+ .course-chapters li{gap:12px;padding:19px 0}.chapter-number{width:33px;height:33px;font-size:15px}.chapter-copy strong{font-size:16px}.chapter-copy small{font-size:11px}.chapter-status{font-size:10px;max-width:45px;white-space:normal;text-align:right}
+ .course-reference{gap:0 2px}.course-reference>span{width:100%;margin-bottom:5px}.course-reference .text-button{padding-inline:8px}
+ .practice-heading{gap:12px}.practice-heading>img{width:35px;height:50px}#learn-dialog .practice-heading .lesson-title{font-size:19px}#learn-dialog .practice-heading .learn-lead{font-size:13px}
+ #learn-dialog .practice-scene{padding:21px 13px 17px;margin-top:19px}#learn-dialog .practice-hand{gap:8px}#learn-dialog .practice-tile{width:52px}
+ #learn-dialog .practice-hand.long-hand{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:13px 5px}#learn-dialog .long-hand .practice-tile{width:100%;max-width:none}#learn-dialog .practice-tile.just-drawn{margin-left:0;box-shadow:0 0 0 2px #fff0a8}
+ #learn-dialog .practice-actions{gap:8px}#learn-dialog .practice-actions .button{min-width:70px;padding:0 12px;font-size:12px}#learn-dialog .practice-feedback{font-size:12px}
+ .practice-groups{gap:12px}.practice-groups img{width:31px}.course-back{gap:5px}.course-back .text-button{padding-inline:5px}
+}
+.short #learn-dialog{height:calc(100*var(--vh) - 16px);max-height:calc(100*var(--vh) - 16px)}
+.short #learn-dialog .learn-header{padding:9px 20px}.short #learn-dialog .learn-header h2{font-size:19px}
+.short #learn-dialog .learn-scroll{padding:12px 23px 18px}.short .course-intro{gap:15px;margin:0}.short .course-intro>img{width:44px;height:54px}.short .course-intro h3{font-size:22px}.short .course-intro p{font-size:12px}
+.short #learn-dialog .learn-modes{margin:9px 0 12px}.short #learn-dialog .learn-modes button{min-height:36px;padding-block:6px;font-size:13px}
+.short .course-chapters li{padding:16px 0}.short .course-start .button{min-height:40px}.short .course-back{margin-bottom:8px}
+.short #learn-dialog .practice-progress{font-size:11px}.short .course-progress{margin:6px 0 10px}.short .practice-heading>img{width:33px;height:42px}.short #learn-dialog .practice-heading .lesson-title{font-size:18px;margin-bottom:3px}.short #learn-dialog .practice-heading .learn-lead{font-size:12px;line-height:1.5}
+.short #learn-dialog .practice-scene{margin:12px 0 9px;padding:12px 14px}.short #learn-dialog .practice-hand{padding:5px 0;gap:10px}.short #learn-dialog .practice-tile{width:48px}
+.short #learn-dialog .practice-hand.long-hand{display:flex;gap:4px}.short #learn-dialog .long-hand .practice-tile{width:calc((100% - 70px)/14);max-width:40px}
+.short #learn-dialog .practice-actions{margin-top:9px}.short #learn-dialog .practice-actions .button{min-height:36px;font-size:12px}.short #learn-dialog .practice-feedback{font-size:12px;min-height:0;margin:8px 0}.short #learn-dialog .learn-bottom{margin-top:10px;padding-top:10px}
+.short .practice-groups{gap:12px;margin:5px 0 12px!important}.short .practice-groups img{width:29px}
+
+.practice-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0;padding:14px 30px 18px;background:var(--paper);border-top:1px solid var(--line)}
+.practice-next{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.scoring-question{margin:25px 0 18px;padding:22px 0 6px;border-block:1px solid var(--line)}
+.scoring-question h4{font-size:17px;line-height:1.8;margin:0 0 19px;font-weight:800}
+.scoring-choices{display:flex;gap:12px;flex-wrap:wrap}
+.scoring-choices .button{white-space:normal;text-align:center;padding-block:9px}
+.scoring-choices .button.primary:disabled{opacity:1;color:var(--ink);background:var(--butter);border-color:var(--ink)}
+.scoring-reference summary{font-size:13px;cursor:pointer;color:var(--muted);padding:8px 0}
+.scoring-reference p,.scoring-reference dd{font-size:13px;line-height:1.8}
+@media(max-width:600px){.practice-footer{padding:11px 20px 14px}.practice-footer .button{min-height:42px;font-size:14px}}
+@media(max-width:600px){.practice-footer:has(.practice-next){flex-wrap:wrap}.practice-next{margin-left:auto}.scoring-question h4{font-size:15px}.scoring-choices{gap:10px}.scoring-choices .button{min-height:42px;font-size:13px;padding-inline:14px}}
+.short .practice-footer{padding:8px 23px 11px}.short .practice-footer .button{min-height:36px;font-size:13px}.short .practice-footer .text-button{font-size:11px}
+.short #learn-dialog .course-progress{display:none}.short #learn-dialog .practice-progress{margin-bottom:8px}.short #learn-dialog .course-back .text-button{padding-block:3px}
+.short .scoring-question{margin:12px 0 9px;padding:10px 0 2px}.short .scoring-question h4{font-size:14px;margin-bottom:10px;line-height:1.6}.short .scoring-choices .button{min-height:36px;font-size:12px;padding:6px 14px}

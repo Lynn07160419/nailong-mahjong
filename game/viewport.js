@@ -23,7 +23,9 @@ export function sync(game=inGame){
   const w=rotated?innerHeight:innerWidth,h=rotated?innerWidth:innerHeight;
   root.style.setProperty('--vw',w/100+'px');root.style.setProperty('--vh',h/100+'px');
   root.classList.toggle('phone',phone);
-  root.classList.toggle('short',h<=560);
+  // Shallow desktop windows need the same compact table chrome as phones;
+  // otherwise the separate header and hand controls squeeze the discards.
+  root.classList.toggle('short',h<=560||(inGame&&h<=640));
   root.classList.toggle('tall-phone',phone&&upright&&!rotated);
 }
 export const canFullscreen=()=>Boolean(root.requestFullscreen||root.webkitRequestFullscreen);

@@ -91,8 +91,14 @@ test('MCR: unknown snapshots are quarantined intact, old two modes survive, erro
   const v=restored.public(room,actor);assert.equal(v.game.phase,'paused');assert(!JSON.stringify(v).includes('stack'));assert(room.engine.fault.stack);assert.equal(room.deadline,null);assert.equal(restore(room.engine).phase,'paused');restored.close();
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
-test('MCR: seven interactive exercises require actions, with a four-action final practice round',()=>{
- const p=new Practice('mcr');assert.equal(p.lessons.length,7);
- while(p.step<6){const l=p.lesson;if(l.kind==='recognize')p.select(l.hand.indexOf(l.target));else p.submit(l.answer);assert(p.done);assert(p.next());}
- p.submit('draw');assert.equal(p.stage,1);assert(!p.done);p.select(p.lesson.hand.indexOf('p9'));p.submit('confirm');assert.equal(p.stage,2);p.submit('draw');assert.equal(p.stage,3);p.submit('tsumo');assert(p.done);assert.equal(p.completed.size,7);
+test('MCR: guided course finishes with a four-action practice round',()=>{
+ const p=new Practice('mcr');
+ while(p.lesson.id!=='round'){
+  const l=p.lesson;
+  if(l.kind==='recognize')p.select(l.hand.indexOf(l.target));
+  else if(['sequence','triplet','pair'].includes(l.kind)){for(let i=0;i<l.count;i++)p.select(i);p.submit('confirm');}
+  else p.submit(l.answer);
+  if(p.done)assert(p.next());
+ }
+ p.submit('draw');assert.equal(p.stage,1);assert(!p.done);p.select(p.lesson.hand.indexOf('p9'));p.submit('confirm');assert.equal(p.stage,2);p.submit('draw');assert.equal(p.stage,3);p.submit('tsumo');assert(p.done);assert.equal(p.completed.size,p.lessons.length);
 });

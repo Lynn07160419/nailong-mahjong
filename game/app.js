@@ -6,9 +6,10 @@ import {setupViewport,sync as syncViewport,isPhone,canFullscreen,isFullscreen,en
 import {doraFromIndicator} from './labels.js';
 import {MODES} from './modes.js';
 import {openPatterns} from './mcr-guide.js';
-import {RULES_HTML} from './rules.js';
+import {rulesHTML} from './rules.js';
 import {sfx,say,prefs,toggle,setScene,unlockAudio} from './audio.js';
 import {confetti,splash,floatScore,bubble,flyFrom,shake} from './fx.js';
+import {observeRivers} from './table-layout.js';
 
 const BASE=new URL('../',import.meta.url);
 const $=s=>document.querySelector(s),app=$('#app');
@@ -17,7 +18,7 @@ const img=(code,cls='')=>`<img class="${cls}" src="${tileImage(code)}" alt="${es
 const CHARACTERS=['naiwa','naigou','naiji','naidan'];
 const character=(seat,cls='')=>`<img class="${cls}" src="${new URL(`assets/ui/${CHARACTERS[seat%4]}.webp`,BASE).pathname}" alt="" aria-hidden="true" draggable="false">`;
 const POS=['bottom','right','top','left'];
-const EMOTES=[['😆','哈哈哈'],['😭','别胡了'],['😡','快点啦'],['👍','打得好'],['🙏','求放过'],['🥱','等到花谢'],['😱','这都行'],['🎉','手气真好'],['💰','谢谢老板'],['🤔','让我想想'],['🐉','奶龙附体'],['❤️','奶友一生']];
+const EMOTES=[['😆','哈哈哈'],['😭','别胡了'],['😡','快点啦'],['👍','打得好'],['🙏','求放过'],['🥱','等到花谢'],['😱','这都行'],['🎉','手气真好'],['💰','谢谢老板'],['🤔','让我想想'],['🥚','奶蛋保佑'],['❤️','奶友一生']];
 // history label → [splash colour, sound, voice line pool]
 const CALLS={'吃':['chi','chi','chi'],'碰':['pong','pong','pong'],'杠':['kong','kong','kong'],'暗杠':['kong','kong','kong'],'加杠':['kong','kong','kong'],'立直':['riichi','riichi','riichi'],'胡':['win','hu','hu'],'荣和':['win','hu','hu'],'自摸':['win','hu','zimo']};
 const ICONS={
@@ -31,7 +32,7 @@ const ICONS={
   rules:'<path d="M6 3h9l4 4v14H6Z"/><path d="M9 11h7M9 15h7M9 7h3"/>',tiles:'<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/>'
 };
 const icon=name=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
-const logo='<span class="logo" aria-hidden="true"><i></i><i></i></span>';
+const logo=`<img class="logo" src="${new URL('assets/ui/naidan.webp',BASE).pathname}" alt="" aria-hidden="true">`;
 
 let room=null,socket,connected=false,reconnectTimer,stopped=false,requestCounter=0,busy=false,clockOffset=0;
 let selected=new Set(),lastDecision=null,arranging=false,moveTile=null,handRound=null,callCursor=null,callRoom=null;
@@ -86,7 +87,7 @@ const unit=()=>room.mode==='riichi'?'点':'分';
 const signed=n=>(n>0?'+':'')+Number(n).toLocaleString();
 const roundKey=r=>r?.game?`${r.code}:${r.game.round}:${r.game.dealer}:${r.game.honba||0}`:null;
 const myOptions=()=>room?.game?.options||[];
-const settingsLine=()=>room.mode==='mcr'?`${room.settings.rounds} 盘 · 八分起和 · 带花牌`:room.mode==='sichuan'?`${room.settings.rounds} 局 · 换三张 · 定缺`:room.settings.length==='east'?'东风战 · 无赤宝牌':'半庄东南战 · 无赤宝牌';
+const settingsLine=()=>room.mode==='mcr'?`${room.settings.rounds} 盘`:room.mode==='sichuan'?`${room.settings.rounds} 局`:room.settings.length==='east'?'东风战':'东南半庄';
 
 // ---- State changes drive every animation and sound ---------------------
 function onState(next){
@@ -130,7 +131,7 @@ function onState(next){
     flyFrom(tile,sources.get(seat),{spin:seat===room.you?-8:10});sfx(seat===room.you?'discard':'discardFar');
   }
   if(fx.draw&&!fx.deal)sfx('draw');
-  if(fx.received){sfx('swap');toast(`换三张完成 · 和${g.exchangeDirection===2?'对家':g.exchangeDirection===1?'下家':'上家'}交换，带金边的是新到的牌`);}
+  if(fx.received){sfx('swap');toast(`换三张完成，和${g.exchangeDirection===2?'对家':g.exchangeDirection===1?'下家':'上家'}交换，带金边的是新到的牌`);}
   for(const call of fx.calls){
     if(call.call==='补花'){sfx('flower');continue;}
     const [kind,sound,line]=CALLS[call.call]||['pong','pong',null];
@@ -155,9 +156,9 @@ function showEmote(seat,id){
 
 // ---- Shared chrome -----------------------------------------------------
 const soundButtons=()=>`<button class="round-btn" data-ui="music" aria-pressed="${prefs.music}" aria-label="背景音乐" title="背景音乐">${icon('music')}</button><button class="round-btn" data-ui="sfx" aria-pressed="${prefs.sfx}" aria-label="音效" title="音效">${icon('sound')}</button>`;
-const brand=()=>`<a class="brand" href="${BASE.pathname}">${logo}<span class="brand-name">奶龙麻将</span></a>`;
+const brand=()=>`<a class="brand" href="${BASE.pathname}" aria-label="奶家麻将">${logo}<span class="brand-name">奶家麻将</span></a>`;
 function topbar(){
-  return `<header class="bar">${brand()}<nav class="bar-nav">${room?`<button class="pill-btn code-btn" data-ui="copy-code" title="复制房间号"><small>房间</small><b>${room.code}</b>${icon('copy')}</button>`:''}<button class="pill-btn" data-ui="learn">${icon('book')}<span>新手教程</span></button><button class="pill-btn" data-ui="rules">${icon('rules')}<span>房规</span></button><a class="pill-btn" href="${new URL('catalog.html',BASE).pathname}" target="_blank" rel="noopener">${icon('tiles')}<span>整副牌面</span></a>${soundButtons()}</nav></header>`;
+  return `<header class="bar">${brand()}<nav class="bar-nav"><button class="pill-btn" data-ui="learn" aria-label="新手教程">${icon('book')}<span>新手教程</span></button><button class="pill-btn" data-ui="rules" aria-label="房规">${icon('rules')}<span>房规</span></button><a class="pill-btn" href="${new URL('catalog.html',BASE).pathname}" target="_blank" rel="noopener">${icon('tiles')}<span>整副牌面</span></a>${soundButtons()}</nav></header>`;
 }
 const scenery=()=>`<div class="scenery" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>${['p1','s1','z7','m1','z1','p5'].map((c,i)=>`<span class="drift d${i+1}">${img(c)}</span>`).join('')}</div>`;
 
@@ -165,17 +166,16 @@ const scenery=()=>`<div class="scenery" aria-hidden="true"><i class="blob b1"></
 function renderHome(){
   const name=localStorage.getItem('nai-nickname')||'';
   app.innerHTML=`${scenery()}${topbar()}<main class="home">
-  <section class="hero"><h1 class="title" aria-label="奶龙麻将">${[...'奶龙麻将'].map((c,i)=>`<span style="--i:${i}">${c}</span>`).join('')}</h1><p class="slogan">奶友，来一桌！</p>
+  <section class="hero"><h1 class="title" aria-label="奶家麻将">${[...'奶家麻将'].map((c,i)=>`<span style="--i:${i}">${c}</span>`).join('')}</h1><p class="slogan">奶友，来一桌！</p>
     <div class="parade" aria-hidden="true">${[0,1,2,3].map(i=>`<span class="pal p${i}" style="--i:${i}">${character(i)}</span>`).join('')}</div>
     <ul class="perks"><li>1–4 人同桌</li><li>机器人补位</li><li>三套规则</li><li>自动算分</li></ul></section>
-  <section class="card entry" aria-label="创建或加入房间">
-    <label class="field"><span>奶友怎么称呼？</span><input id="nickname" maxlength="16" autocomplete="nickname" placeholder="输入你的昵称" value="${esc(name)}"></label>
+  <section class="entry" aria-label="创建或加入房间">
+    <label class="field"><span>怎么称呼你？</span><input id="nickname" maxlength="16" autocomplete="nickname" placeholder="输入你的昵称" value="${esc(name)}"></label>
     <div class="modes" role="group" aria-label="选择规则">${Object.entries(MODES).map(([id,mode])=>`<button class="mode mode-${id}" data-mode="${id}" aria-pressed="${homeMode===id}"><i>${mode.symbol}</i><b>${mode.label}</b><small>${mode.description}</small></button>`).join('')}</div>
     <div class="lengths" role="group" aria-label="${MODES[homeMode].lengthLabel}">${lengthsMarkup()}</div>
-    <button class="button primary big" data-ui="create">开一桌 ${icon('arrow')}</button><p class="hint">一个人也能开局，空座自动补上机器人。</p>
+    <button class="button primary big" data-ui="create">开一桌 ${icon('arrow')}</button>
     <div class="or"><span>朋友已经开好桌？</span></div>
     <div class="join"><input id="join-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" aria-label="六位房间号" placeholder="6 位房间号" value="${esc(inviteCode||'')}"><button class="button secondary" data-ui="join">加入</button></div>
-    <button class="tutorial" data-ui="learn">${icon('book')}<span><b>第一次打麻将？</b><small>跟着点几手，学会再开桌</small></span>${icon('arrow')}</button>
   </section></main>`;
 }
 
@@ -191,13 +191,13 @@ function renderLobby(){
   const othersReady=room.players.every((p,i)=>!p||i===room.host||(p.online&&p.ready));
   const enter=lobbyShown!==room.code;lobbyShown=room.code;
   app.innerHTML=`${scenery()}${topbar()}<main class="lobby ${enter?'enter':''}">
-  <div class="lobby-head"><p class="mode-chip mode-${room.mode}"><i>${MODES[room.mode].symbol}</i>${MODES[room.mode].label} · ${settingsLine()}</p><h1>${count===4?'奶友到齐，开打！':count===1?'一个人，也能开桌':'好位置，等奶友'}</h1>
+  <div class="lobby-head"><p class="mode-chip mode-${room.mode}"><i>${MODES[room.mode].symbol}</i><span>${MODES[room.mode].label}</span><small>${settingsLine()}</small></p><h1>${count===4?(othersReady?'奶友到齐，开打！':'等待奶友准备'):'准备开桌'}</h1>
     <div class="invite"><span>房间号</span><strong>${[...room.code].map(c=>`<i>${c}</i>`).join('')}</strong><button class="button secondary" data-ui="copy-code">${icon('copy')}复制号码</button><button class="button secondary" data-ui="copy-link">邀请链接</button></div></div>
-  <div class="lobby-table"><div class="lobby-felt"><b>${count}<small>/4</small></b><span>${empty?`还有 ${empty} 个空座，开局由机器人补上`:'四位奶友，一桌好运'}</span></div>
-    ${room.players.map((p,i)=>{const pos=POS[(i-room.you+4)%4];return `<${p?'div':'button'} class="seat seat-${pos} ${p?'taken':'free'} ${i===room.you?'mine':''} ${p&&(p.ready||i===room.host)?'ready':''}" ${p?'':`data-seat="${i}" aria-label="坐到 ${i+1} 号位"`}><span class="seat-face">${p?character(i):'<i class="plus">+</i>'}${p&&(p.ready||i===room.host)?'<i class="tick">✓</i>':''}</span><b>${p?esc(p.name):'坐这里'}</b><small>${p?`${i===room.host?'房主':!p.online?'暂时离线':p.ready?'已准备':'还没准备'}${i===room.you?' · 你':''}`:'空座'}</small></${p?'div':'button'}>`;}).join('')}
+  <div class="lobby-table"><div class="lobby-felt"><b>${count}<small>/4</small></b><span>${empty?'已入座':'全部入座'}</span></div>
+    ${room.players.map((p,i)=>{const pos=POS[(i-room.you+4)%4];return `<${p?'div':'button'} class="seat seat-${pos} ${p?'taken':'free'} ${i===room.you?'mine':''} ${p&&(p.ready||i===room.host)?'ready':''}" ${p?'':`data-seat="${i}" aria-label="坐到 ${i+1} 号位"`}><span class="seat-face">${p?character(i):'<i class="plus">+</i>'}${p&&(p.ready||i===room.host)?'<i class="tick">✓</i>':''}</span><b>${p?esc(p.name):'坐这里'}</b><small>${p?`${i===room.host?'房主':!p.online?'暂时离线':p.ready?'已准备':'还没准备'}${i===room.you?'（你）':''}`:'空座'}</small></${p?'div':'button'}>`;}).join('')}
   </div>
   <div class="lobby-ctl">${host?`<button class="button primary big" data-ui="start" ${othersReady?'':'disabled'}>${empty?'机器人补位，开局':'开始对局'} ${icon('arrow')}</button>`:`<button class="button ${me.ready?'secondary':'primary'} big" data-ui="ready">${me.ready?'取消准备':'我准备好了'}</button>`}<button class="text-button" data-ui="leave">离开房间</button></div>
-  <p class="hint">${host?(othersReady?'点开局就开始，庄家随机决定。':'等其他奶友点准备，就能开局。'):(me.ready?'已准备，等房主开局。':'点准备后，房主就能开局。')} 点击空座可以换位置。</p></main>`;
+  <p class="hint">${host?(othersReady?'':'等其他奶友准备。'):(me.ready?'已准备，等房主开局。':'准备好后请点“我准备好了”。')} 点击空座可以换位置。</p></main>`;
 }
 
 // ---- Table -------------------------------------------------------------
@@ -226,7 +226,7 @@ function opponent(seat){
 }
 function river(seat){
   const p=room.game.players[seat],pos=posOf(seat),last=room.game.lastDiscard;
-  return `<div class="river r-${pos} ${p.river.length>18?'dense':''}" data-river="${seat}" aria-label="${esc(room.players[seat].name)}的弃牌，共 ${p.river.length} 张">${p.river.map((t,i)=>`<span class="rtile ${t.called?'called':''} ${t.riichi?'declared':''} ${t.last||(last?.seat===seat&&i===p.river.length-1&&!t.called)?'latest':''}" title="${tileName(t.code)}${t.called?'（已被吃碰杠）':''}${t.riichi?'（立直宣告牌）':''}">${img(t.code)}</span>`).join('')}</div>`;
+  return `<div class="river r-${pos}" data-position="${pos}" data-river="${seat}" aria-label="${esc(room.players[seat].name)}的弃牌，共 ${p.river.length} 张">${p.river.map((t,i)=>`<span class="rtile ${t.called?'called':''} ${t.riichi?'declared':''} ${t.last||(last?.seat===seat&&i===p.river.length-1&&!t.called)?'latest':''}" title="${tileName(t.code)}${t.called?'（已被吃碰杠）':''}${t.riichi?'（立直宣告牌）':''}">${img(t.code)}</span>`).join('')}</div>`;
 }
 function compass(){
   const g=room.game;
@@ -234,27 +234,29 @@ function compass(){
 }
 function hudMiddle(){
   const g=room.game;
-  if(room.mode==='riichi')return `<div class="hud-mid"><span class="dora"><small>宝牌</small>${g.dora.map(c=>img(doraFromIndicator(c))).join('')}</span><span class="dora dim"><small>指示牌</small>${g.dora.map(c=>img(c)).join('')}</span><span class="sticks">${g.honba} 本场 · ${g.riichiSticks} 立直棒</span><button class="q" data-ui="dora-help" aria-label="宝牌怎么算">?</button></div>`;
-  if(room.mode==='mcr')return `<div class="hud-mid">${g.waitDetails?.length?g.waitDetails.map(w=>`<span class="wait ${w.ron?'ron':w.selfDraw?'self':'short'}">${img(w.code)}<small>${w.ron?`可点和 ${w.ronPoints}分`:w.selfDraw?'仅可自摸':'未满 8 分'}</small></span>`).join(''):'<span class="sticks">非花牌番种满 8 分起和</span>'}<button class="q wide" data-ui="patterns">番种</button></div>`;
-  return `<div class="hud-mid"><span class="sticks">血战到底 · ${g.phase==='exchange'?'换三张':g.phase==='dingque'?'定缺':'缺一门才能胡'}</span></div>`;
+  if(room.mode==='riichi')return `<div class="hud-mid"><span class="dora"><small>宝牌</small>${g.dora.map(c=>img(doraFromIndicator(c))).join('')}</span><span class="dora dim"><small>指示牌</small>${g.dora.map(c=>img(c)).join('')}</span><span class="sticks">${g.honba} 本场　${g.riichiSticks} 立直棒</span><button class="q" data-ui="dora-help" aria-label="宝牌怎么算">?</button></div>`;
+  if(room.mode==='mcr')return `<div class="hud-mid">${g.waitDetails?.length?g.waitDetails.map(w=>`<span class="wait ${w.ron?'ron':w.selfDraw?'self':'short'}">${img(w.code)}<small>${w.ron?`可点和 ${w.ronPoints}分`:w.selfDraw?'仅可自摸':'未满 8 分'}</small></span>`).join(''):'<span class="sticks">不算花牌，满 8 分才能胡</span>'}<button class="q wide" data-ui="patterns">番种</button></div>`;
+  return `<div class="hud-mid"></div>`;
 }
 function promptText(){
   const g=room.game,me=g.players[room.you],options=g.options,member=room.players[room.you];
   if(g.fault)return esc(g.fault);
-  if(member.auto&&!g.summary)return '托管中 · 机器人正在帮你打';
-  if(g.phase==='buhua')return options.length?'起手补花 · 选补花或暂时保留':'等其他奶友补花';
-  if(arranging)return moveTile?'再点一张牌，交换这两张的位置':'手动理牌 · 点两张手牌交换位置';
-  if(g.phase==='exchange')return options.length?`换三张 · 选同一花色的三张牌 <b>${selected.size}/3</b>`:'已选好，等其他奶友换牌';
-  if(g.phase==='dingque')return options.length?'定缺 · 这一局不要哪门花色？':'已定缺，等其他奶友选择';
+  if(member.auto&&!g.summary)return '机器人正在替你打牌';
+  if(g.phase==='buhua')return options.length?'起手补花，选补花或暂时保留':'等其他奶友补花';
+  if(arranging)return moveTile?'再点一张牌，交换这两张的位置':'点两张手牌交换位置';
+  if(g.phase==='exchange')return options.length?`选三张同花色牌交换 <b>${selected.size}/3</b>`:'已选好，等其他奶友换牌';
+  if(g.phase==='dingque')return options.length?'选择这一局的缺门花色':'已定缺，等其他奶友选择';
   if(g.phase==='settlement')return '本局结束';
-  if(g.phase==='finished')return '这一桌，打完啦';
+  if(g.phase==='finished')return '这桌打完了';
   if(me.won)return '已经胡啦，看奶友们继续血战';
-  if(g.phase==='reaction')return options.length?(g.pendingKong?`${esc(room.players[g.pendingKong.seat].name)}加杠${tileName(g.pendingKong.tile)}，要抢杠和吗？`:'这张牌，你要吗？'):'等其他奶友响应';
+  const win=options.find(o=>o.kind==='win');
+  if(win)return g.phase==='reaction'?'这张牌可以胡，选择胡牌或跳过':'可以自摸胡牌';
+  if(g.phase==='reaction')return options.length?(g.pendingKong?`${esc(room.players[g.pendingKong.seat].name)}加杠${tileName(g.pendingKong.tile)}，要抢杠胡吗？`:'这张牌，你要吗？'):'等其他人决定要不要这张牌';
   if(g.turn===room.you){
     const tile=me.hand.find(t=>selected.has(t.id));
-    if(tileOption(options,tile,'riichi'))return `已选${tileName(tile.code)} · 立直还是默听？`;
-    if(tile)return `已选${tileName(tile.code)} · 再点一次打出`;
-    return options.some(o=>o.kind==='riichi')?'亮着的牌可以立直 · 先选牌':'轮到你了 · 点一张牌，再点一次打出';
+    if(tileOption(options,tile,'riichi'))return `已选${tileName(tile.code)}，立直还是默听？`;
+    if(tile)return `已选${tileName(tile.code)}，再点一次打出`;
+    return options.some(o=>o.kind==='riichi')?'亮着的牌可以立直，先选牌':'轮到你了，点一张牌，再点一次打出';
   }
   return `等 ${esc(room.players[g.turn]?.name||'奶友')} 出牌`;
 }
@@ -276,7 +278,7 @@ function actionButtons(fx){
   let html='';
   if(g.phase==='dingque'&&opts.length){
     const size=s=>me.hand.filter(t=>t.code[0]===s).length,best=opts.toSorted((a,b)=>size(a.suit)-size(b.suit))[0];
-    html=opts.map(o=>`<button class="call kind-miss ${o===best?'best':''}" data-choice="${esc(o.id)}">${img(o.suit+'5')}<b>${o.label}</b><small>手里 ${size(o.suit)} 张${o===best?' · 推荐':''}</small></button>`).join('');
+    html=opts.map(o=>`<button class="call kind-miss ${o===best?'best':''}" data-choice="${esc(o.id)}">${img(o.suit+'5')}<b>${o.label}</b><small>手里 ${size(o.suit)} 张${o===best?'，推荐':''}</small></button>`).join('');
   }else{
     if(g.phase==='exchange'&&opts.length)html+='<button class="call kind-pass" data-ui="pick-exchange">帮我选</button>';
     html+=opts.filter(o=>!['discard','riichi','continue'].includes(o.kind)).map(o=>`<button class="call kind-${o.kind}" data-choice="${esc(o.id)}" ${o.kind==='exchange'&&selected.size!==3?'disabled':''}>${o.meld?`<span class="call-meld">${o.meld.map(c=>img(c)).join('')}</span>`:''}<b>${esc(o.label)}</b></button>`).join('');
@@ -289,12 +291,12 @@ function actionButtons(fx){
 function renderGame(fx){
   const g=room.game,me=g.players[room.you],member=room.players[room.you],acting=g.options.some(o=>o.kind!=='continue')&&!member.auto;
   app.innerHTML=`<main class="table-page rule-${room.mode} ${acting?'my-move':''}">
-  <header class="hud"><a class="brand" href="${BASE.pathname}" aria-label="奶龙麻将">${logo}</a><div class="hud-round"><b>${MODES[room.mode].label}</b><span>${g.round}</span></div>${hudMiddle()}<nav class="hud-nav"><button class="pill-btn code-btn" data-ui="copy-code" title="复制房间号"><small>房间</small><b>${room.code}</b></button>${soundButtons()}<button class="round-btn" data-ui="menu" aria-label="打开牌桌菜单">${icon('menu')}</button></nav></header>
+  <header class="hud"><a class="brand" href="${BASE.pathname}" aria-label="奶家麻将">${logo}</a><div class="hud-round"><b>${MODES[room.mode].label}</b><span>${g.round}</span></div>${hudMiddle()}<nav class="hud-nav"><button class="pill-btn code-btn" data-ui="copy-code" title="复制房间号"><small>房间</small><b>${room.code}</b></button>${soundButtons()}<button class="round-btn" data-ui="menu" aria-label="打开牌桌菜单">${icon('menu')}</button></nav></header>
   <div class="felt">${opponent(seatAt(2))}${opponent(seatAt(3))}${opponent(seatAt(1))}
     <div class="middle">${river(seatAt(2))}${river(seatAt(3))}${river(seatAt(1))}${river(room.you)}${compass()}</div>
     <i class="anchor-me" data-zone="${room.you}"></i></div>
   <section class="dock" aria-label="你的手牌和操作">
-    <div class="dock-top"><div class="myseat">${chip(me)}<button class="round-btn" data-ui="emote" aria-label="发表情" aria-expanded="${emoteOpen}">${icon('smile')}</button><button class="round-btn ${member.auto?'on':''}" data-ui="auto" aria-pressed="${member.auto}" aria-label="托管" title="托管：让机器人帮你打">${icon('robot')}</button></div><div class="say"><p class="prompt">${promptText()}</p><span class="waits">${g.waits?.length?`<small>听牌</small>${g.waits.map(c=>img(c)).join('')}${g.furiten?'<em>振听，只能自摸</em>':''}`:me.missing?`<small>定缺${SUITS[me.missing]} · 缺门牌要先打完</small>`:''}</span></div><div class="calls">${actionButtons(fx)}</div></div>
+    <div class="dock-top"><div class="myseat">${chip(me)}<button class="round-btn" data-ui="emote" aria-label="发表情" aria-expanded="${emoteOpen}">${icon('smile')}</button><button class="round-btn ${member.auto?'on':''}" data-ui="auto" aria-pressed="${member.auto}" aria-label="托管" title="托管：让机器人帮你打">${icon('robot')}</button></div><div class="say"><p class="prompt">${promptText()}</p><span class="waits">${g.waits?.length?`<small>听牌</small>${g.waits.map(c=>img(c)).join('')}${g.furiten?'<em>振听，只能自摸</em>':''}`:me.missing&&me.hand?.some(t=>t.code[0]===me.missing)?`<small>请先打完${SUITS[me.missing]}子</small>`:''}</span></div><div class="calls">${actionButtons(fx)}</div></div>
     <div class="rail ${arranging?'arranging':''} ${tileHints?'named':''}">${handMarkup(me,fx)}${meldsMarkup(me)}</div>
     <div class="dock-foot">${!me.won&&!g.summary?`<button class="text-button" data-ui="arrange" aria-pressed="${arranging}">${icon('swap')}${arranging?'完成理牌':'手动理牌'}</button><button class="text-button" data-ui="sort">${icon('sort')}自动理牌</button>`:''}<button class="text-button" data-ui="hints" aria-pressed="${tileHints}">牌名提示：${tileHints?'开':'关'}</button></div>
     ${emoteOpen?`<div class="emotes ${fx.emote?'pop':''}" role="menu" aria-label="表情">${EMOTES.map(([face,text],i)=>`<button data-emote="${i}" role="menuitem"><span>${face}</span><small>${text}</small></button>`).join('')}</div>`:''}
@@ -310,20 +312,20 @@ function scoreExplanation(r){
   if(r.scoring?.kind==='mcr'){const s=r.scoring;text=`胡牌张：${tileName(s.winningTile)}。非花牌番种 ${s.qualifyingPoints} 分，花牌 ${s.flowerPoints} 分，总计 ${s.totalFanPoints} 分。${s.from===null?`自摸：三家各付 8 ＋ ${s.totalFanPoints} = ${8+s.totalFanPoints} 分。`:`点和：点炮者付 ${8+s.totalFanPoints} 分，另两家各付 8 分。`}`;}
   else if(r.scoring){const s=r.scoring;text=`${s.dealer?'庄家':'闲家'}${s.from===null?'自摸':'荣和'}，${s.yakuman?`${s.yakuman} 倍役满`:`${s.fan} 番 ${s.fu} 符`}，和牌点数 ${s.points.toLocaleString()} 点。${s.honba?`另计 ${s.honba} 本场。`:''}${s.sticks?`收取 ${s.sticks} 根立直棒。`:''}`;}
   else if(room.mode==='sichuan'&&r.wins?.length)text=r.wins.map(w=>`${esc(room.players[w.seat].name)}：${w.yaku.map(y=>y.name).join('＋')}，${w.fan} 番${w.fan>3?'（按 3 番封顶）':''}，${w.from===null?`自摸每家付 ${w.payment}`:`${esc(room.players[w.from].name)}点炮付 ${w.payment}`}，收入 ${w.total} 分。`).join('<br>');
-  else text=room.mode==='mcr'?'本盘流局，四家分数不变。':room.mode==='riichi'?'流局的听牌罚符由系统结算，下面是各家点数变化。':'这一局没有人胡牌，杠分、查花猪、查大叫和退杠分都已计入。';
+  else text=room.mode==='mcr'?'本盘流局，四家分数不变。':room.mode==='riichi'?'这局流局，听牌和没听牌之间的付款已算好，下面是四家的点数变化。':'这一局没有人胡牌，杠分、查花猪、查大叫和退杠分都已计入。';
   return `${hands}<p class="explain">${text}</p>`;
 }
 function resultMarkup(){
   const g=room.game,r=g.summary,finished=g.phase==='finished',mine=r.deltas?.[room.you]||0;
   const best=Math.max(...g.players.map(p=>p.score)),champion=finished&&g.players[room.you].score===best;
   const mood=finished?(champion?'win':'calm'):r.winners?.includes(room.you)||mine>0?'win':mine<0?'lose':'calm';
-  const title=finished?(champion?'你是这桌的奶王！':'这一桌，打完啦'):r.winners?.includes(room.you)?`${esc(r.title)} · 胡啦！`:esc(r.title);
+  const title=finished?(champion?'你是这桌的奶王！':'这桌打完了'):r.winners?.includes(room.you)?`${esc(r.title)}，胡啦！`:esc(r.title);
   const rows=g.players.toSorted((a,b)=>finished?b.score-a.score:a.seat-b.seat).map((p,i)=>`<li class="${p.seat===room.you?'mine':''}" style="--i:${i}">${finished?`<i class="rank r${i+1}">${i+1}</i>`:''}<span class="row-face">${character(p.seat)}</span><b>${esc(room.players[p.seat].name)}${p.seat===room.you?'<small>你</small>':''}</b><strong>${p.score.toLocaleString()}</strong>${finished?'':`<em class="${r.deltas[p.seat]>0?'gain':r.deltas[p.seat]<0?'loss':''}">${signed(r.deltas[p.seat])}</em>`}</li>`).join('');
   const ready=r.ready?.filter(Boolean).length||0;
-  return `<div class="result-scrim ${resultEnter?'enter':''}"><section class="result mood-${mood}" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="ribbon"><h2 id="result-title">${title}</h2></div><p class="result-detail">${finished?`${MODES[room.mode].label} · 最终排名`:esc(r.detail)}${!finished&&mine?` · 你 <b class="${mine>0?'gain':'loss'}">${signed(mine)}</b> ${unit()}`:''}</p>
+  return `<div class="result-scrim ${resultEnter?'enter':''}"><section class="result mood-${mood}" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="ribbon"><h2 id="result-title">${title}</h2></div><p class="result-detail">${finished?`${MODES[room.mode].label}，最终排名`:esc(r.detail)}${!finished&&mine?`，你 <b class="${mine>0?'gain':'loss'}">${signed(mine)}</b> ${unit()}`:''}</p>
   <div class="result-body">${!finished?scoreExplanation(r):''}${r.yaku?.length?`<div class="yaku">${r.yaku.map(y=>`<span>${esc(y.name)}<b>${esc(y.fan)}${typeof y.fan==='number'?(room.mode==='mcr'?'分':'番'):''}</b></span>`).join('')}</div>`:''}${r.ura?.length?`<div class="ura"><small>里宝牌指示</small>${r.ura.map(c=>img(c)).join('')}</div>`:''}
-  <ol class="scores">${rows}</ol>${!finished&&r.details?.length?`<details class="details"><summary>查看每一笔计分</summary>${r.details.map(d=>`<p>${esc(room.players[d.from].name)} → ${esc(room.players[d.to].name)} · ${esc(d.reason)} <b>${d.amount}</b> 分</p>`).join('')}</details>`:''}</div>
-  <div class="result-actions">${finished?`${room.you===room.host?'<button class="button primary big" data-ui="rematch">再开一场</button>':'<span class="waiting">等房主再开一场…</span>'}<button class="text-button" data-ui="leave">离开房间</button>`:`${g.options.some(o=>o.kind==='continue')?'<button class="button primary big" data-choice="continue">下一局</button>':'<span class="waiting">已准备，等其他奶友…</span>'}<small class="ready-count">${ready}/4 已准备 · <span class="turn-clock">–</span> 秒后自动继续</small><button class="text-button" data-ui="leave">退出对局</button>`}</div></section></div>`;
+  <ol class="scores">${rows}</ol>${!finished&&r.details?.length?`<details class="details"><summary>查看每一笔计分</summary>${r.details.map(d=>`<p>${esc(room.players[d.from].name)} → ${esc(room.players[d.to].name)}，${esc(d.reason)} <b>${d.amount}</b> 分</p>`).join('')}</details>`:''}</div>
+  <div class="result-actions">${finished?`${room.you===room.host?'<button class="button primary big" data-ui="rematch">再开一场</button>':'<span class="waiting">等房主再开一场…</span>'}<button class="text-button" data-ui="leave">离开房间</button>`:`${g.options.some(o=>o.kind==='continue')?'<button class="button primary big" data-choice="continue">下一局</button>':'<span class="waiting">已准备，等其他奶友…</span>'}<small class="ready-count">${ready}/4 已准备，<span class="turn-clock">–</span> 秒后自动继续</small><button class="text-button" data-ui="leave">退出对局</button>`}</div></section></div>`;
 }
 
 // ---- Render loop -------------------------------------------------------
@@ -334,6 +336,7 @@ function render(fx={}){
   syncViewport(Boolean(room?.game));
   if(!room||room.game)lobbyShown=null;
   if(!room)renderHome();else if(!room.game){emoteOpen=false;renderLobby();}else renderGame(fx);
+  observeRivers($('.middle'));
 }
 function updateClock(){
   if(!room?.deadline){for(const el of document.querySelectorAll('.turn-clock'))el.textContent='–';return;}
@@ -355,19 +358,19 @@ function showGameMenu(){
   const sw=(ui,label,on)=>`<button class="switch" data-ui="${ui}" role="switch" aria-checked="${on}"><span>${label}</span><i></i></button>`;
   dialog.innerHTML=`<div class="menu-head"><h2 id="table-menu-title">牌桌菜单</h2><button class="pill-btn code-btn" data-ui="copy-code"><small>房间</small><b>${room.code}</b>${icon('copy')}</button><button class="dialog-x" data-ui="close-menu" aria-label="关闭牌桌菜单">×</button></div>
   <div class="menu-switches">${sw('music','背景音乐',prefs.music)}${sw('sfx','音效',prefs.sfx)}${sw('voice','语音报牌',prefs.voice)}${sw('hints','牌名提示',tileHints)}${sw('auto','托管',room.players[room.you].auto)}${room.mode==='mcr'?sw('autoflower','自动补花',room.game.autoFlowers):''}${canFullscreen()?sw('fullscreen','全屏',isFullscreen()):''}${isPhone()?sw('upright','竖屏布局',prefersUpright()):''}</div>${isPhone()&&!canFullscreen()&&!isStandalone()?'<p class="menu-tip">想要全屏：点浏览器的分享按钮，选「添加到主屏幕」，从桌面图标打开就是全屏。</p>':''}
-  <div class="menu-list"><button data-ui="history">本局动态与计分</button><button data-ui="arrange">${arranging?'完成理牌':'手动理牌'}</button><button data-ui="sort">自动理牌</button><button data-ui="learn">新手互动教程</button><button data-ui="rules">玩法规则</button>${room.mode==='mcr'?'<button data-ui="patterns">国标番种查询</button>':''}<button data-ui="copy-link">复制邀请链接</button><button class="danger" data-ui="leave">退出对局</button></div>`;
+  <div class="menu-list"><button data-ui="history">本局记录和计分</button>${document.documentElement.classList.contains('short')&&!room.game.players[room.you].won&&!room.game.summary?`<button data-ui="arrange">${arranging?'完成理牌':'手动理牌'}</button><button data-ui="sort">自动理牌</button>`:''}<button data-ui="learn">新手教程</button><button data-ui="rules">玩法规则</button>${room.mode==='mcr'?'<button data-ui="patterns">国标番种查询</button>':''}<button data-ui="copy-link">复制邀请链接</button><button class="danger" data-ui="leave">退出对局</button></div>`;
   if(!dialog.open)dialog.showModal();
 }
 async function requestLeave(){
   if(!room||busy)return;
   const active=room.game&&room.game.phase!=='finished';
   const humans=room.players.filter((p,i)=>p&&!p.bot&&i!==room.you).length;
+  if(!active||!humans){await command({type:'leave'});return;}
   let dialog=$('#leave-dialog');
   if(!dialog){dialog=document.createElement('dialog');dialog.id='leave-dialog';dialog.setAttribute('aria-labelledby','leave-title');document.body.append(dialog);dialog.addEventListener('cancel',event=>event.preventDefault());}
   if(dialog.open)return;
-  if(!active){await command({type:'leave'});return;}
   const code=room.code;
-  dialog.innerHTML=`<h2 id="leave-title">${humans?'让机器人接着打？':'现在就走吗？'}</h2><p>${humans?`桌上还有 ${humans} 位真人。确认退出后，机器人会接替你的手牌和分数继续对局，你将返回首页。`:'这一桌只有你一位真人，退出后这局牌不会保留。'}</p><p class="leave-error" role="alert"></p><div class="leave-actions"><button class="button secondary" data-exit-cancel autofocus>继续打牌</button><button class="button primary" data-exit-confirm>${humans?'确认退出，交给机器人':'确认退出'}</button></div>`;
+  dialog.innerHTML=`<h2 id="leave-title">让机器人接着打？</h2><p>桌上还有 ${humans} 位真人。确认退出后，机器人会用你的手牌和分数接着打。</p><p class="leave-error" role="alert"></p><div class="leave-actions"><button class="button secondary" data-exit-cancel autofocus>继续打牌</button><button class="button primary" data-exit-confirm>确认退出，交给机器人</button></div>`;
   dialog.querySelector('[data-exit-cancel]').onclick=()=>dialog.close();
   dialog.querySelector('[data-exit-confirm]').onclick=async()=>{
     if(busy)return;
@@ -397,6 +400,7 @@ function pickExchange(){
 document.addEventListener('click',async event=>{
   const target=event.target;
   const flowerButton=target.closest('[data-flower-seat]');if(flowerButton){const p=room.game.players[Number(flowerButton.dataset.flowerSeat)];sheet(`<h2 id="rules-title">${esc(room.players[p.seat].name)}的花牌</h2><p>已补 ${p.flowers.length} 张。非花牌番种满 8 分后，花牌每张加 1 分。</p><div class="flower-gallery">${p.flowers.map(c=>`<figure>${img(c)}<figcaption>${tileName(c)}</figcaption></figure>`).join('')}</div>`);return;}
+  const rulesMode=target.closest('[data-rules-mode]');if(rulesMode){sheet(rulesHTML(rulesMode.dataset.rulesMode));return;}
   const mode=target.closest('[data-mode]');if(mode){homeMode=mode.dataset.mode;sfx('ui');refreshChoices();return;}
   const length=target.closest('[data-length]');if(length){homeLengths[homeMode]=length.dataset.length;sfx('ui');refreshChoices();return;}
   const emote=target.closest('[data-emote]');if(emote){emoteOpen=false;render();await command({type:'emote',id:Number(emote.dataset.emote)});return;}
@@ -430,9 +434,9 @@ document.addEventListener('click',async event=>{
   if($('#table-menu')?.open)$('#table-menu').close();
   sfx('ui');
   if(ui==='emote'){emoteOpen=!emoteOpen;render({emote:true});return;}
-  if(ui==='dora-help'){sheet('<h2 id="rules-title">宝牌怎么看？</h2><p>牌桌上方直接显示当前宝牌。手中每有一张宝牌，和牌时多算一番；宝牌本身不算役，仍需要至少一个役才能和。</p><p>指示牌的下一张才是宝牌：九接一，北接东，中接白。杠后新增的指示牌会同步显示。里宝牌只在立直和牌后揭示，计入结算。</p>');return;}
+  if(ui==='dora-help'){sheet('<h2 id="rules-title">宝牌怎么看？</h2><p>牌桌上方直接显示当前宝牌。手里每有一张宝牌，胡牌时就多算一番。宝牌本身不算役，至少还要有一个役才能胡。</p><p>宝牌是指示牌的下一张：九后面是一，北后面是东，中后面是白。开杠后增加的宝牌也会显示。里宝牌只在立直胡牌后揭开，算进结算。</p>');return;}
   if(ui==='create'||ui==='join'){
-    const nickname=$('#nickname').value.trim();if(!nickname){$('#nickname').focus();toast('先告诉奶友怎么称呼你');return;}
+    const nickname=$('#nickname').value.trim();if(!nickname){$('#nickname').focus();toast('先填一下昵称');return;}
     localStorage.setItem('nai-nickname',nickname);
     if(ui==='create')await command({type:'create',nickname,mode:homeMode,settings:{length:homeLengths[homeMode],rounds:Number(homeLengths[homeMode])}});
     else{const code=$('#join-code').value.trim();if(!/^\d{6}$/.test(code)){toast('房间号是六位数字');return;}await command({type:'join',nickname,code});}
@@ -443,9 +447,9 @@ document.addEventListener('click',async event=>{
   if(ui==='copy-code')await copy(room.code);
   if(ui==='copy-link'){const url=new URL(BASE);url.searchParams.set('room',room.code);await copy(url.href);}
   if(ui==='patterns'){if($('#rules-dialog').open)$('#rules-dialog').close();openPatterns();}
-  if(ui==='rules')sheet(RULES_HTML);
-  if(ui==='history'){const g=room.game;sheet(`<h2 id="rules-title">本局动态与计分</h2>${g.payments?.length?`<details class="details" open><summary>自动计分明细</summary>${g.payments.map(p=>`<p>${esc(room.players[p.from].name)} → ${esc(room.players[p.to].name)} · ${esc(p.reason)} <b>${p.amount}</b> 分</p>`).join('')}</details>`:''}<ol class="history-list">${g.history.toReversed().map(h=>`<li>${h.seat!==null?`<b>${esc(room.players[h.seat].name)}</b> `:''}${esc(h.text)}</li>`).join('')}</ol>`);}
-  if(ui==='learn')openLearning(room?.mode||homeMode);
+  if(ui==='rules')sheet(rulesHTML(room?.mode||homeMode));
+  if(ui==='history'){const g=room.game;sheet(`<h2 id="rules-title">本局记录和计分</h2>${g.payments?.length?`<details class="details" open><summary>每笔分数</summary>${g.payments.map(p=>`<p>${esc(room.players[p.from].name)} → ${esc(room.players[p.to].name)}，${esc(p.reason)} <b>${p.amount}</b> 分</p>`).join('')}</details>`:''}<ol class="history-list">${g.history.toReversed().map(h=>`<li>${h.seat!==null?`<b>${esc(room.players[h.seat].name)}</b> `:''}${esc(h.text)}</li>`).join('')}</ol>`);}
+  if(ui==='learn')openLearning(room?.mode||homeMode,{returnLabel:room?.game?'返回对局':room?'返回房间':'去开桌',liveGame:Boolean(room?.game&&room.game.phase!=='finished')});
   if(ui==='declare-riichi')await discardSelected(true);
   if(ui==='arrange'){arranging=!arranging;moveTile=null;selected.clear();render();}
   if(ui==='sort'){handOrder.sort(room.game.players[room.you].hand);arranging=false;moveTile=null;selected.clear();render();}

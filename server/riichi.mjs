@@ -10,7 +10,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 // callbacks are replaced with an explicit, serializable request/response boundary.
 class NetworkGame extends Majiang.Game {
   constructor(rule) {
-    super([], undefined, rule, '奶龙麻将 · 四人立直');
+    super([], undefined, rule, '奶家麻将，四人立直');
     this._sync = true;
     this.epoch = 0;
     this.history = [];
@@ -74,7 +74,7 @@ export class RiichiGame {
     if(['zimo','gangzimo'].includes(s) && l===turn) {
       const out=g.get_dapai().map(p=>({id:`discard:${p}`,kind:'discard',tile:p,label:`打${tileName(p)}`,reply:{dapai:p}}));
       if(g.allow_hule())out.push({id:'tsumo',kind:'win',label:'自摸',reply:{hule:true}});
-      for(const p of g.allow_lizhi()||[])out.push({id:`riichi:${p}`,kind:'riichi',tile:p,label:`立直 · 打${tileName(p)}`,reply:{dapai:p+'*'}});
+      for(const p of g.allow_lizhi()||[])out.push({id:`riichi:${p}`,kind:'riichi',tile:p,label:`立直，打${tileName(p)}`,reply:{dapai:p+'*'}});
       for(const meld of g.get_gang_mianzi()||[])out.push({id:`kan:${meld}`,kind:'kong',meld:meldCodes(meld),label:/^\w\d{4}$/.test(meld)?'暗杠':'加杠',reply:{gang:meld}});
       if(g.allow_pingju())out.push({id:'abort',kind:'abort',label:'九种九牌',reply:{daopai:true}});
       return out;
@@ -141,7 +141,7 @@ export class RiichiGame {
     let summary=null;
     if(phase==='settlement') {
       const h=g.message.hule;
-      summary={title:h?(h.baojia===null?'自摸':'荣和'):chineseLabel(result.name),detail:h?`${h.damanguan?`${h.damanguan} 倍役满`:`${h.fanshu} 番 ${h.fu||0} 符`} · ${h.defen} 点`:'本局结算',
+      summary={title:h?(h.baojia===null?'自摸':'荣和'):chineseLabel(result.name),detail:h?`${h.damanguan?`${h.damanguan} 倍役满`:`${h.fanshu} 番 ${h.fu||0} 符`}，${h.defen} 点`:'本局结算',
         winners:h?[m.player_id[h.l]]:[],yaku:(h?.hupai||[]).map(y=>({name:chineseLabel(y.name),fan:y.fanshu})),
         deltas:Array.from({length:4},(_,id)=>result.fenpei[m.player_id.indexOf(id)]),ura:h?.fubaopai||[],ready:g._reply.map(Boolean),
         scoring:h?{winner:m.player_id[h.l],from:h.baojia===null?null:m.player_id[h.baojia],dealer:h.l===0,fan:h.fanshu,fu:h.fu,yakuman:h.damanguan||0,points:h.defen,honba:m.changbang,sticks:m.lizhibang}:null};

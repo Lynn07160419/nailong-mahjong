@@ -4,10 +4,10 @@ const descriptions={
 '大四喜':'东、南、西、北各组成刻子或杠。','大三元':'红中、发财、白板各组成刻子或杠。','黑一色':'只使用二三四六八条与发财，牌种按传统绿一色判断。','九莲宝灯':'门清同花色 1112345678999，加入该花色一张牌成胡。','四杠':'四组面子全部为杠，另有一对将牌。暗杠按规则加计。','连七对':'同花色连续七个数字各一对。','十三幺':'三门一九加七种字牌，各有一张，其中一种再成对。',
 '清幺九':'面子与将牌全部使用数牌一、九。','小四喜':'三种风牌成刻，另一种风牌作将。','小三元':'两种三元牌成刻，另一种三元牌作将。','字一色':'所有牌都是风牌或三元牌。','四暗刻':'四组暗刻或暗杠，点和补成的刻子不算暗刻。','一色双龙会':'同花色的 123、123、789、789，5 作将。',
 '一色四同顺':'四组完全相同的顺子。','一色四节高':'同花色四组刻子，数字依次加一。','一色四步高':'同花色四组顺子，起点按同一间隔加一或加二。','三杠':'有三组杠；暗杠、暗刻按规则加计。','混幺九':'使用数牌一九与字牌组成刻子、杠及将牌。',
-'七对':'七组对子；四张相同牌可以组成两对。','七星不靠':'七种字牌齐全，另七张数牌分属不同花色的 147、258、369 体系。','全双刻':'面子是刻子或杠，所有数字均为 2、4、6、8。','清一色':'只使用同一种数牌花色。','一色三同顺':'同花色三组完全相同的顺子。','一色三节高':'同花色三组刻子，数字依次加一。','全大':'数字只含 7、8、9。','全中':'数字只含 4、5、6。','全小':'数字只含 1、2、3。',
+'七对':'七组对子；四张相同牌可以组成两对。','七星不靠':'七种字牌各一张，另七张数牌分别从三门花色的 147、258、369 中选，每门对应一组数字。','全双刻':'面子是刻子或杠，所有数字均为 2、4、6、8。','清一色':'只使用同一种数牌花色。','一色三同顺':'同花色三组完全相同的顺子。','一色三节高':'同花色三组刻子，数字依次加一。','全大':'数字只含 7、8、9。','全中':'数字只含 4、5、6。','全小':'数字只含 1、2、3。',
 '清龙':'同花色有 123、456、789 三组顺子。','三色双龙会':'两门各有 123 与 789，第三门的 5 作将。','一色三步高':'同花色三组顺子，起点按同一间隔加一或加二。','全带五':'每组面子和将牌都含数字 5。','三同刻':'万、筒、条三门有同一个数字的刻子。','三暗刻':'三组面子为暗刻或暗杠。',
 '全不靠':'数牌来自分配给三门的 147、258、369，再配不重复的字牌。','组合龙':'三门分别使用 147、258、369 九张数牌，另配一组面子与一对。','大于五':'全部数字大于 5。','小于五':'全部数字小于 5。','三风刻':'三种风牌组成刻子或杠。',
-'花龙':'123、456、789 三组顺子分别属于三种花色。','推不倒':'只用 1234589 筒、245689 条及白板；按传统牌种判断，与奶龙图案是否对称无关。','三色三同顺':'三门各有一组起点相同的顺子。','三色三节高':'三门各有刻子，数字依次加一。','无番和':'胡牌结构完整，但没有其他番种；花牌不影响此项判断。并非不足八分就补到八分。','妙手回春':'自己摸到牌墙最后一张并胡牌。','海底捞月':'胡别人打出的最后一张牌。','杠上开花':'杠后直接补到胡牌张；补到花再补花胡，不算此项。','抢杠和':'胡别人给已碰刻子追加的第四张牌。','双暗杠':'两组暗杠，WMO 口径为 8 分。',
+'花龙':'123、456、789 三组顺子分别属于三种花色。','推不倒':'只用 1234589 筒、245689 条及白板；按上面的牌种判断，不看这套牌面的图案是否对称。','三色三同顺':'三门各有一组起点相同的顺子。','三色三节高':'三门各有刻子，数字依次加一。','无番和':'胡牌结构完整，但没有其他番种；花牌不影响此项判断。并非不足八分就补到八分。','妙手回春':'自己摸到牌墙最后一张并胡牌。','海底捞月':'胡别人打出的最后一张牌。','杠上开花':'杠后直接补到胡牌张；补到花再补花胡，不算此项。','抢杠和':'胡别人给已碰刻子追加的第四张牌。','双暗杠':'两组暗杠，计 8 分。',
 '碰碰和':'四组刻子或杠，加一对将牌。','混一色':'一种数牌花色与字牌共同组成胡牌。','三色三步高':'三门各一组顺子，起点依次加一。','五门齐':'万、筒、条、风牌和三元牌都出现。','全求人':'四组面子均由吃碰明杠组成，再点和将牌。','双箭刻':'两种三元牌组成刻子或杠。',
 '全带幺':'每组面子及将牌都带一九或字牌。','不求人':'没有吃碰明杠，由自己摸牌胡；暗杠不破坏此条件。','双明杠':'两组明杠为 4 分；一明一暗的变体为 6 分。','和绝张':'胡牌前，桌面已公开了同种牌的另外三张。',
 '箭刻':'白、发、中任一组成刻子或杠。','圈风刻':'与当前圈风相同的刻子或杠。','门风刻':'与自己门风相同的刻子或杠。','门前清':'没有吃碰明杠，接别人弃牌胡。','平和':'四组顺子，数牌作将。','四归一':'四张同种牌分布在不同组中，没有开成杠。','双同刻':'两门有同数字刻子。','双暗刻':'两组暗刻或暗杠。','暗杠':'自己集齐四张并宣告杠。','断幺':'只用数牌 2 至 8。',
@@ -16,29 +16,29 @@ const descriptions={
 export function openPatterns(){
   let dialog=document.querySelector('#mcr-pattern-dialog');
   if(!dialog){dialog=document.createElement('dialog');dialog.id='mcr-pattern-dialog';dialog.setAttribute('aria-labelledby','mcr-pattern-title');document.body.append(dialog);}
-  dialog.innerHTML='<header class="learn-header"><div><h2 id="mcr-pattern-title">国标 81 番种</h2><p>按 WMO 2014 规则计分，组合与不重复计分由系统判断。</p></div><button class="dialog-x" aria-label="关闭番种查询">×</button></header><div class="pattern-scroll"><label for="pattern-search">查名称或分值</label><input id="pattern-search" type="search" placeholder="例如：七对、暗杠、8"><div class="pattern-list"></div></div>';
-  const list=dialog.querySelector('.pattern-list'),render=()=>{const q=dialog.querySelector('input').value.trim();const found=patterns.filter(p=>!q||p.name.includes(q)||String(p.points)===q||descriptions[p.name]?.includes(q));list.innerHTML=found.map(p=>`<article><div><strong>${p.name}</strong><b>${p.points} 分</b></div><p>${descriptions[p.name]||''}</p></article>`).join('')||'<p>没有匹配的番种。</p>';};
+  dialog.innerHTML='<header class="learn-header"><div><h2 id="mcr-pattern-title">国标 81 番种</h2><p>哪些番种能一起算，系统会自动判断。这里的“面子”指一组顺子、刻子或杠。</p></div><button class="dialog-x" aria-label="关闭番种查询">×</button></header><div class="pattern-scroll"><label for="pattern-search">查名称或分值</label><input id="pattern-search" type="search" placeholder="例如：七对、暗杠、8"><div class="pattern-list"></div></div>';
+  const list=dialog.querySelector('.pattern-list'),render=()=>{const q=dialog.querySelector('input').value.trim();const found=patterns.filter(p=>!q||p.name.includes(q)||String(p.points)===q||descriptions[p.name]?.includes(q));list.innerHTML=found.map(p=>`<article><div><strong>${p.name}</strong><b>${p.points} 分</b></div><p>${descriptions[p.name]||''}</p></article>`).join('')||'<p>没找到，换个名称或分值试试。</p>';};
   dialog.querySelector('input').addEventListener('input',render);dialog.querySelector('.dialog-x').onclick=()=>dialog.close();render();dialog.showModal();
 }
 export const mcrExercises=[
-  {id:'flower',title:'找出一张花牌',instruction:'国标使用八张花牌。点一下梅花，先认识这张补花牌。',hand:['m1','f1','p3','z5'],kind:'recognize',target:'f1',success:'梅兰菊竹、春夏秋冬各一张。花牌不拿来组成顺子或刻子。'},
+  {id:'flower',title:'找出一张花牌',instruction:'国标有八张花牌。先点一下梅花，认认它的样子。',hand:['m1','f1','p3','z5'],kind:'recognize',target:'f1',success:'梅兰菊竹、春夏秋冬各一张。花牌不拿来组成顺子或刻子。'},
   {id:'replace',title:'摸到花牌，先补花',instruction:'摸到春花时，可以亮出花牌，再从牌墙末端补一张。试试补花。',hand:['f5'],kind:'choice',choices:[['replace','补花'],['pong','碰']],answer:'replace',hint:'花牌不能碰。亮出后从墙尾补牌，补到花就继续补。',success:'补花完成！实战默认自动处理，菜单可以关闭。补花胡牌算自摸，不能按杠上开花计分。'},
-  {id:'chi',title:'只吃上家，先想清得分',instruction:'上家打五万，你手中有三四万。怎样组成顺子？',hand:['m3','m4'],offered:'m5',kind:'choice',choices:[['chi','吃'],['pong','碰']],answer:'chi',meld:['m3','m4','m5'],hint:'三四五万可以吃成顺子。只能吃上家，其他人的牌不能吃。',success:'吃成顺子。开门后失去门前清、不求人和七对等路线，要先想清楚怎么凑够八分。'},
-  {id:'threshold',title:'牌型齐了，还差多少分？',instruction:'别人打出八筒，牌型已齐；接这张只计6分。现在能点和吗？',hand:compactCodes('m123123p456s678p88'),kind:'choice',choices:[['wait','不能，继续改良'],['win','能，牌型齐就行']],answer:'wait',hint:'国标要求非花牌番种至少八分。牌型完成并不等于能胡。',success:'对，6 分尚未达标。系统只提供合法胡牌按钮；听牌栏会区分可点和、可自摸和未满八分。'},
-  {id:'flowers-not-minimum',title:'花牌不能凑起和门槛',instruction:'非花牌番种 6 分，已补 3 张花牌。总数看起来是 9，能胡吗？',hand:['f1','f5','f7'],kind:'choice',choices:[['no','不能，非花牌仍只有6分'],['yes','能，共9分']],answer:'no',hint:'先检查非花牌番种是否满八分。花牌只能在通过检查后追加。',success:'花牌不帮你凑门槛。若非花牌已经 8 分，再有 2 花，则按 10 分计算付款。'},
-  {id:'payment',title:'番种共十分，自摸收多少？',instruction:'非花牌 8 分，加 2 花，总番种分 10。自摸时三家各付底分 8 加 10，你一共收多少？',hand:['f1','f5'],kind:'choice',choices:[['54','54 分'],['30','30 分'],['1024','1024 分']],answer:'54',hint:'每家 8＋10＝18，三家一共 54。国标直接加分，不用二的次方。',success:'自摸收入 54。若是点和，则点炮者付 18，另外两家各付 8，收入 34。庄家没有倍率，胡牌也不连庄。'},
+  {id:'chi',title:'上家出牌，可以吃成顺子',instruction:'上家打五万，你手中有三四万。怎样组成顺子？',hand:['m3','m4'],offered:'m5',kind:'choice',choices:[['chi','吃'],['pong','碰']],answer:'chi',meld:['m3','m4','m5'],hint:'三四五万可以吃成顺子。只能吃上家，其他人的牌不能吃。',success:'吃好了。吃牌后不能再算门前清、不求人或七对，所以要想好靠什么凑够 8 分。'},
+  {id:'threshold',title:'牌型齐了，还差多少分？',instruction:'别人打出八筒，你的牌能凑齐了，但只算得出 6 分。现在能胡吗？',hand:compactCodes('m123123p456s678p88'),kind:'choice',choices:[['wait','不能，继续等牌'],['win','能，牌型齐就行']],answer:'wait',hint:'国标要在不算花牌时凑够 8 分。牌凑齐了，分数不够也不能胡。',success:'对，6 分还不够。满足条件时才会出现胡牌按钮。听牌提示会注明能胡别人的牌、只能自摸，还是不够 8 分。'},
+  {id:'flowers-not-minimum',title:'花牌不能用来凑满 8 分',instruction:'牌型只有 6 分，手里另外补过 3 张花牌。加起来是 9 分，能胡吗？',hand:['f1','f5','f7'],kind:'choice',choices:[['no','不能，非花牌仍只有6分'],['yes','能，共9分']],answer:'no',hint:'要先靠牌型凑够 8 分，之后才能加花牌。',success:'花牌不能帮你凑这 8 分。如果牌型已经有 8 分，另外有 2 张花牌，就按 10 分来算。'},
+  {id:'payment',title:'一共 10 分，自摸能收多少？',instruction:'牌型 8 分，加上 2 张花牌，一共 10 分。自摸时三家各付“8 分底分加 10 分”，你能收多少？',hand:['f1','f5'],kind:'choice',choices:[['54','54 分'],['30','30 分'],['1024','1024 分']],answer:'54',hint:'每家付 8＋10＝18 分，三家一共 54 分。国标直接把分数相加，不像川麻那样翻倍。',success:'自摸收 54 分。如果胡别人打出的牌，点炮的人付 18，另外两家各付 8，你收 34 分。庄家不加倍，胡牌也不连庄。'},
   {id:'round',title:'跟着完成一盘',kind:'choice',hand:compactCodes('m123456789p234z1'),stages:[
     {instruction:'这一盘轮到你。先摸牌。',hand:compactCodes('m123456789p234z1'),kind:'choice',choices:[['draw','摸一张']],answer:'draw',success:'摸到九筒，手牌现在有十四张。'},
-    {instruction:'九筒没有加入现有牌组。选中九筒，再打出。',hand:compactCodes('m123456789p2349z1'),kind:'discard',target:'p9',count:1,confirm:'打出九筒',success:'九筒打出，保留清龙与东风单钓。'},
-    {instruction:'三家依次打牌后又轮到你，继续摸牌。',hand:compactCodes('m123456789p234z1'),kind:'choice',choices:[['draw','摸一张']],answer:'draw',success:'摸到东风，组成将牌。'},
+    {instruction:'九筒没和其他牌搭上。选中九筒，再打出。',hand:compactCodes('m123456789p2349z1'),kind:'discard',target:'p9',count:1,confirm:'打出九筒',success:'九筒打出了，手里留着一到九万，等东风凑成一对。'},
+    {instruction:'三家依次打牌后又轮到你，继续摸牌。',hand:compactCodes('m123456789p234z1'),kind:'choice',choices:[['draw','摸一张']],answer:'draw',success:'摸到东风，凑成一对。'},
     {instruction:'这次摸到东风，清龙等番种已达到八分。结束这一盘。',hand:compactCodes('m123456789p234z11'),kind:'choice',choices:[['tsumo','自摸'],['pass','过']],answer:'tsumo',hint:'此牌已经达到门槛，可以自摸。',success:'胡牌！本例清龙16、不求人4、缺一门1、单调将1，共22分；三家各付30分，你收90分。结算后准备下一盘，庄家按顺序轮转。'}
   ]}
 ];
 export const mcrLessons=[
  {title:'144 张牌，花牌另补',body:'数牌与字牌共136张，再加入梅兰菊竹、春夏秋冬八张花牌。补花从牌墙末端取牌，默认自动完成；菜单可关闭自动补花。'},
  {title:'先达到八分，再加花分',body:'常见胡牌形状是四组面子加一对，七对、十三幺、不靠牌等也可以。必须先让非花牌番种达到八分，花牌之后每张加一分。'},
- {title:'吃碰杠与响应优先级',body:'只吃上家，碰杠可以接其他人的牌。胡优先于碰杠，碰杠优先于吃。多人同时胡时，按出牌者下家起的行牌顺序取最近一位。'},
- {title:'不套用日麻或川麻规则',body:'国标没有立直、宝牌、振听，也不换三张、不定缺。杠牌本身不收钱，只在胡牌时作为番种计分。一人胡牌后本盘结束。'},
- {title:'把付款分成底分与番种分',body:'自摸时三家各付8加番种分。点和时点炮者付8加番种分，另外两家各付8。无庄家倍率，流局不收付分数。'},
+ {title:'同一张牌，先算谁的？',body:'只能吃上家的牌，碰杠可以接其他家的牌。有人要胡、有人要碰杠或吃时，先算胡，其次碰杠，最后吃。多人同时要胡，只算从出牌者下家起，按出牌顺序最先轮到的那一家。'},
+ {title:'国标还有哪些不同',body:'国标没有立直、宝牌、振听，也不换三张、不定缺。杠牌本身不收钱，只在胡牌时作为番种计分。一人胡牌后本盘结束。'},
+ {title:'底分和牌型分，怎么相加',body:'自摸时三家各付8加番种分。点和时点炮者付8加番种分，另外两家各付8。庄家不加倍，流局时四家的分数都不变。'},
  {title:'完整对局是十六盘',body:'四盘体验适合练习；十六盘模式依次打东南西北四圈，并按规则换位。胡牌不连庄，每盘都按顺序换庄。'}
 ];

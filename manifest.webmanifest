@@ -1,6 +1,6 @@
 {
-  "name": "奶龙麻将",
-  "short_name": "奶龙麻将",
+  "name": "奶家麻将",
+  "short_name": "奶家麻将",
   "description": "和奶友来一桌：四川血战、日本立直、国标麻将，机器人补位，自动算分。",
   "start_url": "./",
   "scope": "./",

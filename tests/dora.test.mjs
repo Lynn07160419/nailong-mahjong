@@ -25,5 +25,5 @@ test('结算宝牌与对局指示一致，番种和流局原因用中文显示',
   g.action(seat,{decision:g.decisionKey,choice:'tsumo'});
   assert(g.view(seat).summary.yaku.some(y=>y.name==='宝牌'&&y.fan===1));
   assert(g.view(seat).summary.yaku.some(y=>y.name==='门清自摸'));
-  for(const [raw,label] of Object.entries({'ダブル立直':'双立直','裏ドラ':'里宝牌','緑一色':'黑一色','四槓散了':'四杠流局','場風 東':'场风·东','翻牌 發':'役牌·发财'}))assert.equal(chineseLabel(raw),label);
+  for(const [raw,label] of Object.entries({'ダブル立直':'双立直','裏ドラ':'里宝牌','緑一色':'黑一色','四槓散了':'四杠流局','場風 東':'场风 东','翻牌 發':'役牌 发财'}))assert.equal(chineseLabel(raw),label);
 });

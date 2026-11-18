@@ -101,7 +101,7 @@ const dotLayouts={
 };
 for(let n=1;n<=9;n++) {
   const art=dotLayouts[n].map(([x,y,size],i)=>sprite((n===5&&i===2)||(n===9&&i===4)?'egg':'eye',x,y,size,size,0,'pip')).join('');
-  await save({id:`dots-${n}`,name:`${cn[n-1]}筒`,alias:`${cn[n-1]}饼`,suit:'dots',rank:n,copies:4,corner:`${n} 筒`,pipCount:n,description:n===1?'一只奶蛙的绿眼睛，直接成为一筒的同心圆。':n===5?'四只绿眼睛围着一枚奶蛋；奶蛋本身就是中间的第五个圆点。':n===9?'八只奶蛙绿眼睛围着正中央的一枚奶蛋，共同组成九个筒点。':`${n} 只奶蛙绿眼睛组成 ${n} 个筒点，数量与麻将牌面一致。`},art);
+  await save({id:`dots-${n}`,name:`${cn[n-1]}筒`,alias:`${cn[n-1]}饼`,suit:'dots',rank:n,copies:4,corner:`${n} 筒`,pipCount:n,description:n===1?'一只奶蛙的绿眼睛就是一筒，也叫一饼。':n===5?'四只绿眼睛围着一枚奶蛋，中间的奶蛋也算一个点，一共五个。':n===9?'八只绿眼睛围着一枚奶蛋。算上中间的奶蛋，一共九个点。':`${n} 只奶蛙的绿眼睛，代表 ${n} 个圆点。`},art);
 }
 
 const bambooLayouts={
@@ -116,29 +116,29 @@ const bambooLayouts={
 };
 const yellowBambooIndices={5:[2],7:[0],9:[1,4,7]};
 const bambooDescriptions={
-  1:'用户提供的奶鸡成为一条的鸟形牌符，保留原图红鸡冠、黄身体、黄脚和绿眼睛。',
-  2:'两根炭黑奶鼠在牌面中央上下排列，属于黑一色牌种。',
-  5:'四根炭黑奶鼠围着中央一根黄身奶鼠，五点式排布对应实牌的中间异色条。',
-  6:'六根炭黑奶鼠按真实六条排成三列两行，属于黑一色牌种。',
-  7:'上方一根黄身奶鼠，下方六根炭黑奶鼠按三列两行排列，形成 1＋3＋3 的七条。',
-  8:'四根一组，上下形成相对的折线；外侧直立，内侧斜向，保留真实八条轮廓。',
-  9:'九根奶鼠按三列三行排列，中间整列保留黄色，两侧使用炭黑色。'
+  1:'奶鸡就是一条。红鸡冠、黄身体、黄脚和绿眼睛，都保留原来的颜色。',
+  2:'两根黑色奶鼠竹节，上下排列。这张可以用来凑黑一色。',
+  5:'四根黑色奶鼠竹节，中间加一根黄色，排法和传统五条相同。',
+  6:'六根黑色奶鼠竹节，排成三列两行。这张可以用来凑黑一色。',
+  7:'上面一根黄色竹节，下面六根黑色竹节排成三列两行，一共七根。',
+  8:'四根一组，上下相对，外侧竖直、内侧倾斜，排法和传统八条相同。',
+  9:'九根奶鼠竹节排成三行三列，中间一列是黄色，两边是黑色。'
 };
 for(let n=1;n<=9;n++) {
   const allBlackEligible=[2,3,4,6,8].includes(n);
   const art=n===1?sprite('chicken',128,181,199,243,0,'pip'):bambooLayouts[n].map(([x,y,w,h,r],i)=>sprite(yellowBambooIndices[n]?.includes(i)?'bamboo':'bamboo-charcoal',x,y,w,h,r,'pip')).join('');
-  await save({id:`bamboo-${n}`,name:`${cn[n-1]}条`,suit:'bamboo',rank:n,copies:4,corner:`${n} 条`,pipCount:n,allBlackEligible,inkFamily:n===1?'original':allBlackEligible?'charcoal':'yellow-charcoal',description:bambooDescriptions[n]||`${n} 根炭黑奶鼠组成条子，保留实牌排布；属于黑一色牌种。`},art);
+  await save({id:`bamboo-${n}`,name:`${cn[n-1]}条`,suit:'bamboo',rank:n,copies:4,corner:`${n} 条`,pipCount:n,allBlackEligible,inkFamily:n===1?'original':allBlackEligible?'charcoal':'yellow-charcoal',description:bambooDescriptions[n]||`${n} 根黑色奶鼠竹节，排法和传统麻将相同。这张可以用来凑黑一色。`},art);
 }
 for(let n=1;n<=9;n++) {
   const art=sprite(`${numeral[n-1]}-charcoal`,128,109,163,118)+sprite('dog',128,247,184,142);
-  await save({id:`wan-${n}`,name:`${cn[n-1]}万`,suit:'wan',rank:n,copies:4,corner:`${n} 万`,color:'#454537',inkFamily:'yellow-charcoal',description:`上方是奶蛙身体构成的炭黑色“${cn[n-1]}”，下方以用户指定的大笑奶狗代替“万”字，保留垂耳、浅色胸口、深色脚爪和翘尾巴；一至九万共用这枚花色标记。`},art);
+  await save({id:`wan-${n}`,name:`${cn[n-1]}万`,suit:'wan',rank:n,copies:4,corner:`${n} 万`,color:'#454537',inkFamily:'yellow-charcoal',description:`上方奶蛙摆成的数字是“${cn[n-1]}”，下面的大笑奶狗代表“万”。垂耳、浅色胸口、黑爪和翘尾巴都留着，一到九万用的是同一只奶狗。`},art);
 }
 const honors=[['east','东风','东','#454537'],['south','南风','南','#454537'],['west','西风','西','#454537'],['north','北风','北','#454537'],['red','红中','中','#454537'],['green','发财','发','#454537'],['white','白板','白','#454537']];
 for(let i=0;i<honors.length;i++) {
   const [id,name,corner,color]=honors[i];
   const directionalPose=['east','south','west','north'].includes(id);
   const artwork=directionalPose?`${id}-pose`:id==='green'?'green-charcoal':id;
-  const descriptions={east:'采用用户参考图下方的奶蛙：朝右伸手对应东风，保留黄身体、浅色肚皮和原图姿势。',south:'奶蛙双手捧腹、身体向前弯腰大笑，以俯身姿势对应南风，牌面不加文字角标。',west:'采用用户参考图上方的奶蛙：朝左伸手对应西风，保留黄身体、浅色肚皮和原图姿势。',north:'奶蛙身体后仰、仰头大笑，以向上姿势对应北风，牌面不加文字角标。',white:'黄色身体围成中空矩形，抱臂成为下边，中央留白。',red:'奶娃正面立正，身体站直、双脚并拢、双臂贴身垂下，直接替代“中”字；保留黄色身体、浅色肚皮、绿环黑瞳和深色手脚，牌面不加文字角标。',green:'“发”由炭黑色奶蛙身体构成，与二、三、四、六、八条共同组成黑一色的六种候选牌。'};
+  const descriptions={east:'向画面右边伸手的是东风。黄身体、浅色肚皮，还是熟悉的姿势。',south:'捧着肚子、弯腰大笑的奶蛙是南风。',west:'向画面左边伸手的是西风。和东风摆在一起，就能看出方向不同。',north:'身体后仰、抬头大笑的奶蛙是北风。',white:'黄色身体围出一个框，抱着的手臂是下边，中间留白，就是白板。',red:'立正站好的奶娃是红中：双脚并拢，手臂垂在身侧，黄身体配浅色肚皮、绿眼睛和深色手脚。',green:'黑色奶蛙的身体摆成“发”字，和二、三、四、六、八条一起，可以凑成黑一色。'};
   await save({id:`honor-${id}`,name,suit:'honors',rank:i+1,copies:4,corner:directionalPose?'':corner,color,allBlackEligible:id==='green',inkFamily:directionalPose?'original':id==='green'?'charcoal':'yellow',description:descriptions[id]},sprite(artwork,128,184,directionalPose?211:187,236));
 }
 const flowers=[
@@ -148,15 +148,15 @@ const flowers=[
   ['plant-bamboo','竹','两只奶鼠的长身体成为竹干，肚皮分节，手指化作竹叶。'],
   ['spring','春','奶蛋自己裂开发芽，奶蛙的绿眼睛长成两片新叶。'],
   ['summer','夏','奶蛙的大笑脸成为太阳，手臂与手指向四周放射。'],
-  ['autumn','秋','奶鼠身体和耳朵展开成枫叶，长尾巴自然延伸为叶柄。'],
-  ['winter','冬','奶蛋与奶蛙身体伸成奶白色雪花，六只短臂组成冰晶轮廓。']
+  ['autumn','秋','奶鼠的身体和耳朵变成枫叶，长尾巴是叶柄。'],
+  ['winter','冬','奶蛋和奶蛙变成奶白色雪花，六只短手臂朝外伸开。']
 ];
 for(let i=0;i<flowers.length;i++) {
   const [id,name,description]=flowers[i];
   await save({id:`flower-${id}`,name,suit:'flowers',rank:i%4+1,copies:1,corner:name,color:i<4?'#a16a4f':'#537c72',description},sprite(id,128,181,201,240));
 }
 const back=`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="352" viewBox="0 0 256 352" role="img" aria-label="统一牌背"><title>奶蛙与奶蛋牌背</title><defs><linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#32624c"/><stop offset="1" stop-color="#153f34"/></linearGradient><pattern id="grain" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0M-3 3L3-3M9 15L15 9" stroke="#9ca97b" stroke-opacity=".10" stroke-width=".6"/></pattern></defs><rect x="4" y="17" width="248" height="328" rx="20" fill="#142f28"/><rect x="4" y="9" width="248" height="328" rx="20" fill="#547258"/><rect x="4" y="4" width="248" height="324" rx="20" fill="url(#back)"/><rect x="8" y="8" width="240" height="316" rx="16" fill="url(#grain)"/><path d="M23 9H232Q247 9 247 24" stroke="#7f9670" stroke-width="1" fill="none"/>${sprite('emblem',128,166,168,187)}<path d="M96 286h64" stroke="#92a373" stroke-opacity=".7"/><circle cx="128" cy="286" r="3" fill="#c6ba6c"/><circle cx="117" cy="286" r="1.5" fill="#c6ba6c"/><circle cx="139" cy="286" r="1.5" fill="#c6ba6c"/></svg>`;
-await save({id:'back',name:'奶家牌背',suit:'back',rank:0,copies:0,description:'奶蛙身体弯成环，怀里嵌着奶蛋。统一深绿牌背，整副 144 张共用。'},back);
+await save({id:'back',name:'奶家牌背',suit:'back',rank:0,copies:0,description:'奶蛙弯成一个圆环，抱着奶蛋。整副 144 张牌共用这张深绿色牌背。'},back);
 
 const atlasColumns=9,atlasRows=5;
 const composites=[];
@@ -166,14 +166,14 @@ for(let i=0;i<tiles.length;i++){
 }
 await sharp({create:{width:atlasColumns*W,height:atlasRows*H,channels:4,background:'#00000000'}}).composite(composites).png().toFile(resolve(tileRoot,'atlas.png'));
 const deck=tiles.filter(t=>t.suit!=='back').flatMap(t=>Array.from({length:t.copies},(_,i)=>({instanceId:`${t.id}-${i+1}`,faceId:t.id,suit:t.suit,rank:t.rank,allBlackEligible:t.allBlackEligible})));
-const manifest={name:'奶龙麻将',version:'1.5.0',style:'奶蛙字形与动作 / 哑光黄与脚掌炭黑 / 黑一色',colorSystem:{primary:'#454537',secondary:'#e3c958',patternName:'黑一色',allBlackTileIds:tiles.filter(t=>t.allBlackEligible).map(t=>t.id),description:'黑一色沿用传统绿一色的牌种：二、三、四、六、八条与发财使用炭黑主体；五条中心、七条顶部、九条中列保留黄色。'},tileSize:{width:W,height:H},pngScale:2,faceCount:42,deckSize:144,atlas:{file:'atlas.png',columns:atlasColumns,rows:atlasRows,width:atlasColumns*W,height:atlasRows*H},tiles};
+const manifest={name:'奶家麻将',version:'1.5.0',style:'奶蛙字形与动作 / 哑光黄与脚掌炭黑 / 黑一色',colorSystem:{primary:'#454537',secondary:'#e3c958',patternName:'黑一色',allBlackTileIds:tiles.filter(t=>t.allBlackEligible).map(t=>t.id),description:'黑一色沿用传统绿一色的牌种：二、三、四、六、八条与发财使用炭黑主体；五条中心、七条顶部、九条中列保留黄色。'},tileSize:{width:W,height:H},pngScale:2,faceCount:42,deckSize:144,atlas:{file:'atlas.png',columns:atlasColumns,rows:atlasRows,width:atlasColumns*W,height:atlasRows*H},tiles};
 await writeFile(resolve(tileRoot,'manifest.json'),JSON.stringify(manifest,null,2));
 await writeFile(resolve(tileRoot,'deck-144.json'),JSON.stringify(deck,null,2));
 
 // Shareable complete contact sheet, independent from the web preview.
 const boardW=2200,boardH=2090;
 const rows=[['筒子 · 绿眼成饼','dots'],['条子 · 奶鸡与奶鼠','bamboo'],['万子 · 奶狗作万','wan'],['风箭 · 东南西北','honors'],['花牌 · 奶家开花','flowers']];
-let board=`<svg xmlns="http://www.w3.org/2000/svg" width="${boardW}" height="${boardH}"><rect width="100%" height="100%" fill="#f4f2e9"/>${text('奶龙麻将',78,104,55,'#173e35','start','600')}${text('42 种牌面  /  144 张成套  /  统一牌背',78,151,19,'#647568')}${text('牌符自己长出了眼睛。',2120,112,24,'#647568','end')}<path d="M78 180H2122" stroke="#c6cdc0"/>`;
+let board=`<svg xmlns="http://www.w3.org/2000/svg" width="${boardW}" height="${boardH}"><rect width="100%" height="100%" fill="#f4f2e9"/>${text('奶家麻将',78,104,55,'#173e35','start','600')}${text('42 种牌面  /  144 张成套  /  统一牌背',78,151,19,'#647568')}${text('牌符自己长出了眼睛。',2120,112,24,'#647568','end')}<path d="M78 180H2122" stroke="#c6cdc0"/>`;
 for(let r=0;r<rows.length;r++){
   const [label,suit]=rows[r];const top=211+r*362;
   board+=text(label,78,top+23,24,'#173e35');
