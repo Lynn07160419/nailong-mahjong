@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "downloaded": "2026-11-18",
+  "language": "ja",
+  "author": "ユーフルカ / YouFulca",
+  "sourcePage": "https://youfulca.com/2022/08/07/game_narration/",
+  "terms": "https://youfulca.com/kiyaku_jp/",
+  "usage": "Integrated game audio only; do not redistribute as a separate sound library.",
+  "conversion": "WAV to MP3 with FFmpeg, original speed and pitch, no synthesis.",
+  "clips": {
+    "riichi": {
+      "file": "riichi.mp3",
+      "source": "https://youfulca.com/wp-admin/admin-post.php?action=yf_download&song=1016&asset=0638c15671c85e94ae1801e9c39f0fdee9d045380c504c7b7f495e509a9139c3",
+      "originalFile": "Narration-JAN_REACH.wav",
+      "originalSha256": "61f45ff800593102c6afbe93f84c5472b9e5ecc0e3a01d7b32ef6c6d53abb08e",
+      "sha256": "a1c39b33c808966fc633246a0bc6ccf85461c04f7a6b6193ad7bfc77db292f76",
+      "bytes": 10869,
+      "duration": 0.766259
+    },
+    "hu": {
+      "file": "hu.mp3",
+      "source": "https://youfulca.com/wp-admin/admin-post.php?action=yf_download&song=1016&asset=325da91d8cda0eaa84e6ac932b69961b9b041871fc3a739929056c6b73d6bead",
+      "originalFile": "Narration-JAN_RON.wav",
+      "originalSha256": "579150722412be841fbce860d24354ffb9f77063aa3716670f6520819a563b27",
+      "sha256": "9835111b49a0db2f909ed4039c747d3742b2cb0f0cd63f1d6601cfbaf3edde60",
+      "bytes": 7218,
+      "duration": 0.522449
+    },
+    "zimo": {
+      "file": "zimo.mp3",
+      "source": "https://youfulca.com/wp-admin/admin-post.php?action=yf_download&song=1016&asset=b2b59dfc86e2c9d3006c58f092bf7579105e2e6a83a324991e3a148425f691f1",
+      "originalFile": "Narration-JAN_TSUMO.wav",
+      "originalSha256": "61b91f150ef7e99a441b8f7dabaeeab00f43720855b969f9d286ce6b9a07790d",
+      "sha256": "732c2f85938d480db4ee6400ad749d973444c2b67d54cf43dfb516b7e30033b7",
+      "bytes": 8782,
+      "duration": 0.661769
+    },
+    "pong": {
+      "file": "pong.mp3",
+      "source": "https://youfulca.com/wp-admin/admin-post.php?action=yf_download&song=1016&asset=fb458941547a20689cd86fa75b3372324072d1a928d85e9397acf71d02bfc35c",
+      "originalFile": "Narration-JAN_PON.wav",
+      "originalSha256": "79729805b0d3cadd3033c5ed5f54718d3387b2595119a24204a4d22ac0f012e2",
+      "sha256": "6da45c638cb6ddece5224cf2d4ee86db83848b48bd92cab44338ef8056e9dcd8",
+      "bytes": 6540,
+      "duration": 0.479365
+    },
+    "kong": {
+      "file": "kong.mp3",
+      "source": "https://youfulca.com/wp-admin/admin-post.php?action=yf_download&song=1016&asset=09c03c72e40fb33e5928006fa21c21d95f15226229174c23e9b874c393633d9b",
+      "originalFile": "Narration-JAN_KAN.wav",
+      "originalSha256": "6b1fe905276aef36a7eba5fba8b1e7f79eded5ccfd1084d8888002d15b6e1614",
+      "sha256": "ee8ae551ae4d02d57ce190b5b8f14d231cf42e34989ef95d48c1daade60c873d",
+      "bytes": 5914,
+      "duration": 0.431224
+    },
+    "chi": {
+      "file": "chi.mp3",
+      "source": "https://youfulca.com/wp-admin/admin-post.php?action=yf_download&song=1016&asset=029f4e2406acb1b4c8e39d464507173723bd8f7a5e4bbe83794ab52e32b56c8c",
+      "originalFile": "Narration-JAN_CHIE.wav",
+      "originalSha256": "f81d9e4057db18c08b947c1804180f7663ca405a15015d55647766ffe359548e",
+      "sha256": "84504a9948b8de75a35dd04230d9f29fc723183ecda709eb7b16e48729cbb001",
+      "bytes": 6617,
+      "duration": 0.438095
+    }
+  }
+}

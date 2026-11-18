@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {readFile} from 'node:fs/promises';
-import {RecordedVoicePlayer,VOICE_FILES} from '../game/recorded-voice.js';
+import {RecordedVoicePlayer,VOICE_PACKS,voiceLanguageForMode} from '../game/recorded-voice.js';
 import {createMahjongServer} from '../server/index.mjs';
 
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -46,20 +46,38 @@ test('失效录音、超时事件和暂停的音频设备不阻塞后续操作�
   late.context.state='suspended';late.player.play('pong');await flush();assert.equal(late.played.length,0);
   late.player.play('constructor');late.player.play('unknown');assert.equal(late.player.queue.length,0);
 });
+test('日麻使用日语含立直，川麻国标使用普通话，同名报牌不会串用缓存',async()=>{
+  const f=fixture();
+  f.player.preload(voiceLanguageForMode('riichi'));await flush();
+  assert.equal(f.fetches.length,6);assert(f.fetches.every(p=>p.includes('/voice-ja-v1/')));
+  f.player.play('riichi',voiceLanguageForMode('riichi'));await flush();
+  assert(f.played[0].buffer.endsWith('/voice-ja-v1/riichi.mp3'));f.player.stop();
+  f.player.play('hu',voiceLanguageForMode('riichi'));await flush();
+  assert(f.played[1].buffer.endsWith('/voice-ja-v1/hu.mp3'));f.player.stop();
+  for(const mode of ['sichuan','mcr']){
+    f.player.play('hu',voiceLanguageForMode(mode));await flush();
+    assert(f.played.at(-1).buffer.endsWith('/voice-v1/hu.mp3'));f.player.stop();
+  }
+  assert.equal(f.fetches.filter(p=>p.endsWith('/voice-v1/hu.mp3')).length,1);
+  assert.equal(f.fetches.filter(p=>p.endsWith('/voice-ja-v1/hu.mp3')).length,1);
+  const count=f.played.length;
+  for(const language of ['zh','unknown','constructor'])f.player.play('riichi',language);
+  await flush();assert.equal(f.played.length,count);
+});
 test('录音可从根目录和部署子路径下载，使用正确音频类型和缓存，不开放其他文件',async()=>{
   for(const basePath of ['', '/mahjong']){
     const app=createMahjongServer({dataDir:null,basePath});
     try{
       app.server.listen(0,'127.0.0.1');await once(app.server,'listening');
       const base=`http://127.0.0.1:${app.server.address().port}${basePath}`;
-      for(const name of Object.values(VOICE_FILES)){
-        const path=`assets/audio/voice-v1/${name}.mp3`,response=await fetch(`${base}/${path}`);
+      for(const pack of Object.values(VOICE_PACKS))for(const name of Object.values(pack.calls)){
+        const path=`assets/audio/${pack.directory}/${name}.mp3`,response=await fetch(`${base}/${path}`);
         assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'audio/mpeg');
         assert.match(response.headers.get('cache-control'),/immutable/);
         assert.deepEqual(Buffer.from(await response.arrayBuffer()),await readFile(new URL('../'+path,import.meta.url)));
       }
       const head=await fetch(`${base}/assets/audio/voice-v1/chi.mp3`,{method:'HEAD'});assert.equal(head.status,200);assert.equal((await head.arrayBuffer()).byteLength,0);
-      for(const path of ['assets/audio/voice-v1/sources.json','assets/audio/voice-v1/not-a-call.mp3','server/index.mjs','.data/rooms.json'])assert.equal((await fetch(`${base}/${path}`)).status,404);
+      for(const path of ['assets/audio/voice-v1/sources.json','assets/audio/voice-ja-v1/sources.json','assets/audio/voice-v1/not-a-call.mp3','assets/audio/voice-v1/riichi.mp3','assets/audio/voice-ja-v1/not-a-call.mp3','server/index.mjs','.data/rooms.json'])assert.equal((await fetch(`${base}/${path}`)).status,404);
     }finally{await app.close();}
   }
 });
