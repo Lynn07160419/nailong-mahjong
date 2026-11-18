@@ -12,9 +12,9 @@ const nickname=value=>{
   if(!name)throw new Error('请填写昵称');return name;
 };
 export class RoomStore {
-  constructor({dataDir,now=()=>Date.now(),turnMs=60000,responseMs=15000,botThinkMs=900}={}){
+  constructor({dataDir,now=()=>Date.now(),turnMs=60000,responseMs=15000,botThinkMs=900,offlineMs=8000}={}){
     this.rooms=new Map();this.quarantined=[];this.botPool=new BotWorkerPool();this.botPending=new Set();this.botResults=[];this.closed=false;this.now=now;this.turnMs=turnMs;this.responseMs=responseMs;
-    this.botThinkMs=botThinkMs;
+    this.botThinkMs=botThinkMs;this.offlineMs=offlineMs;
     this.file=dataDir?resolve(dataDir,'rooms.json'):null;
     if(dataDir)mkdirSync(dataDir,{recursive:true,mode:0o700});
     if(this.file&&existsSync(this.file)){
@@ -26,7 +26,7 @@ export class RoomStore {
         const {engine,...room}=saved;
         room.players=room.players.map(p=>p?{...p,online:Boolean(p.bot)}:null);
         try{normalizeSettings(room.mode,room.settings);room.engine=engine?createEngine(room.mode,{saved:engine}):null;}catch(error){this.quarantined.push({...saved,quarantineReason:error.message});continue;}
-        room.deadline=null;room.botDeadline=null;this.rooms.set(room.code,room);
+        room.deadline=null;room.botDeadline=null;room.offlineDeadline=null;this.rooms.set(room.code,room);
       }
     }
   }
@@ -38,22 +38,29 @@ export class RoomStore {
   public(room,seat){
     let game;try{game=room.engine?.view(seat)||null;}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);game=room.engine.view(seat);}
     return {code:room.code,mode:room.mode,settings:room.settings,host:room.host,you:seat,revision:room.revision,deadline:room.deadline,serverTime:this.now(),
-      players:room.players.map((p,i)=>p?{seat:i,name:p.name,online:p.online,ready:p.ready,bot:Boolean(p.bot)}:null),
+      players:room.players.map((p,i)=>p?{seat:i,name:p.name,online:p.online,ready:p.ready,bot:Boolean(p.bot),auto:Boolean(p.auto)}:null),
       game};
   }
   mark(room){room.revision++;room.updatedAt=this.now();this.updateDeadline(room);this.save();}
   updateDeadline(room){
-    if(!room.engine||['finished','paused'].includes(room.engine.phase)||!room.players.some(p=>p&&!p.bot&&p.online)){room.deadline=null;room.botDeadline=null;return;}
+    if(!room.engine||['finished','paused'].includes(room.engine.phase)||!room.players.some(p=>p&&!p.bot&&p.online)){room.deadline=null;room.botDeadline=null;room.offlineDeadline=null;return;}
     if(room.decision!==room.engine.decisionKey||!room.deadline){
       room.decision=room.engine.decisionKey;
       room.deadline=this.now()+(room.engine.phase==='reaction'?this.responseMs:room.engine.phase==='settlement'?90000:this.turnMs);
       room.botDeadline=this.now()+this.botThinkMs;
+      // A disconnected human gets a short grace period, then the bot plays the move.
+      room.offlineDeadline=this.now()+this.offlineMs;
     }
   }
   create(name,mode,settings={}){
     const roomSettings=normalizeSettings(mode,settings);
     if(mode==='mcr'&&process.env.MCR_CREATE_ENABLED==='false')throw new Error('国标暂不接受新房间，已有对局可以继续');
-    if(this.rooms.size>=64)throw new Error('当前房间已满，请稍后再试');
+    if(this.rooms.size>=64){
+      // Abandoned tables must not lock everyone out: recycle the stalest room nobody is connected to.
+      const idle=[...this.rooms.values()].filter(r=>!r.players.some(p=>p&&!p.bot&&p.online)&&this.now()-r.updatedAt>=600000).sort((a,b)=>a.updatedAt-b.updatedAt)[0];
+      if(!idle)throw new Error('当前房间已满，请稍后再试');
+      this.rooms.delete(idle.code);
+    }
     const normalized=nickname(name);let code;do{code=String(randomInt(100000,1000000));}while(this.rooms.has(code));
     const player={name:normalized,token:randomBytes(32).toString('hex'),online:true,ready:false};
     const room={code,mode,settings:roomSettings,host:0,players:[player,null,null,null],engine:null,revision:0,createdAt:this.now(),updatedAt:this.now(),deadline:null,decision:null};
@@ -71,7 +78,7 @@ export class RoomStore {
     const seat=room.players.findIndex(p=>p&&!p.bot&&safeToken(p.token,token));if(seat<0)throw new Error('重连凭证失效，请重新加入');
     room.players[seat].online=true;this.mark(room);return {room,seat,token:room.players[seat].token};
   }
-  disconnect(code,seat){const room=this.rooms.get(code);if(!room||!room.players[seat]||room.players[seat].bot)return;room.players[seat].online=false;this.mark(room);}
+  disconnect(code,seat){const room=this.rooms.get(code);if(!room||!room.players[seat]||room.players[seat].bot)return;room.players[seat].online=false;this.mark(room);if(room.engine&&room.deadline)room.offlineDeadline=this.now()+this.offlineMs;}
   command(code,seat,message){
     const room=this.rooms.get(code);if(!room||!room.players[seat])throw new Error('请先加入房间');
     const player=room.players[seat];
@@ -89,18 +96,23 @@ export class RoomStore {
     }else if(message.type==='start'){
       if(seat!==room.host)throw new Error('由房主开始对局');
       if(room.engine)throw new Error('对局已经开始');
-      if(room.players.some(p=>p&&(!p.online||!p.ready)))throw new Error('请等已入座的玩家上线并准备后再开始');
+      if(room.players.some((p,i)=>p&&i!==seat&&(!p.online||!p.ready)))throw new Error('请等已入座的玩家上线并准备后再开始');
+      for(const p of room.players)if(p){p.auto=false;p.timeouts=0;}
       room.players=room.players.map((p,i)=>p||{name:['奶娃机器人','奶狗机器人','奶鸡机器人','奶蛋机器人'][i],bot:true,token:null,online:true,ready:true});
       room.engine=createEngine(room.mode,{names:room.players.map(p=>p.name),...room.settings});
     }else if(message.type==='action'){
       if(!room.engine)throw new Error('对局尚未开始');
-      try{room.engine.action(seat,message);}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);throw new Error('计分异常，本房间已暂停，牌局已保留');}
+      try{room.engine.action(seat,message);player.timeouts=0;player.auto=false;}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);throw new Error('计分异常，本房间已暂停，牌局已保留');}
     }else if(message.type==='autoflower'){
       if(room.mode!=='mcr'||!room.engine)throw new Error('仅国标对局支持补花设置');
       try{room.engine.setAutoFlowers(seat,message.enabled);}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);throw new Error('计分异常，本房间已暂停，牌局已保留');}
+    }else if(message.type==='auto'){
+      if(!room.engine||room.engine.phase==='finished')throw new Error('对局中才能托管');
+      player.auto=Boolean(message.enabled);player.timeouts=0;
+      if(player.auto)room.botDeadline=this.now()+this.botThinkMs;
     }else if(message.type==='rematch'){
       if(seat!==room.host||room.engine?.phase!=='finished')throw new Error('对局结束后由房主再开一场');
-      room.engine=null;room.players=room.players.map(p=>p?.bot?null:p);for(const p of room.players)if(p)p.ready=false;
+      room.engine=null;room.players=room.players.map(p=>p?.bot?null:p);for(const p of room.players)if(p){p.ready=false;p.auto=false;p.timeouts=0;}
     }else if(message.type==='leave'){
       const active=room.engine&&room.engine.phase!=='finished';
       const remainingHumans=room.players.filter((p,i)=>i!==seat&&p&&!p.bot);
@@ -121,12 +133,13 @@ export class RoomStore {
     }else throw new Error('未知操作');
     this.mark(room);return room;
   }
+  robot(room,seat,any=false){const p=room.players[seat];return Boolean(p&&(p.bot||p.auto||(any&&!p.online)));}
   close(){this.closed=true;this.botPool.close();}
   tick(){
     const changed=[];
     for(const result of this.botResults.splice(0)){
       const room=this.rooms.get(result.code);
-      if(!room?.engine||room.engine.decisionKey!==result.decision||!room.players[result.seat]?.bot||!room.players.some(p=>p&&!p.bot&&p.online))continue;
+      if(!room?.engine||room.engine.decisionKey!==result.decision||!this.robot(room,result.seat,true)||!room.players.some(p=>p&&!p.bot&&p.online))continue;
       if(result.error?.name==='McrCoreError'){room.engine.pause(result.error);this.mark(room);changed.push(room.code);continue;}
       const action=result.action||result.fallback;
       try{if(action&&room.engine.options(result.seat).some(o=>o.id===action.choice)){
@@ -137,11 +150,15 @@ export class RoomStore {
     for(const room of this.rooms.values()){
       try{
       if(!room.players.some(p=>p&&!p.bot&&p.online)&&this.now()-room.updatedAt>86400000){this.rooms.delete(room.code);this.save();continue;}
-      if(room.engine&&room.botDeadline!==null&&room.botDeadline<=this.now()){
+      const botDue=room.botDeadline!=null&&room.botDeadline<=this.now(),offlineDue=room.offlineDeadline!=null&&room.offlineDeadline<=this.now();
+      if(room.engine&&(botDue||offlineDue)){
         const decision=room.engine.decisionKey;let moved=false;
         for(let seat=0;seat<4;seat++){
           if(room.engine.decisionKey!==decision)break;
-          if(!room.players[seat]?.bot||!room.engine.options(seat).length)continue;
+          // Auto-play humans keep the score sheet on screen for the grace period before the next round starts.
+          const p=room.players[seat],settling=room.engine.phase==='settlement';
+          const robot=p&&((botDue&&(p.bot||(p.auto&&!settling)))||(offlineDue&&!p.bot&&(!p.online||(p.auto&&settling))));
+          if(!robot||!room.engine.options(seat).length)continue;
           if(room.mode==='mcr'){
             const key=`${room.code}:${decision}:${seat}`;
             if(!this.botPending.has(key)){
@@ -154,10 +171,13 @@ export class RoomStore {
           const action=chooseBotAction(room.engine.view(seat),seat);
           if(action){room.engine.action(seat,action);moved=true;}
         }
-        room.botDeadline=null;
+        if(botDue)room.botDeadline=null;if(offlineDue)room.offlineDeadline=null;
         if(moved){this.mark(room);changed.push(room.code);}
       }
-      if(room.deadline&&room.deadline<=this.now()&&room.engine){room.engine.timeout();room.deadline=null;this.mark(room);changed.push(room.code);}
+      if(room.deadline&&room.deadline<=this.now()&&room.engine){
+        // Two missed decisions in a row switch an online player to auto-play so the table keeps moving.
+        if(!['settlement','finished','paused'].includes(room.engine.phase))for(let seat=0;seat<4;seat++){const p=room.players[seat];if(p&&!p.bot&&p.online&&!p.auto&&room.engine.options(seat).length){p.timeouts=(p.timeouts||0)+1;if(p.timeouts>=2)p.auto=true;}}
+        room.engine.timeout();room.deadline=null;this.mark(room);changed.push(room.code);}
       }catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);changed.push(room.code);}
     }
     return changed;

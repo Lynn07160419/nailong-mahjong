@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer,WebSocket } from 'ws';
 import { RoomStore } from './rooms.mjs';
 
+const EMOTES=12;
 const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url)));
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.zip':'application/zip','.md':'text/plain; charset=utf-8'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.zip':'application/zip','.md':'text/plain; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8'};
 export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,'.data'),basePath=process.env.BASE_PATH||'',turnMs=60000,responseMs=15000,maxMessages=60,botThinkMs=900,tickMs=250}={}){
   const base=basePath.replace(/\/$/,'');
   const store=new RoomStore({dataDir,turnMs,responseMs,botThinkMs});
@@ -22,10 +23,10 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
       if(base&&path===base){res.writeHead(308,{Location:base+'/'});return res.end();}
       if(base&&!path.startsWith(base+'/')){res.writeHead(404);return res.end();}
       path=path.slice(base.length)||'/';
-      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'2.5.0'}));}
+      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'3.0.0'}));}
       if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
       if(path==='/')path='/index.html';
-      const allowed=['/index.html','/catalog.html','/app.js','/styles.css','/DESIGN.md','/RULES.md','/assets/nailong-mahjong-assets.zip'].includes(path)||/^\/game\/[a-z0-9-]+\.(js|css|svg)$/.test(path)||/^\/assets\/tiles\/[a-z0-9.-]+\.(png|svg|json)$/.test(path)||/^\/assets\/ui\/[a-z0-9-]+\.webp$/.test(path);
+      const allowed=['/index.html','/catalog.html','/app.js','/styles.css','/DESIGN.md','/RULES.md','/manifest.webmanifest','/assets/nailong-mahjong-assets.zip'].includes(path)||/^\/game\/[a-z0-9-]+\.(js|css|svg)$/.test(path)||/^\/assets\/tiles\/[a-z0-9.-]+\.(png|svg|json|webp)$/.test(path)||/^\/assets\/ui\/[a-z0-9-]+\.(webp|png)$/.test(path);
       if(!allowed&&!/^\/assets\/fonts\/[a-z0-9-]+\.woff2$/.test(path)){res.writeHead(404);return res.end('未找到页面');}
       const file=resolve(ROOT,'.'+path);if(!file.startsWith(ROOT+sep)){res.writeHead(403);return res.end();}
       const info=await stat(file);if(!info.isFile())throw new Error('Not a file');
@@ -58,6 +59,12 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
           s={code:joined.room.code,seat:joined.seat};sessions.set(socket,s);
           send(socket,{type:'session',code:s.code,seat:s.seat,token:joined.token});
           send(socket,{type:'ack',requestId:message.requestId,revision:joined.room.revision});broadcast(s.code);
+        }else if(message.type==='emote'){
+          if(!s)throw new Error('请先创建或加入房间');
+          const id=message.id;if(!Number.isInteger(id)||id<0||id>=EMOTES)throw new Error('没有这个表情');
+          if(Date.now()-(socket.emoteAt||0)<1200)throw new Error('表情发得太快啦');socket.emoteAt=Date.now();
+          for(const [other,o] of sessions)if(o.code===s.code)send(other,{type:'emote',seat:s.seat,id});
+          send(socket,{type:'ack',requestId:message.requestId});
         }else{
           if(!s)throw new Error('请先创建或加入房间');
           const updated=store.command(s.code,s.seat,message);

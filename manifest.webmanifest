@@ -1,0 +1,17 @@
+{
+  "name": "奶龙麻将",
+  "short_name": "奶龙麻将",
+  "description": "和奶友来一桌：四川血战、日本立直、国标麻将，机器人补位，自动算分。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#ffe680",
+  "theme_color": "#ffd84d",
+  "lang": "zh-CN",
+  "icons": [
+    {"src": "assets/ui/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "assets/ui/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

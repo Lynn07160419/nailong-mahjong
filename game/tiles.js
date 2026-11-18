@@ -17,7 +17,7 @@ export function tileName(code) {
   return code[0] === 'z' ? HONOR_NAMES[Number(code[1])-1] : `${NUMBERS[(Number(code[1]) || 5)-1]}${SUITS[code[0]]}`;
 }
 export function tileImage(code) {
-  const url=new URL(`../assets/tiles/${faceId(code)}.png?v=1.5.0`,import.meta.url);
+  const url=new URL(`../assets/tiles/${faceId(code)}.webp?v=1.5.0`,import.meta.url);
   return url.pathname+url.search;
 }
 export function sortCodes(a,b) { return 'mpszf'.indexOf(a[0]) - 'mpszf'.indexOf(b[0]) || Number(a[1])-Number(b[1]); }

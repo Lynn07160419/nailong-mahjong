@@ -9,12 +9,13 @@ import {chooseBotAction} from '../server/bots.mjs';
 import {SichuanGame} from '../server/sichuan.mjs';
 import {RiichiGame} from '../server/riichi.mjs';
 
-test('1–3 位真人开局补齐机器人；未准备、离线及非房主不能开局',()=>{
+test('1–3 位真人开局补齐机器人；其他人未准备、离线及非房主不能开局，房主开局即视为准备',()=>{
   for(const count of [1,2,3,4]){
     const store=new RoomStore(),host=store.create('房主','sichuan'),code=host.room.code;
     for(let i=1;i<count;i++)store.join(code,'朋友'+i);
-    assert.throws(()=>store.command(code,0,{type:'start'}));
-    for(let i=0;i<count;i++)store.command(code,i,{type:'ready',ready:true});
+    // The host pressing start counts as ready; only the other seated players must be ready.
+    if(count>1)assert.throws(()=>store.command(code,0,{type:'start'}));
+    for(let i=1;i<count;i++)store.command(code,i,{type:'ready',ready:true});
     if(count>1){
       assert.throws(()=>store.command(code,1,{type:'start'}));
       store.disconnect(code,1);assert.throws(()=>store.command(code,0,{type:'start'}));

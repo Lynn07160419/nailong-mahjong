@@ -1,0 +1,275 @@
+/* Tutorial, practice and pattern-guide layout. Colours and chrome are themed in ui.css. */
+#learn-dialog{border:0;background:var(--paper);color:var(--ink);width:820px;max-width:calc(calc(100*var(--vw)) - 28px);max-height:calc(90*var(--vh));padding:38px 44px;border-radius:12px}
+#learn-dialog::backdrop{background:#1d181199;backdrop-filter:blur(4px)}
+#learn-dialog h2{font:500 34px var(--font-ui);margin:12px 0 24px}
+.learn-tabs,.learn-suits,.learn-modes{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.learn-tabs button,.learn-suits button,.learn-modes button{background:none;padding:12px 0;font-size:13px;border-bottom:2px solid transparent}
+.learn-tabs button[aria-pressed=true],.learn-suits button[aria-pressed=true],.learn-modes button[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.learn-suits{margin-top:18px}
+.learn-modes{gap:26px}
+.learn-modes button{font-size:12px}
+.learn-lead,.learn-note{font-size:14px;line-height:1.9;color:#756145}
+.learn-note{font-size:12px}
+.tile-dictionary{display:grid;grid-template-columns:repeat(5,1fr);gap:22px 18px;margin:24px 0}
+.tile-dictionary figure,.learn-example figure{margin:0;text-align:center}
+.tile-dictionary img{width:90px;margin:auto}
+.tile-dictionary strong{display:block;font-size:13px;font-weight:500;margin:7px 0}
+.tile-dictionary small{color:#997f5a;font-size:10px}
+.learn-bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:28px}
+.learn-bottom>span{font-size:11px;color:#997f5a;line-height:1.7}
+.lesson-progress{display:flex;gap:10px;margin:4px 0 26px}
+.lesson-progress button{border-radius:50%;width:28px;height:28px;background:#f0e0bc;color:#7d684a}
+.lesson-progress button[aria-current=step]{background:var(--ink);color:white}
+.lesson-title{font-size:23px;font-weight:500;margin:14px 0}
+.learn-groups{display:flex;gap:13px;flex-wrap:wrap;margin-top:28px}
+.learn-group{display:flex;gap:1px}
+.learn-group img{width:35px}
+.learn-example{display:flex;justify-content:center;gap:24px;margin:26px 0}
+.learn-example img{width:76px}
+.learn-example figcaption{font-size:11px;color:#917855;margin-top:9px}
+.learn-caption{font-size:11px;color:#997f5a;margin:14px 0}
+.learn-score-example{font-size:15px;line-height:2;margin-top:24px;color:#887150}
+.learn-score-example strong{font-size:21px;color:var(--ink);font-weight:500}
+.learn-score-example small{display:block;font-size:11px}
+.learn-terms{display:grid;grid-template-columns:100px 1fr;gap:15px 20px;margin:24px 0;font-size:13px;line-height:1.8}
+.learn-terms dt{font-weight:600}
+.learn-terms dd{margin:0;color:#887150}
+.learn-table{width:100%;border-collapse:collapse;font-size:13px;margin:24px 0;text-align:left;line-height:1.7}
+.learn-table th,.learn-table td{padding:11px 6px;border-bottom:1px solid var(--line)}
+.learn-table caption{font-size:11px;color:#997f5a;text-align:left;margin-bottom:10px}
+.learn-footnote{font-size:10px;color:#a88c63;margin-top:30px;line-height:1.7}
+.quiz-tile{width:105px;margin:20px auto}
+.quiz-choices{display:flex;gap:15px;justify-content:center}
+.quiz-feedback{min-height:66px;font-size:13px;line-height:1.8;margin-top:22px;color:#8a7351}
+.quiz-complete h3{font-size:25px;margin:35px 0 18px}
+.quiz-complete p{font-size:14px;line-height:1.8;margin-bottom:25px}
+.quiz-complete .text-button{margin-left:20px}
+@media(max-width:760px){.topbar nav{gap:12px}.topbar nav .text-button{font-size:10px}.brand{gap:7px}.room-code{font-size:10px}.topbar nav:has(.room-code){gap:10px}.topbar nav [data-ui=copy-link]{display:none}.hand-tile-name{font-size:8px;bottom:-14px}.hint-toggle{font-size:9px}.winning-hand img{width:22px}#learn-dialog{padding:31px 20px;max-width:calc(calc(100*var(--vw)) - 20px);max-height:calc(94*var(--vh))}#learn-dialog h2{font-size:27px}.learn-tabs{gap:17px}.learn-tabs button{font-size:12px}.tile-dictionary{grid-template-columns:repeat(3,1fr);gap:20px 12px}.tile-dictionary img{width:74px}.learn-lead{font-size:13px}.learn-bottom{flex-wrap:wrap}.lesson-title{font-size:20px}.learn-group img{width:26px}.learn-groups{gap:11px}.learn-terms{grid-template-columns:70px 1fr;gap:14px;font-size:12px}.learn-table{font-size:11px}.quiz-choices{gap:10px}.quiz-choices .button{padding:10px 15px}.auto-score>strong{font-size:21px}.result-panel .winning-hand img{width:19px}}
+.phone-landscape #learn-dialog,.phone-landscape #rules-dialog{max-height:calc(94*var(--vh))}
+.entry-learn { width: 100%; justify-content: flex-start; gap: 9px; margin-top: 22px; font-size: 11px; min-height: 35px; color: #846e4e; }
+.entry-learn .ui-icon { width: 15px; height: 15px; }
+.entry-learn span { margin-left: auto; font-size: 16px; }
+/* Reading and settlement share the same spacious typography. */
+#learn-dialog, #rules-dialog { background: #fbf8f0; border-radius: 18px; padding: 40px 46px; box-shadow: 0 25px 100px #27201755; }
+#learn-dialog::backdrop, #rules-dialog::backdrop { background: #272017b3; backdrop-filter: blur(6px); }
+#learn-dialog h2, #rules-dialog h2 { font-family: var(--heading); font-size: 34px; font-weight: 600; margin: 12px 0 26px; }
+.learn-tabs, .learn-suits, .learn-modes { gap: 26px; border-bottom-color: #ebdcb9; }
+.learn-tabs button, .learn-suits button, .learn-modes button { min-height: 44px; padding-block: 13px; color: #8a7351; }
+.learn-tabs button[aria-pressed=true], .learn-suits button[aria-pressed=true], .learn-modes button[aria-pressed=true] { color: #443928; border-color: #544631; }
+.learn-lead { font-size: 14px; line-height: 1.95; color: #725f43; }
+.learn-note, .learn-caption { color: #927956; line-height: 1.9; }
+.tile-dictionary { gap: 26px 20px; margin: 30px 0; }
+.tile-dictionary img { filter: drop-shadow(0 5px 2px #493d2b13); transition: transform .2s; }
+.tile-dictionary figure:hover img { transform: translateY(-4px); }
+.tile-dictionary strong { font-weight: 500; margin-top: 10px; }
+.tile-dictionary small { font-size: 10px; color: #9a805a; }
+.lesson-progress { gap: 12px; margin-bottom: 25px; }
+.lesson-progress button { width: 32px; height: 32px; background: #f6e6c1; color: #8a7251; }
+.lesson-progress button[aria-current=step] { background: #544631; color: #fff8dd; }
+.lesson-title { font-family: var(--heading); font-size: 25px; font-weight: 600; }
+.learn-example { gap: 30px; padding: 12px 0; }
+.learn-group img, .learn-example img { filter: drop-shadow(0 3px 1px #493d2b13); }
+.learn-bottom { border-top: 1px solid #efdfbb; padding-top: 22px; }
+.learn-bottom .button { min-height: 44px; }
+.learn-terms { grid-template-columns: 100px 1fr; font-size: 13px; line-height: 1.9; }
+.learn-table { font-size: 13px; }
+.learn-table th { color: #524430; font-weight: 500; background: #f8e8c2; }
+.learn-table th, .learn-table td { padding: 12px 11px; }
+.learn-footnote { color: #957c58; line-height: 1.9; }
+.quiz-card { position: relative; width: 105px; margin: 24px auto 12px; }
+.quiz-card .quiz-tile { margin: 0; width: 100%; }
+.quiz-cover { position: absolute; left: 6%; top: 3%; width: 33%; height: 15%; border-radius: 2px; background: #fbf8ed; }
+.quiz-tip { text-align: center; font-size: 10px; color: #9a805b; margin-bottom: 23px; }
+.quiz-choices .button { min-width: 90px; }
+.quiz-feedback { color: #7b6648; padding: 0 12px; }
+@media (max-width: 760px) {
+  .topbar { height: 68px; padding-inline: 22px; }
+  .brand { font-size: 19px; gap: 9px; }
+  .brand-en { display: none; }
+  .eye-logo { width: 26px; height: 26px; border-width: 5px; }
+  .eye-logo i { width: 9px; height: 9px; }
+  .topbar nav { gap: 15px; }
+  .topbar nav .text-button, .topbar nav a { font-size: 10px; }
+  .topbar .ui-icon { width: 14px; height: 14px; }
+  .room-code b { display: inline; }
+  .room-code>span, .room-code>.ui-icon { display: none; }
+  .home { display: block; padding: 35px 28px; }
+  .home-intro { min-height: 0; }
+  .home-intro h1 { font-size: 61px; margin: 23px 0 18px; }
+  .home-sub { font-size: 12px; }
+  .home-art { position: relative; top: auto; right: auto; width: 410px; max-width: none; height: 215px; margin-top: 9px; transform: scale(.8); transform-origin: left top; }
+  .home-features { margin-top: 0; margin-bottom: 44px; }
+  .entry { max-width: 490px; }
+  .entry-heading { margin-bottom: 24px; }
+  .entry h2 { font-size: 27px; }
+  .mode-tabs { gap: 18px; }
+  .mode-tabs button span { font-size: 16px; }
+  .mode-tabs button small { font-size: 9px; }
+  .mode-symbol { width: 35px; height: 43px; }
+  .home-footer { margin-inline: 28px; }
+  .home-footer i { display: none; }
+  .lobby { padding: 28px 23px; }
+  .lobby-top { display: block; }
+  .lobby-heading h1 { font-size: 31px; }
+  .invite-line { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 14px; margin-top: 22px; }
+  .invite-line strong { font-size: 27px; }
+  .invite-line>div { gap: 16px; }
+  .lobby-seats { height: 360px; margin-top: 22px; }
+  .lobby-felt { inset: 66px 47px; }
+  .lobby-seat { width: 115px; }
+  .lobby-avatar { width: 62px; height: 65px; margin-bottom: 7px; }
+  .seat-name { font-size: 12px; }
+  .seat-detail { font-size: 8px; }
+  .lobby-center strong { font-size: 28px; }
+  .lobby-center { gap: 7px; font-size: 9px; }
+  .lobby-center em { display: none; }
+  .lobby-controls { gap: 12px; }
+  .lobby-controls .button { min-width: 120px; }
+  .lobby-controls .start-button { min-width: 160px; }
+  .lobby-controls>.text-button { margin: 0; }
+  .in-game .topbar { padding-inline: 16px; }
+  .player-avatar { width: 32px; height: 32px; }
+  .player-avatar .wind-chip { width: 16px; height: 16px; font-size: 9px; }
+  .player-meta b { font-size: 10px; }
+  .seat-left .player-meta, .seat-right .player-meta { max-width: 60px; }
+  .table-center { width: 98px; height: 100px; }
+  #learn-dialog, #rules-dialog { padding: 33px 24px 25px; border-radius: 15px; }
+  #learn-dialog h2, #rules-dialog h2 { font-size: 28px; }
+  .learn-tabs, .learn-suits, .learn-modes { gap: 19px; }
+  .tile-dictionary { gap: 24px 15px; }
+  .learn-terms { grid-template-columns: 72px 1fr; }
+  .learn-table { font-size: 11px; }
+  .learn-table th, .learn-table td { padding: 10px 7px; }
+  .result-panel { padding: 28px 25px; border-radius: 15px; }
+  .result-heading h2 { font-size: 30px; }
+  .result-mascot { width: 60px; height: 70px; }
+  .winning-hand .winning-group img { width: 23px; }
+}
+.phone-landscape .entry-learn { font-size: 10px; margin-top: 17px; }
+.phone-landscape #learn-dialog, .phone-landscape #rules-dialog { padding: 28px 35px; max-height: calc(94*var(--vh)); width: 730px; }
+.phone-landscape .tile-dictionary { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 670px) and (orientation: landscape) {
+  .phone-landscape .topbar nav { gap: 14px; }
+  .phone-landscape .nav-learn .ui-icon { display: none; }
+  .phone-landscape .home { padding-inline: 26px; gap: 28px; }
+  .phone-landscape .home-intro h1 { font-size: 45px; }
+  .phone-landscape .home-sub { font-size: 10px; }
+  .phone-landscape .home-art { transform: scale(.57); height: 156px; }
+  .phone-landscape .home-features { flex-wrap: wrap; gap: 6px 10px; }
+  .phone-landscape .home-features span + span::before { padding-right: 10px; }
+  .phone-landscape .entry h2 { font-size: 21px; }
+  .phone-landscape .entry-number { display: none; }
+  .phone-landscape .mode-symbol { display: none; }
+  .phone-landscape .mode-tabs button span { font-size: 12px; }
+  .phone-landscape .mode-tabs button small { font-size: 7px; }
+  .phone-landscape .join-row input { font-size: 10px; }
+  .phone-landscape .join-row .button { padding-inline: 12px; }
+  .phone-landscape .lobby-heading h1 { font-size: 24px; }
+  .phone-landscape .lobby { padding-inline: 26px; }
+  .phone-landscape .lobby-top { gap: 15px; }
+  .phone-landscape .invite-line strong { font-size: 24px; }
+  .phone-landscape .game-topline>.table-links { gap: 12px; }
+}
+/* First-time play, page controls and a closer table. */
+.topbar .nav-learn { background: #eddda4; color: #433827; padding: 9px 14px; border-radius: 20px; font-weight: 600; }
+/* Only the content scrolls; the title and close control stay in their own row. */
+#learn-dialog, .phone-landscape #learn-dialog { width: 850px; max-width: calc(calc(100*var(--vw)) - 28px); height: min(860px, calc(90*var(--vh))); max-height: calc(90*var(--vh)); padding: 0; overflow: hidden; }
+#learn-dialog[open] { display: flex; flex-direction: column; }
+.learn-header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 22px 30px 18px; gap: 20px; border-bottom: 1px solid #e8d9b6; background: #fbf8f0; z-index: 2; }
+#learn-dialog .learn-header h2 { margin: 6px 0 0; font-size: 28px; }
+.learn-header .eyebrow { color: #947b57; font-size: 10px; }
+#learn-dialog .learn-header .dialog-x { position: static; flex: 0 0 44px; width: 44px; height: 44px; }
+.learn-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 30px 26px; scrollbar-width: thin; }
+.learn-scroll .learn-tabs { position: relative; margin: 0 0 16px; gap: 24px; overflow-x: auto; flex-wrap: nowrap; }
+.learn-scroll .learn-tabs button { flex-shrink: 0; font-size: 13px; }
+.learn-scroll .learn-modes { margin: 0 0 20px; }
+.learn-scroll .learn-bottom { gap: 15px; }
+.learn-scroll .learn-bottom>span { font-size: 11px; color: #937a57; }
+.practice-progress { display: flex; align-items: center; flex-wrap: wrap; gap: 13px; margin-bottom: 24px; color: #846d4d; font-size: 11px; }
+.practice-progress>div { display: flex; gap: 7px; }
+.practice-progress>button { margin-left: auto; font-size: 11px; }
+.practice-progress>div button { width: 29px; height: 29px; border-radius: 50%; background: #f5e5c0; color: #705d42; font-size: 12px; }
+.practice-progress>div button[aria-current=step] { background: #4d402d; color: #fff7d9; box-shadow: 0 0 0 3px #e7d8b5; }
+.practice-progress>div button:disabled { opacity: .4; }
+.practice-heading .eyebrow { color: #a48860; font-size: 9px; }
+.practice-heading .lesson-title { margin: 10px 0; font-size: 26px; }
+.practice-heading .learn-lead { line-height: 1.8; font-size: 13px; }
+.practice-scene { margin: 23px 0 15px; padding: 25px 20px 20px; border-radius: 18px; background: radial-gradient(ellipse at center, #5b4c36, #463a29); color: #f5f1d4; }
+.practice-hand { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 12px 0 8px; }
+.practice-hand.long-hand { display: grid; grid-template-columns: repeat(7, minmax(0, 54px)); gap: 13px 8px; }
+.practice-tile { position: relative; width: 65px; background: transparent; padding: 0; border-radius: 5px; transition: transform .15s, filter .15s; }
+.long-hand .practice-tile { width: 100%; }
+.practice-tile img { width: 100%; filter: drop-shadow(0 4px 2px #211b1340); pointer-events: none; }
+.practice-tile:disabled { opacity: 1; }
+.practice-tile.selected { transform: translateY(-7px); box-shadow: 0 0 0 3px #f0d37e; }
+.practice-tile.eligible { box-shadow: 0 0 0 2px #e8c462, 0 0 18px #e7cd7955; }
+.practice-tile.eligible.selected { box-shadow: 0 0 0 4px #f7d977, 0 0 23px #f1d98980; }
+.practice-tile.received { box-shadow: 0 0 0 3px #c4e49e; }
+.practice-tile.discarded { opacity: .25; transform: none; box-shadow: none; }
+.practice-tile>span { position: absolute; bottom: 10%; left: 6%; right: 6%; font-size: 9px; padding: 1px; background: #e5ce82; color: #483c2a; border-radius: 3px; }
+.practice-tile.received>span { background: #d5c7a7; }
+.practice-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 17px; min-height: 44px; }
+.practice-actions .button { min-width: 90px; min-height: 44px; }
+.practice-actions .button.primary { background: #eddda5; color: #413626; }
+.practice-actions:empty { display: none; }
+.practice-offer { display: flex; align-items: center; justify-content: center; gap: 15px; margin: 0 0 14px; font-size: 12px; color: #decfae; }
+.practice-offer>img, .practice-result>img { width: 46px; }
+.practice-offer .learn-example { padding: 0; margin: 0; }
+.practice-offer .learn-example img { width: 40px; }
+.practice-offer figcaption { display: none; }
+.practice-result { display: flex; align-items: center; justify-content: center; gap: 17px; margin-top: 20px; font-size: 12px; }
+.practice-result .learn-group { margin: 0; }
+.practice-result .learn-group img { width: 42px; }
+.practice-feedback { display: flex; gap: 12px; line-height: 1.85; color: #8a6f41; font-size: 12px; min-height: 46px; margin: 17px 0 20px; }
+.practice-feedback strong { flex-shrink: 0; }
+.practice-feedback.correct { color: #605038; }
+.practice-feedback>span:only-child { color: #977e59; }
+@media (max-width: 700px) {
+  .topbar .nav-learn { padding: 8px 10px; }
+  .tutorial-entry { padding: 14px 16px; margin: 0 0 23px; }
+  .tutorial-entry strong { font-size: 14px; }
+  .length-options { gap: 3px; }
+  .length-options button { padding-inline: 9px; font-size: 11px; }
+  .learn-header { padding: 17px 20px; }
+  #learn-dialog .learn-header h2 { font-size: 25px; }
+  .learn-scroll { padding: 0 20px 20px; }
+  .learn-scroll .learn-tabs { gap: 20px; }
+  .practice-progress { gap: 10px; margin-bottom: 18px; }
+  .practice-progress>div { gap: 5px; }
+  .practice-progress>div button { width: 26px; height: 26px; }
+  .practice-progress>button { margin-left: 0; }
+  .practice-heading .lesson-title { font-size: 23px; }
+  .practice-scene { padding: 18px 12px; }
+  .practice-hand { gap: 7px; }
+  .practice-tile { width: 47px; }
+  .practice-hand.long-hand { gap: 10px 5px; }
+  .practice-feedback { display: block; }
+  .practice-feedback strong { display: block; margin-bottom: 4px; }
+}
+.phone-landscape .topbar .nav-learn { padding: 6px 10px; }
+.phone-landscape #learn-dialog { max-height: calc(94*var(--vh)); height: calc(94*var(--vh)); }
+.phone-landscape .learn-header { padding: 11px 23px; }
+.phone-landscape #learn-dialog .learn-header h2 { font-size: 22px; margin-top: 4px; }
+.phone-landscape .learn-scroll { padding-inline: 23px; }
+.phone-landscape .learn-header .eyebrow { font-size: 8px; }
+.phone-landscape .learn-scroll .learn-tabs { margin-bottom: 8px; }
+.phone-landscape .learn-scroll .learn-modes { margin-bottom: 14px; }
+.phone-landscape .practice-progress { margin-bottom: 15px; }
+.phone-landscape .practice-heading .lesson-title { font-size: 22px; }
+.phone-landscape .practice-hand.long-hand { grid-template-columns: repeat(7, 45px); }
+#mcr-pattern-dialog { width: 760px; max-width: calc(calc(100*var(--vw)) - 24px); max-height: calc(92*var(--vh)); padding: 0; border: 0; border-radius: 14px; color: var(--ink); background: var(--paper); overflow: hidden; }
+#mcr-pattern-dialog[open] { display: flex; flex-direction: column; }
+#mcr-pattern-dialog::backdrop { background: #1d1811a8; backdrop-filter: blur(4px); }
+#mcr-pattern-dialog .learn-header { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+#mcr-pattern-dialog h2 { font-size: 22px; margin: 0 0 5px; }
+#mcr-pattern-dialog .learn-header p { font-size: 11px; margin: 0; color: #866f4f; }
+#mcr-pattern-dialog .dialog-x { position: static; flex-shrink: 0; width: 44px; height: 44px; }
+.pattern-scroll { overflow: auto; padding: 16px 24px 28px; }
+.pattern-scroll label { display: block; font-size: 12px; margin-bottom: 8px; }
+.pattern-scroll input { width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid #b39469; background: transparent; color: var(--ink); font-size: 16px; border-radius: 0; }
+.pattern-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.pattern-list article { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.pattern-list article>div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.pattern-list b { color: #94782f; white-space: nowrap; }
+.pattern-list p { font-size: 12px; color: #786447; line-height: 1.8; margin: 8px 0 0; }
+@media (max-width: 560px) { .pattern-list { grid-template-columns: 1fr; } }

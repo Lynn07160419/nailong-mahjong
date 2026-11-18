@@ -269,7 +269,8 @@ export class SichuanGame {
       const options=this.options(seat);if(!options.length)continue;
       const p=this.players[seat];
       if(this.phase==='exchange'){
-        const suit=SUITS.toSorted((a,b)=>p.hand.filter(t=>t.code[0]===b).length-p.hand.filter(t=>t.code[0]===a).length)[0];
+        // Give away the shortest suit that still has three tiles, never the player's longest one.
+        const size=s=>p.hand.filter(t=>t.code[0]===s).length,suit=SUITS.filter(s=>size(s)>=3).toSorted((a,b)=>size(a)-size(b))[0];
         this.action(seat,{decision,choice:'exchange',tiles:p.hand.filter(t=>t.code[0]===suit).slice(0,3).map(t=>t.id)});
       }else if(this.phase==='dingque'){
         const suit=SUITS.toSorted((a,b)=>p.hand.filter(t=>t.code[0]===a).length-p.hand.filter(t=>t.code[0]===b).length)[0];
@@ -291,7 +292,7 @@ export class SichuanGame {
         melds:p.melds,river:p.river.map((r,i)=>({...r,last:this.lastDiscard?.seat===p.seat&&i===p.river.length-1&&this.phase==='reaction'}))};
     });
     let waits=[];
-    if(this.phase==='playing'&&this.turn!==seat&&!this.players[seat].won)waits=sichuanWaits(this.players[seat]).map(w=>w.code);
+    if(['playing','reaction'].includes(this.phase)&&!this.players[seat].won&&this.players[seat].hand.length%3===1)waits=sichuanWaits(this.players[seat]).map(w=>w.code);
     return {mode:'sichuan',phase:this.phase,decision:this.decisionKey,round:`第 ${this.round} / ${this.rounds} 局`,turn:this.turn,dealer:this.dealer,remaining:this.wall.length,
       dora:[],players,options:this.options(seat),waits,lastDiscard:this.lastDiscard,summary:this.summary,history:this.history,
       payments:clone(this.payments||[]),exchangeDirection:this.phase==='exchange'?null:this.exchangeDirection};
