@@ -1,0 +1,82 @@
+{
+  "version": "3.2.0",
+  "url": "http://39.96.206.228:8444/",
+  "time": "2026-11-18T05:05:33.209Z",
+  "files": [
+    "index.html",
+    "catalog.html",
+    "game/app.js",
+    "game/learn.js",
+    "game/practice.js",
+    "game/waiting-lessons.js",
+    "game/bot-levels.js",
+    "game/course.css",
+    "game/ui.css"
+  ],
+  "reports": [
+    {
+      "mode": "sichuan",
+      "level": "low",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 2,
+      "cleaned": true
+    },
+    {
+      "mode": "riichi",
+      "level": "medium",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 1,
+      "cleaned": true
+    },
+    {
+      "mode": "mcr",
+      "level": "high",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 1,
+      "cleaned": true
+    }
+  ],
+  "codeCommit": "d1da7b0395bfacbde5b9b75f6fbbc27b58ff5e06",
+  "archiveSha256": "0343def20e1b13e5bfc87d66093c6bf6d5ba3e3d399479404b8e0aaeb1579205",
+  "localTests": 110,
+  "serverTests": 110,
+  "assetCheck": true,
+  "restoredUnexpiredRooms": 29,
+  "release": "/var/www/nailong-mahjong/releases/20261118-v3.2",
+  "backup": "/var/backups/nailong-mahjong-update-20261118-v3.2",
+  "nginxUnchanged": true,
+  "otherServiceProcessesUnchanged": true,
+  "otherSitesHttp200": 6,
+  "browserChecks": [
+    "optional waiting course independent of basic course",
+    "beginner to intermediate to advanced",
+    "wrong or incomplete waits stay on current lesson",
+    "all five waits regroup correctly",
+    "progress survives reload",
+    "844x390 candidate tiles and confirm button visible",
+    "close button stays visible",
+    "difficulty descriptions removed in home and waiting room",
+    "Sichuan defensive advice shown at settlement"
+  ],
+  "publicBrowserChecks": [
+    "optional course available before basic course completion",
+    "played beginner and intermediate lessons through five-way waiting lesson",
+    "changed winning tile and verified new grouping",
+    "no browser console errors"
+  ]
+}
