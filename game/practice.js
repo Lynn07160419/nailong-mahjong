@@ -79,10 +79,26 @@ export class Practice {
     if(previous?.key!==key||previous.revision!==this.layoutRevision)this.tileLayout={key,revision:this.layoutRevision,order:exerciseTileOrder(this.lesson,previous?.key===key?previous.order:null)};
     return this.tileLayout.order;
   }
-  reset(){this.stage=0;this.layoutRevision=(this.layoutRevision||0)+1;this.selected=new Set();this.done=false;this.feedback='';this.correct=false;this.discarded=null;}
+  get answerOrder(){
+    const key=`${this.step}:${this.stage}`,previous=this.answerLayout;
+    if(previous?.key!==key||previous.revision!==this.layoutRevision){
+      const lesson=this.lesson,old=previous?.key===key?previous.order:null;
+      let order=exerciseTileOrder({kind:'sequence',hand:lesson.candidates,target:lesson.answers},old);
+      if(order.length>6)for(let attempt=0;attempt<32;attempt++){
+        order=lesson.candidates.map((_,i)=>i);
+        for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+        const answerPositions=order.flatMap((idx,i)=>lesson.answers.includes(lesson.candidates[idx])?[i]:[]);
+        if(order.join(',')!==old?.join(',')&&answerPositions.at(-1)-answerPositions[0]+1>answerPositions.length)break;
+      }
+      this.answerLayout={key,revision:this.layoutRevision,order};
+    }
+    return this.answerLayout.order;
+  }
+  reset(){this.stage=0;this.layoutRevision=(this.layoutRevision||0)+1;this.selected=new Set();this.done=false;this.feedback='';this.correct=false;this.discarded=null;this.previewWait=null;}
   select(index){
     const lesson=this.lesson;
-    if(this.done||!Number.isInteger(index)||!lesson.hand[index]||lesson.kind==='choice')return;
+    const pool=lesson.kind==='waits'?lesson.candidates:lesson.hand;
+    if(this.done||!Number.isInteger(index)||!pool[index]||lesson.kind==='choice')return;
     this.feedback='';this.correct=false;
     if(lesson.kind==='recognize'){this.selected=new Set([index]);return this.submit('recognize');}
     if(this.selected.has(index)){this.selected.delete(index);return;}
@@ -92,7 +108,7 @@ export class Practice {
   }
   submit(action){
     if(this.done)return;
-    const lesson=this.lesson,tiles=[...this.selected].map(i=>lesson.hand[i]);
+    const lesson=this.lesson,tiles=[...this.selected].map(i=>(lesson.kind==='waits'?lesson.candidates:lesson.hand)[i]);
     let valid=false,hint='再试一次。';
     if(lesson.kind==='recognize'){valid=tiles[0]===lesson.target;hint=`这一步找的是${tileName(lesson.target)}，看看牌面和左上角名称。`;}
     if(lesson.kind==='sequence'){
@@ -108,6 +124,10 @@ export class Practice {
       hint=action==='silent'?'默听就是不宣告立直。这一步先练习立直，请点“立直打出”。':'先选一张金边牌，打出后就能听牌并立直。';
     }
     if(lesson.kind==='choice'){valid=action===lesson.answer;hint=lesson.hint;}
+    if(lesson.kind==='waits'){
+      valid=tiles.length===lesson.answers.length&&lesson.answers.every(code=>tiles.includes(code));
+      hint=lesson.hint;
+    }
     this.correct=valid;this.feedback=valid?lesson.success:hint;
     if(valid&&lesson.stages&&this.stage<lesson.stages.length-1){this.stage++;this.selected.clear();return;}
     if(valid){this.done=true;this.completed.add(this.step);if(['discard','riichi'].includes(lesson.kind))this.discarded=tiles[0];}

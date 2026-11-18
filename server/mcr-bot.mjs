@@ -1,5 +1,6 @@
 import {mcrDistance,evaluateMcr,MCR_CODES} from './mcr-score.mjs';
 import {WINDS} from '../game/tiles.js';
+import {handShape,discardDanger} from './bot-evaluation.mjs';
 const counts=tiles=>{const c={};for(const t of tiles)c[t]=(c[t]||0)+1;return c;};
 const remove=(tiles,code)=>{const out=[...tiles],i=out.indexOf(code);if(i<0)return null;out.splice(i,1);return out;};
 function potential(codes,melds){
@@ -15,18 +16,14 @@ function potential(codes,melds){
   for(let low=1;low<=7;low++)if(['m','p','s'].flatMap(s=>[s+low,s+(low+1),s+(low+2)]).filter(c=>n[c]).length>=7)value=Math.max(value,8);
   return value;
 }
-/** Bounded search over the same private/public data available to the human seat. */
-export function chooseMcrAction(view,seat,{budgetMs=45}={}){
-  const action=o=>({decision:view.decision,choice:o.id}),options=view.options;
-  const immediate=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='continue')||options.find(o=>o.kind==='flower');
-  if(immediate)return action(immediate);
-  const me=view.players[seat],codes=me.hand.map(t=>t.code),until=performance.now()+budgetMs;
+export function createMcrEvaluator(view,seat,level='high'){
+  const me=view.players[seat],codes=me.hand.map(t=>t.code);
   const publicTiles=view.players.flatMap(p=>[...p.river.filter(t=>!t.called).map(t=>t.code),...p.melds.flatMap(m=>m.tiles.filter(c=>c!=='_'))]);
   const seen=counts([...codes,...publicTiles]);
   // Our own concealed kong is known to us, unlike opponents' concealed kongs.
   for(const m of me.melds.filter(m=>m.concealed))for(const c of m.tiles)if(!publicTiles.includes(c))seen[c]=(seen[c]||0)+1;
   const cache=new Map();
-  function evaluate(hand,melds=me.melds){
+  return function evaluate(hand,melds=me.melds){
     const key=hand.toSorted().join('')+'|'+melds.map(m=>m.tiles.join('')+!!m.concealed).join(',');if(cache.has(key))return cache.get(key);
     const d=mcrDistance(hand,melds),estimate=potential(hand,melds);
     const available=d.useful.reduce((n,c)=>n+Math.max(0,4-(seen[c]||0)),0);let legalWaits=0,expected=0;
@@ -37,12 +34,24 @@ export function chooseMcrAction(view,seat,{budgetMs=45}={}){
       if(ron.legal||self.legal){legalWaits+=copies;expected+=copies*((ron.legal?ron.totalFanPoints:0)+(self.legal?self.totalFanPoints:0))/2;}
     }
     const effective=d.shanten+(d.shanten===0&&!legalWaits?1:0);
-    const result={shanten:d.shanten,available,legalWaits,estimate,value:-effective*10000+available*80+legalWaits*180+expected*4+estimate*4};cache.set(key,result);return result;
-  }
+    const value=level==='low'?handShape(hand)+melds.length*8:
+      -effective*10000+available*80+legalWaits*180+(level==='high'?expected*4+estimate*4:0);
+    const result={shanten:d.shanten,available,legalWaits,estimate,value};cache.set(key,result);return result;
+  };
+}
+/** Bounded search over the same private/public data available to the human seat. */
+export function chooseMcrAction(view,seat,{budgetMs=45,level='high'}={}){
+  const action=o=>({decision:view.decision,choice:o.id}),options=view.options;
+  if(!options.length)return null;
+  const immediate=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='continue')||options.find(o=>o.kind==='flower');
+  if(immediate)return action(immediate);
+  const me=view.players[seat],codes=me.hand.map(t=>t.code),until=performance.now()+budgetMs;
+  const evaluate=createMcrEvaluator(view,seat,level);
   let best=null;
   const discards=options.filter(o=>o.kind==='discard');
   for(const o of discards){
-    const rest=remove(codes,o.tile),result=evaluate(rest);if(!best||result.value>best.value)best={option:o,...result};
+    const rest=remove(codes,o.tile),result=evaluate(rest),value=result.value-(level==='high'?discardDanger(view,seat,o.tile)*90:0);
+    if(!best||value>best.value)best={option:o,...result,value};
     if(performance.now()>until)break;
   }
   const baseline=best||evaluate(codes);

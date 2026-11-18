@@ -142,6 +142,12 @@ input{font:inherit;color:inherit}
 .seat small{font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}
 .seat.free small{display:none}
 .lobby-ctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+.lobby-controls{display:grid;justify-items:center;gap:12px;max-width:100%}
+.bot-choice{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.bot-level-label{font-size:13px}
+.bot-levels{flex-wrap:nowrap}
+.bot-levels button{min-width:42px}
+.lobby .bot-choice{justify-content:center}
 .lobby-ctl .button.big{min-height:48px;font-size:18px}
 .lobby>.hint{margin:0;font-size:12px}
 
@@ -334,6 +340,10 @@ input{font:inherit;color:inherit}
 .result-detail{margin:0 0 10px;text-align:center;font-size:13px;font-weight:800;color:var(--muted)}
 .gain{color:#1f9a52}.loss{color:var(--red)}
 .result-body{overflow:auto;min-height:0;padding:2px 2px 6px}
+.round-advice{padding:12px 0 6px;margin-top:12px;border-top:2px solid rgba(72,45,12,.12)}
+.round-advice small{font-size:12px;color:var(--muted);font-weight:800}
+.round-advice h3{margin:4px 0;font-size:16px;font-weight:900}
+.round-advice p{margin:0;font-size:13px;line-height:1.7}
 .win-hand{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:8px 0}
 .win-who{display:flex;flex-direction:column;align-items:center;width:58px;flex:none}
 .win-who img{height:44px;width:auto;animation:hop 1.3s ease-in-out infinite;transform-origin:50% 100%}
@@ -587,9 +597,13 @@ html.short{--rt:clamp(13px,min(calc(2.5*var(--vw)),calc(5.5*var(--vh))),26px);--
 .short #toast{bottom:auto;top:12px;font-size:12.5px;padding:6px 16px}
 /* Home and waiting room on a phone held sideways */
 .short .bar{padding:6px 14px}
-.short .home{grid-template-columns:minmax(0,.85fr) minmax(300px,1fr);max-width:none;padding:0 16px 14px;gap:16px;align-items:start}
+.short .home{grid-template-columns:minmax(0,.85fr) minmax(300px,1fr);max-width:none;padding:0 16px 8px;gap:16px;align-items:start}
 .short .slogan{font-size:17px}
-.short .entry{padding:14px 0;gap:8px}
+.short .entry{padding:4px 0;gap:6px}
+.short .lobby-controls{gap:8px}
+.short .round-advice{padding-top:8px;margin-top:8px}
+.short .round-advice h3{font-size:14px}
+.short .round-advice p{font-size:12px;line-height:1.6}
 .short .field{gap:3px;font-size:12px}
 .short .field input,.short .join input{height:40px;font-size:15px;border-radius:13px}
 .short .mode{padding:7px 4px 6px}
@@ -597,6 +611,7 @@ html.short{--rt:clamp(13px,min(calc(2.5*var(--vw)),calc(5.5*var(--vh))),26px);--
 .short .mode b{font-size:13px}
 .short .mode small,.short .entry>.hint,.short .or{display:none}
 .short .lengths button{padding:4px 11px;min-height:32px}
+.short .bot-levels button{min-height:36px}
 .short .entry .button.big{min-height:46px;font-size:17px}
 .short .join .button{min-height:40px}
 .short .drift{display:none}

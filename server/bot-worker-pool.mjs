@@ -8,10 +8,10 @@ export class BotWorkerPool{
     worker.on('error',error=>{if(this.worker===worker)this.fail(error);});
     worker.on('exit',code=>{if(this.worker===worker)this.fail(new Error('机器人进程已退出 '+code));});
   }
-  request(view,seat){if(this.closed)return Promise.reject(new Error('服务器关闭'));return new Promise((resolve,reject)=>{this.queue.push({id:++this.next,view,seat,resolve,reject});this.start();this.drain();});}
+  request(view,seat,level='high'){if(this.closed)return Promise.reject(new Error('服务器关闭'));return new Promise((resolve,reject)=>{this.queue.push({id:++this.next,view,seat,level,resolve,reject});this.start();this.drain();});}
   drain(){
     if(this.closed||this.active||!this.queue.length)return;
-    this.active=this.queue.shift();this.worker.postMessage({id:this.active.id,view:this.active.view,seat:this.active.seat});
+    this.active=this.queue.shift();this.worker.postMessage({id:this.active.id,view:this.active.view,seat:this.active.seat,level:this.active.level});
     this.timer=setTimeout(()=>this.fail(new Error('机器人计算超时')),1500);this.timer.unref();
   }
   fail(error){

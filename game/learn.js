@@ -4,12 +4,15 @@ import {winningGroups} from './hand.js';
 import {mcrLessons,openPatterns} from './mcr-guide.js';
 import {MODES} from './modes.js';
 import {scoringExercises,scoringTopics} from './scoring-lessons.js';
+import {waitingExercises,waitingChapters} from './waiting-lessons.js';
 
 let learningContext={returnLabel:'去开桌',liveGame:false};
 const returnButton=()=>`<button class="button primary" data-learn-close>${learningContext.returnLabel} →</button>`;
 let mode='sichuan',tab='course',suit='p',question=0,answered=null,referenceReturn='course';
 const practices={sichuan:new Practice('sichuan'),riichi:new Practice('riichi'),mcr:new Practice('mcr')};
 const scoringPractices=Object.fromEntries(Object.entries(scoringExercises).map(([id,list])=>[id,new Practice(id,list)]));
+const waitingPractices=Object.fromEntries(Object.entries(waitingExercises).map(([id,list])=>[id,new Practice(id,list)]));
+const activePractice=()=>tab==='waits'?waitingPractices[mode]:practices[mode];
 try{
   const saved=JSON.parse(localStorage.getItem('nai-learning-v2')||'{}');
   for(const [id,p] of Object.entries(practices)){
@@ -25,24 +28,33 @@ try{
     for(let i=0;i<p.lessons.length&&ids.includes(p.lessons[i].id);i++)p.completed.add(i);
   }
 }catch{}
+try{
+  const saved=JSON.parse(localStorage.getItem('nai-waiting-v1')||'{}');
+  for(const [id,p] of Object.entries(waitingPractices)){
+    const ids=Array.isArray(saved[id])?saved[id]:[];
+    for(let i=0;i<p.lessons.length;i++)if(ids.includes(p.lessons[i].id))p.completed.add(i);
+  }
+}catch{}
 function saveProgress(){
   for(let i=0;i<courseChapters(mode)[0].end;i++){
     if(Object.values(practices).some(p=>p.completed.has(i)))for(const p of Object.values(practices))p.completed.add(i);
   }
   try{localStorage.setItem('nai-learning-v2',JSON.stringify(Object.fromEntries(Object.entries(practices).map(([id,p])=>[id,[...p.completed].map(i=>p.lessons[i].id)]))));}catch{}
   try{localStorage.setItem('nai-scoring-v1',JSON.stringify(Object.fromEntries(Object.entries(scoringPractices).map(([id,p])=>[id,[...p.completed].map(i=>p.lessons[i].id)]))));}catch{}
+  try{localStorage.setItem('nai-waiting-v1',JSON.stringify(Object.fromEntries(Object.entries(waitingPractices).map(([id,p])=>[id,[...p.completed].map(i=>p.lessons[i].id)]))));}catch{}
 }
 const modePicker=()=>`<div class="learn-modes" role="group" aria-label="选择教程玩法">${Object.entries(MODES).map(([id,m])=>`<button data-learn-mode="${id}" aria-pressed="${id===mode}">${m.label}</button>`).join('')}</div>`;
 function courseContent(){
   const p=practices[mode],next=p.lessons.findIndex((_,i)=>!p.completed.has(i)),complete=next===-1;
   const scoring=scoringPractices[mode],learned=scoring.completed.size,scoreComplete=learned===scoring.lessons.length;
+  const waiting=waitingPractices[mode],waitLearned=waiting.completed.size,waitComplete=waitLearned===waiting.lessons.length;
   return `<div class="course-intro"><img src="assets/ui/naidan.webp" alt="奶蛋"><div><h3>${complete?'学完了，去试一桌吧。':'第一次打？从这里开始。'}</h3><p>先认牌，再学规则，最后自己试打一手。</p></div></div>
   ${modePicker()}
   <div class="course-start"><p>${complete?'这套练习已经完成，下面可以重新练。':next>0?`接下来学“${p.lessons[next].title}”。`:'跟着奶蛋点选牌面，选错了也可以再试。'}</p>${complete?returnButton():`<button class="button primary" data-course-start>${next>0?'继续学习':'开始学习'} →</button>`}</div>
   <ol class="course-chapters">${courseChapters(mode).map((c,i)=>{
     const count=Array.from({length:c.end-c.start},(_,j)=>c.start+j).filter(j=>p.completed.has(j)).length,done=count===c.end-c.start,locked=!complete&&next<c.start;
     return `<li class="${done?'chapter-done':locked?'chapter-locked':'chapter-current'}"><span class="chapter-number ${done?'done':''}">${done?'✓':String(i+1).padStart(2,'0')}</span><span class="chapter-copy"><strong>${c.title}</strong><small>${c.description}</small></span>${done?`<button class="text-button" data-course-chapter="${i}">重温本课</button>`:`<span class="chapter-status">${locked?'尚未开始':count?`已学 ${count} / ${c.end-c.start} 步`:'从这里开始'}</span>`}</li>`;
-  }).join('')}<li class="chapter-optional"><span class="chapter-number optional">选学</span><span class="chapter-copy"><strong>怎么算分</strong><small>${scoringTopics[mode]}${learned?`，${scoreComplete?'已学完':`已学 ${learned} / ${scoring.lessons.length} 步`}`:''}</small></span><button class="text-button" data-score-start>${scoreComplete?'重温算分':learned?'继续学算分':'去学算分'} →</button></li></ol>
+  }).join('')}<li class="chapter-optional"><span class="chapter-number optional">选学</span><span class="chapter-copy"><strong>看出自己听哪张</strong><small>从初级练到高级，学会换组合、听四五张${waitLearned?`，已学 ${waitLearned} / ${waiting.lessons.length} 步`:''}</small></span><button class="text-button" data-waits-start>${waitComplete?'重练听牌':waitLearned?'继续练听牌':'开始练听牌'} →</button></li><li class="chapter-optional"><span class="chapter-number optional">选学</span><span class="chapter-copy"><strong>怎么算分</strong><small>${scoringTopics[mode]}${learned?`，${scoreComplete?'已学完':`已学 ${learned} / ${scoring.lessons.length} 步`}`:''}</small></span><button class="text-button" data-score-start>${scoreComplete?'重温算分':learned?'继续学算分':'去学算分'} →</button></li></ol>
   <div class="course-reference"><span>随时查一查</span><button class="text-button" data-learn-tab="tiles">认识牌面</button><button class="text-button" data-learn-tab="steps">玩法说明</button></div>`;
 }
 
@@ -108,11 +120,13 @@ function quizContent(){
   return `<p class="eyebrow">认牌练习 ${question+1} / ${quiz.length}</p><h3 class="lesson-title">这张是什么牌？</h3><div class="quiz-card"><img class="quiz-tile" src="${tileImage(q.code)}" alt="待辨认的麻将牌"><span class="quiz-cover" aria-hidden="true"></span></div><p class="quiz-tip">先遮住角标，试着看图认牌。</p><div class="quiz-choices">${q.choices.map(name=>`<button class="button ${answered===name?(correct?'primary':'secondary'):'secondary'}" data-quiz-answer="${name}" ${correct?'disabled':''}>${name}</button>`).join('')}</div><div class="quiz-feedback" role="status">${answered?correct?`答对了！${q.why}`:'没选对，再看看图案和数字。':''}</div>${correct?'<button class="button primary" data-quiz-next>继续 →</button>':''}`;
 }
 function practiceContent(){
-  const p=practices[mode],lesson=p.lesson,selected=[...p.selected];
-  const chapter=courseChapters(mode).find(c=>p.step>=c.start&&p.step<c.end);
-  const actionable=lesson.kind!=='choice'&&!p.done;
+  const p=activePractice(),lesson=p.lesson,selected=[...p.selected];
+  const chapter=(tab==='waits'?waitingChapters(mode):courseChapters(mode)).find(c=>p.step>=c.start&&p.step<c.end);
+  const actionable=!['choice','waits'].includes(lesson.kind)&&!p.done;
   const won=p.done&&lesson.id==='round';
-  const shownGroups=won?winningGroups(lesson.hand.map((code,i)=>({id:'learn-'+i,code}))).map(g=>({kind:g.kind==='将牌'?'一对':g.kind,codes:g.tiles.map(t=>t.code)})):lesson.groups?.map(g=>({kind:g.length===3?'一对':new Set(g.slice(1)).size===1?'刻子':'顺子',codes:compactCodes(g)}));
+  const waitingAnswer=lesson.kind==='waits'&&p.done?(p.previewWait||lesson.answers[0]):null;
+  const grouped=waitingAnswer?winningGroups([...lesson.hand.map((code,i)=>({id:'learn-'+i,code})),{id:'waiting-answer',code:waitingAnswer}]):won?winningGroups(lesson.hand.map((code,i)=>({id:'learn-'+i,code}))):null;
+  const shownGroups=grouped?grouped.map(g=>({kind:g.kind==='将牌'?'一对':g.kind,codes:g.tiles.map(t=>t.code),added:g.tiles.map(t=>t.id==='waiting-answer')})):lesson.groups?.map(g=>({kind:g.length===3?'一对':new Set(g.slice(1)).size===1?'刻子':'顺子',codes:compactCodes(g)}));
   const cards=p.tileOrder.map(i=>{
     const code=lesson.hand[i];
     const changed=p.done&&lesson.kind==='exchange'&&p.selected.has(i);
@@ -120,34 +134,40 @@ function practiceContent(){
     const discarded=p.done&&['discard','riichi'].includes(lesson.kind)&&p.selected.has(i);
     const eligible=lesson.eligible?.includes(code)&&!p.done;
     const drawn=lesson.drawn&&i===lesson.hand.length-1;
-    return `<button class="practice-tile ${p.selected.has(i)?'selected':''} ${eligible?'eligible':''} ${lesson.kind==='riichi'&&!eligible&&!p.done?'muted':''} ${changed?'received':''} ${discarded?'discarded':''} ${drawn?'just-drawn':''}" data-practice-tile="${i}" aria-label="${tileName(face)}${eligible?'，可立直':''}${changed?'，换入':''}${drawn?'，刚摸到':''}" aria-pressed="${p.selected.has(i)}" ${actionable?'':'disabled'}><img src="${tileImage(face)}" alt="" draggable="false">${eligible?'<span>可立直</span>':''}${changed?'<span>换入</span>':''}${drawn?'<span>摸到</span>':''}</button>`;
+    const picked=lesson.kind!=='waits'&&p.selected.has(i);
+    return `<button class="practice-tile ${picked?'selected':''} ${eligible?'eligible':''} ${lesson.kind==='riichi'&&!eligible&&!p.done?'muted':''} ${changed?'received':''} ${discarded?'discarded':''} ${drawn?'just-drawn':''}" data-practice-tile="${i}" aria-label="${tileName(face)}${eligible?'，可立直':''}${changed?'，换入':''}${drawn?'，刚摸到':''}" aria-pressed="${picked}" ${actionable?'':'disabled'}><img src="${tileImage(face)}" alt="" draggable="false">${eligible?'<span>可立直</span>':''}${changed?'<span>换入</span>':''}${drawn?'<span>摸到</span>':''}</button>`;
   }).join('');
   let actions='';
   if(!p.done){
     if(lesson.kind==='choice')actions=lesson.choices.map(([value,label])=>`<button class="button ${lesson.choices.length===1?'primary':'secondary'}" data-practice-action="${value}">${label}</button>`).join('');
+    else if(lesson.kind==='waits')actions=`<button class="button primary" data-practice-action="confirm" ${p.selected.size?'':'disabled'}>选好了</button>`;
     else if(lesson.kind==='riichi'&&lesson.eligible.includes(lesson.hand[selected[0]]))actions='<button class="button gold" data-practice-action="riichi">立直打出</button><button class="button secondary" data-practice-action="silent">默听打出</button>';
     else if(lesson.confirm)actions=`<button class="button primary" data-practice-action="confirm" ${p.selected.size===lesson.count?'':'disabled'}>${lesson.confirm}${lesson.count>1?`（${p.selected.size}/${lesson.count}）`:''}</button>`;
   }
   const result=p.done?(lesson.meld?`<div class="practice-result"><span>${lesson.meld.length===4?'杠成四张':'组成一组'}</span>${group(lesson.meld[0][0]+lesson.meld.map(c=>c[1]).join(''))}</div>`:p.discarded?`<div class="practice-result"><span>已打出${p.waitingTile?`，听${p.waitingTile}`:''}</span><img src="${tileImage(p.discarded)}" alt="${tileName(p.discarded)}"></div>`:''):'';
+  const waitChoices=lesson.kind==='waits'&&!p.done?`<p class="wait-prompt">从这里选出所有能胡的牌</p><div class="wait-candidates" role="group" aria-label="听牌选项">${p.answerOrder.map(i=>`<button class="practice-tile ${p.selected.has(i)?'selected':''}" data-wait-tile="${i}" aria-label="选择${tileName(lesson.candidates[i])}" aria-pressed="${p.selected.has(i)}"><img src="${tileImage(lesson.candidates[i])}" alt=""></button>`).join('')}</div>`:'';
+  const waitPreview=waitingAnswer?`<div class="wait-preview" role="group" aria-label="查看胡牌分组"><span>换一张，看怎么分：</span>${lesson.answers.map(c=>`<button class="button secondary" data-wait-preview="${c}" aria-pressed="${waitingAnswer===c}">${tileName(c)}</button>`).join('')}</div>`:'';
   return `<div class="practice-progress"><span>${chapter.title}</span><span>${chapter.end-chapter.start===1&&lesson.stages?`第 ${p.stage+1} / ${lesson.stages.length} 步`:`第 ${p.step-chapter.start+1} / ${chapter.end-chapter.start} 步${lesson.stages?`，动作 ${p.stage+1}/${lesson.stages.length}`:''}`}</span></div>
   <progress class="course-progress" value="${p.completed.size}" max="${p.lessons.length}" aria-label="已完成的教程步骤"></progress>
   <div class="practice-heading"><img src="assets/ui/naidan.webp" alt=""><div><h3 class="lesson-title">${won?'胡了，这手牌完成了！':lesson.title}</h3><p class="learn-lead">${won?'四组牌加一对，分开来就看清楚了。':lesson.instruction}</p></div></div>
-  <div class="practice-scene">${lesson.river?`<div class="practice-offer"><span>你之前打过</span>${pictures(lesson.river)}</div>`:''}${lesson.offered&&!(p.done&&lesson.meld)?`<div class="practice-offer"><span>${lesson.id==='chi'?'上家':'别人'}刚打出</span><img src="${tileImage(lesson.offered)}" alt="${tileName(lesson.offered)}"></div>`:''}${p.done&&lesson.meld?'':shownGroups?`<div class="learn-groups practice-groups">${shownGroups.map(g=>`<div><div class="learn-group">${g.codes.map(c=>`<img src="${tileImage(c)}" alt="${tileName(c)}">`).join('')}</div><small>${g.kind}</small></div>`).join('')}</div>`:`<div class="practice-hand ${lesson.hand.length>9?'long-hand':''}" role="group" aria-label="练习手牌">${cards}</div>`}${result}<div class="practice-actions">${actions}</div></div>
+  <div class="practice-scene ${tab==='waits'?'waiting-scene':''}">${tab==='waits'?`<p class="wait-context">${lesson.missing?`已定缺${{m:'万',p:'筒',s:'条'}[lesson.missing]}`:'这手没有吃碰'}${!waitingAnswer?'，手里有 13 张牌':''}</p>`:''}${waitPreview}${lesson.river?`<div class="practice-offer"><span>你之前打过</span>${pictures(lesson.river)}</div>`:''}${lesson.offered&&!(p.done&&lesson.meld)?`<div class="practice-offer"><span>${lesson.id==='chi'?'上家':'别人'}刚打出</span><img src="${tileImage(lesson.offered)}" alt="${tileName(lesson.offered)}"></div>`:''}${p.done&&lesson.meld?'':shownGroups?`<div class="learn-groups practice-groups">${shownGroups.map(g=>`<div><div class="learn-group">${g.codes.map((c,i)=>`<img class="${g.added?.[i]?'wait-added':''}" src="${tileImage(c)}" alt="${tileName(c)}${g.added?.[i]?'，补上的牌':''}">`).join('')}</div><small>${g.kind}</small></div>`).join('')}</div>`:`<div class="practice-hand ${lesson.hand.length>9?'long-hand':''}" role="group" aria-label="练习手牌">${cards}</div>`}${waitingAnswer&&lesson.explanations?`<p class="wait-explanation">${lesson.explanations[waitingAnswer]}</p>`:''}${result}${waitChoices}<div class="practice-actions">${actions}</div></div>
   <div class="practice-feedback ${p.correct?'correct':''}" role="status" aria-live="polite">${p.feedback?`<strong>${p.correct?'✓':'再试试'}</strong><span>${p.feedback}</span>`:''}</div>
   `;
 }
 function practiceFooter(){
-  const p=practices[mode],chapter=courseChapters(mode).find(c=>p.step>=c.start&&p.step<c.end);
+  const p=activePractice(),chapter=(tab==='waits'?waitingChapters(mode):courseChapters(mode)).find(c=>p.step>=c.start&&p.step<c.end);
   return `<footer class="practice-footer"><button class="text-button" data-practice-reset>重做这一步</button>${p.step===p.lessons.length-1&&p.done?`<div class="practice-next"><button class="button secondary" data-score-start>选学算分</button>${returnButton()}</div>`:`<button class="button primary" data-practice-next ${p.done?'':'disabled'}>${p.step===p.lessons.length-1?'完成练习':p.step+1===chapter.end?'下一课':'下一步'} →</button>`}</footer>`;
 }
 function render(resetScroll=false){
   const dialog=document.querySelector('#learn-dialog');
+  dialog.classList.toggle('learning-waits',tab==='waits');
   const scroll=resetScroll?0:dialog.querySelector('.learn-scroll')?.scrollTop||0;
   const focused=document.activeElement;
   const focusKey=focused?.tagName==='BUTTON'?[...focused.attributes].find(a=>a.name.startsWith('data-')):null;
   const references={tiles:()=>`<h3 class="reference-title">认识牌面</h3>${tilesContent()}`,steps:lessonContent,score:scoringContent,quiz:quizContent};
-  const content=tab==='course'?courseContent():tab==='practice'?practiceContent():references[tab]();
-  dialog.innerHTML=`<header class="learn-header"><div><h2 id="learn-title">跟奶蛋学打牌</h2>${learningContext.liveGame?'<p class="learn-live-note" role="status">对局还在计时。看完点右上角，回去继续打。</p>':''}</div><button class="dialog-x" data-learn-close aria-label="关闭新手教程" autofocus>×</button></header><div class="learn-scroll">${tab!=='course'?`<nav class="course-back"><button class="text-button" data-learn-tab="${tab!=='practice'&&referenceReturn==='practice'?'practice':'course'}">← ${tab!=='practice'&&referenceReturn==='practice'?'返回练习':'教程目录'}</button><span>${['practice','score'].includes(tab)?MODES[mode].label:'随时查阅'}</span>${tab==='practice'?'<button class="text-button" data-learn-tab="tiles">查牌面</button>':''}</nav>`:''}<section class="learn-body">${content}</section></div>${tab==='practice'?practiceFooter():tab==='score'?scoringFooter():''}`;
+  const inPractice=['practice','waits'].includes(tab),returnTo=!inPractice&&['practice','waits'].includes(referenceReturn)?referenceReturn:'course';
+  const content=tab==='course'?courseContent():inPractice?practiceContent():references[tab]();
+  dialog.innerHTML=`<header class="learn-header"><div><h2 id="learn-title">跟奶蛋学打牌</h2>${learningContext.liveGame?'<p class="learn-live-note" role="status">对局还在计时。看完点右上角，回去继续打。</p>':''}</div><button class="dialog-x" data-learn-close aria-label="关闭新手教程" autofocus>×</button></header><div class="learn-scroll">${tab!=='course'?`<nav class="course-back"><button class="text-button" data-learn-tab="${returnTo}">← ${returnTo==='course'?'教程目录':'返回练习'}</button><span>${inPractice||tab==='score'?MODES[mode].label:'随时查阅'}</span>${inPractice?'<button class="text-button" data-learn-tab="tiles">查牌面</button>':''}</nav>`:''}<section class="learn-body">${content}</section></div>${inPractice?practiceFooter():tab==='score'?scoringFooter():''}`;
   dialog.querySelector('.learn-scroll').scrollTop=scroll;
   if(focusKey&&!resetScroll)dialog.querySelector(`[${focusKey.name}="${CSS.escape(focusKey.value)}"]`)?.focus({preventScroll:true});
 }
@@ -161,24 +181,27 @@ export function openLearning(selectedMode='sichuan',context={}){
       const b=event.target.closest('button');if(!b||b.disabled)return;
       if(b.hasAttribute('data-learn-patterns')){openPatterns();return;}
       if(b.hasAttribute('data-learn-close')){dialog.close();return;}
-      if(b.dataset.learnTab){if(['course','practice'].includes(tab))referenceReturn=tab;tab=b.dataset.learnTab;}
+      if(b.dataset.learnTab){if(['course','practice','waits'].includes(tab))referenceReturn=tab;tab=b.dataset.learnTab;}
       if(b.dataset.learnSuit)suit=b.dataset.learnSuit;
       if(b.dataset.learnMode)mode=b.dataset.learnMode;
       if(b.dataset.quizAnswer)answered=b.dataset.quizAnswer;
       if(b.hasAttribute('data-quiz-next')&&answered===quiz[question]?.answer){question++;answered=null;}
       if(b.hasAttribute('data-quiz-restart')){question=0;answered=null;}
-      const p=practices[mode];
+      if(b.hasAttribute('data-waits-start')){const waits=waitingPractices[mode],next=waits.lessons.findIndex((_,i)=>!waits.completed.has(i));waits.go(next<0?0:next);referenceReturn='course';tab='waits';}
+      const p=activePractice();
       if(b.hasAttribute('data-course-start')){const next=p.lessons.findIndex((_,i)=>!p.completed.has(i));p.go(next<0?0:next);tab='practice';}
       if(b.hasAttribute('data-course-chapter')){const c=courseChapters(mode)[Number(b.dataset.courseChapter)];const next=p.lessons.findIndex((_,i)=>i>=c.start&&i<c.end&&!p.completed.has(i));if(p.go(next<0?c.start:next))tab='practice';}
       if(b.hasAttribute('data-practice-tile'))p.select(Number(b.dataset.practiceTile));
+      if(b.hasAttribute('data-wait-tile'))p.select(Number(b.dataset.waitTile));
       if(b.hasAttribute('data-practice-action'))p.submit(b.dataset.practiceAction);
       if(b.hasAttribute('data-practice-next'))p.next();
       if(b.hasAttribute('data-practice-reset'))p.reset();
-      if(b.hasAttribute('data-score-start')){const score=scoringPractices[mode],next=score.lessons.findIndex((_,i)=>!score.completed.has(i));referenceReturn=tab==='practice'?'practice':'course';score.go(next<0?0:next);tab='score';}
+      if(b.hasAttribute('data-wait-preview')&&p.done&&p.lesson.answers?.includes(b.dataset.waitPreview))p.previewWait=b.dataset.waitPreview;
+      if(b.hasAttribute('data-score-start')){const score=scoringPractices[mode],next=score.lessons.findIndex((_,i)=>!score.completed.has(i));referenceReturn=['practice','waits'].includes(tab)?tab:'course';score.go(next<0?0:next);tab='score';}
       if(b.dataset.scoreAnswer)scoringPractices[mode].submit(b.dataset.scoreAnswer);
       if(b.hasAttribute('data-score-next')){const score=scoringPractices[mode];if(score.done){if(score.step===score.lessons.length-1)tab=referenceReturn;else score.next();}}
       saveProgress();
-      render(['data-learn-tab','data-learn-mode','data-course-start','data-course-chapter','data-practice-next','data-score-start','data-score-next'].some(a=>b.hasAttribute(a)));
+      render(['data-learn-tab','data-learn-mode','data-course-start','data-course-chapter','data-practice-next','data-score-start','data-score-next','data-waits-start'].some(a=>b.hasAttribute(a)));
     });
   }
   render(true);if(!dialog.open)dialog.showModal();

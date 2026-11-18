@@ -12,6 +12,7 @@ export class McrGame {
     const start=randomInt(4);this.initialOrder=Array.from({length:4},(_,i)=>(start+i)%4);this.autoFlowers=[true,true,true,true];this.startRound();
   }
   get decisionKey(){return `mcr:${this.epoch}`;}
+  get roundKey(){return `mcr:${this.round}`;}
   export(){return copy({...this});}
   setPhase(phase){this.phase=phase;this.epoch++;this.#cache.clear();}
   log(seat,text,call=null){this.history.push({id:++this.historySequence,seat,text,call});this.history=this.history.slice(-30);}

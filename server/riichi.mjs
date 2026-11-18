@@ -60,6 +60,7 @@ export class RiichiGame {
     }
   }
   get decisionKey() { return `jp:${this.game.epoch}`; }
+  get roundKey() { return `jp:${this.game._paipu.log.length}`; }
   get phase() {
     const s=this.game._status;
     return s==='jieju'?'finished':['hule','pingju'].includes(s)?'settlement':['dapai','gang'].includes(s)?'reaction':'playing';

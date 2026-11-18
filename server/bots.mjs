@@ -3,14 +3,11 @@ import {WINDS} from '../game/tiles.js';
 import {chooseMcrAction} from './mcr-bot.mjs';
 import {chooseRiichiOption} from './riichi-bot.mjs';
 import {scoreSichuan} from './sichuan.mjs';
+import {frequencies,handShape as shape,discardDanger} from './bot-evaluation.mjs';
+import {isBotLevel} from '../game/bot-levels.js';
 
 const SUITS=['m','p','s'];
-const frequencies=codes=>{const out={};for(const code of codes)out[code]=(out[code]||0)+1;return out;};
 const remove=(codes,tiles)=>{const rest=[...codes];for(const tile of tiles){const at=rest.indexOf(tile);if(at<0)return null;rest.splice(at,1);}return rest;};
-const shape=codes=>{
-  const counts=frequencies(codes);
-  return codes.reduce((score,c)=>score+(counts[c]>1?2:0)+(c[0]==='z'?0:[-2,-1,1,2].reduce((n,d)=>n+(counts[c[0]+(+c[1]+d)]||0)/(Math.abs(d)),0)),0);
-};
 
 function distance(hand,mode){
   if(mode==='riichi')return Majiang.Util.xiangting(hand);
@@ -20,7 +17,7 @@ function distance(hand,mode){
   return Math.min(Majiang.Util.xiangting_yiban(hand),sevenPairs);
 }
 
-function evaluator(view,me){
+export function createHandEvaluator(view,me,level='high'){
   // Only the same private view sent to this seat is available to the bot.
   // Count public tiles once: called discards are already in exposed melds.
   const seen=frequencies([
@@ -45,7 +42,9 @@ function evaluator(view,me){
     const flush=SUITS.some(s=>all.filter(c=>c[0]===s).length>=all.length-1);
     const potential=view.mode==='sichuan'?Math.min(8,(melds.length===0&&pairs>=5?4:1)*(flush?4:1)):1;
     const winValue=shanten===0&&view.mode==='sichuan'?useful.reduce((n,c)=>n+Math.max(0,4-(seen[c]||0))*(scoreSichuan([...kept,c],melds,me.missing)?.base||0),0):available*potential;
-    const result={shanten,available,winValue,potential,value:-shanten*10000+available*100+winValue*12+shape(kept)};
+    const value=level==='low'?shape(kept):
+      -shanten*10000+available*100+shape(kept)+(level==='high'?winValue*12:0);
+    const result={shanten,available,winValue,potential,value};
     cache.set(key,result);return result;
   };
 }
@@ -73,13 +72,14 @@ function openYaku(view,me,codes,melds){
 }
 
 /** Returns an engine action from a seat's private view, without hidden game state. */
-export function chooseBotAction(view,seat){
+export function chooseBotAction(view,seat,level='high'){
+  if(!isBotLevel(level))throw new Error('无效的机器人难度');
   const options=view.options;if(!options.length)return null;
-  if(view.mode==='mcr')return chooseMcrAction(view,seat);
+  if(view.mode==='mcr')return chooseMcrAction(view,seat,{level});
   const action=option=>({decision:view.decision,choice:option.id});
   const immediate=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='continue');
   if(immediate)return action(immediate);
-  if(view.mode==='riichi'){const choice=chooseRiichiOption(view,seat);if(choice)return action(choice);}
+  if(view.mode==='riichi'&&level==='high'){const choice=chooseRiichiOption(view,seat);if(choice)return action(choice);}
   const me=view.players[seat],codes=me.hand.map(t=>t.code);
   if(view.phase==='exchange'){
     const candidates=SUITS.map(s=>me.hand.filter(t=>t.code[0]===s)).filter(a=>a.length>=3);
@@ -95,9 +95,12 @@ export function chooseBotAction(view,seat){
     })[0];
     return action(weakest);
   }
-  const evaluate=evaluator(view,me);
+  const evaluate=createHandEvaluator(view,me,level);
   const discards=options.filter(o=>o.kind==='discard');
-  const ranked=list=>list.map(o=>({option:o,...evaluate(remove(codes,[o.tile.slice(0,2)]))})).sort((a,b)=>b.value-a.value);
+  const ranked=list=>list.map(o=>{
+    const result=evaluate(remove(codes,[o.tile.slice(0,2)]));
+    return {option:o,...result,value:result.value-(level==='high'?discardDanger(view,seat,o.tile.slice(0,2))*90:0)};
+  }).sort((a,b)=>b.value-a.value);
   const bestDiscard=ranked(discards)[0];
   const baseline=bestDiscard||evaluate(codes);
   const calls=[];
@@ -111,13 +114,13 @@ export function chooseBotAction(view,seat){
       // A kong must preserve both distance and live waits. Near exhaustion,
       // collecting kong points with an unready hand risks returning them.
       const active=view.players.filter(p=>!p.won).length;
-      if(result.shanten>baseline.shanten||result.available<baseline.available||result.winValue<baseline.winValue)continue;
+      if(result.shanten>baseline.shanten||result.available<baseline.available||level==='high'&&result.winValue<baseline.winValue)continue;
       if(view.mode==='sichuan'&&result.shanten>0&&view.remaining<=active*2)continue;
     }else{
       if(result.shanten>=baseline.shanten)continue;
       // Preserve a valuable nearly-ready seven-pairs/flush hand unless the
       // faster open hand compensates with enough live winning tiles.
-      if(view.mode==='sichuan'&&baseline.shanten<=1&&baseline.potential>result.potential&&view.remaining>12&&result.winValue*2<baseline.winValue)continue;
+      if(level==='high'&&view.mode==='sichuan'&&baseline.shanten<=1&&baseline.potential>result.potential&&view.remaining>12&&result.winValue*2<baseline.winValue)continue;
     }
     calls.push({option,...result});
   }

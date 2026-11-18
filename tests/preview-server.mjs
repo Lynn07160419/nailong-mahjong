@@ -19,6 +19,16 @@ app.store.public=(room,seat)=>{
 const command=app.store.command.bind(app.store);
 app.store.command=(code,seat,message)=>{
   const room=command(code,seat,message);
+  if(message.type==='start'&&room.mode==='sichuan'&&room.players[seat].name.includes('复盘')){
+    const g=room.engine;g.players.forEach(p=>p.missing='s');
+    const defense=room.players[seat].name.includes('防守');
+    g.players[seat].hand=compactCodes(defense?'m124578p12457899':'m124578p11223349').map((code,i)=>({code,id:'preview-coach-'+i}));
+    if(defense){const p=g.players[(seat+1)%4];p.missing='p';p.melds=['m333','m666','m999'].map(c=>({tiles:compactCodes(c)}));p.hand=compactCodes('m22p12').map((code,i)=>({code,id:'preview-other-'+i}));}
+    g.turn=seat;g.setPhase('playing');app.store.mark(room);
+  }
+  if(message.type==='action'&&room.mode==='sichuan'&&room.players[seat].name.includes('复盘')&&message.choice.startsWith('discard:')){
+    room.engine.endRound('本局结束',false);app.store.mark(room);
+  }
   if(message.type==='start'&&room.mode==='riichi'){
     const g=room.engine.game,m=g._model;m.player_id=[seat,(seat+1)%4,(seat+2)%4,(seat+3)%4];m.lunban=0;
     m.shoupai[m.lunban]=Majiang.Shoupai.fromString(room.players[seat].name.includes('胡牌')?'m123p456s234678z11':'m123p456s234678z12');

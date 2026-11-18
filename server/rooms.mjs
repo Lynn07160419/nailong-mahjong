@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import {createEngine,normalizeSettings} from './engines.mjs';
 import {BotWorkerPool} from './bot-worker-pool.mjs';
 import { chooseBotAction } from './bots.mjs';
+import {isBotLevel} from '../game/bot-levels.js';
+import {syncRoundReview,analyzeDecision,recordDecision,adviceFor} from './coach.mjs';
 
 const safeToken=(a,b)=>typeof a==='string'&&typeof b==='string'&&/^[a-f0-9]{64}$/.test(a)&&/^[a-f0-9]{64}$/.test(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const nickname=value=>{
@@ -25,7 +27,7 @@ export class RoomStore {
         if(this.now()-saved.updatedAt>86400000)continue;
         const {engine,...room}=saved;
         room.players=room.players.map(p=>p?{...p,online:Boolean(p.bot)}:null);
-        try{normalizeSettings(room.mode,room.settings);room.engine=engine?createEngine(room.mode,{saved:engine}):null;}catch(error){this.quarantined.push({...saved,quarantineReason:error.message});continue;}
+        try{room.settings=normalizeSettings(room.mode,{...room.settings,botLevel:room.settings?.botLevel??'high'});room.engine=engine?createEngine(room.mode,{saved:engine}):null;}catch(error){this.quarantined.push({...saved,quarantineReason:error.message});continue;}
         room.deadline=null;room.botDeadline=null;room.offlineDeadline=null;this.rooms.set(room.code,room);
       }
     }
@@ -37,11 +39,12 @@ export class RoomStore {
   }
   public(room,seat){
     let game;try{game=room.engine?.view(seat)||null;}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);game=room.engine.view(seat);}
+    if(game&&['settlement','finished'].includes(game.phase))game.advice=adviceFor(room,seat);
     return {code:room.code,mode:room.mode,settings:room.settings,host:room.host,you:seat,revision:room.revision,deadline:room.deadline,serverTime:this.now(),
       players:room.players.map((p,i)=>p?{seat:i,name:p.name,online:p.online,ready:p.ready,bot:Boolean(p.bot),auto:Boolean(p.auto)}:null),
       game};
   }
-  mark(room){room.revision++;room.updatedAt=this.now();this.updateDeadline(room);this.save();}
+  mark(room){syncRoundReview(room);room.revision++;room.updatedAt=this.now();this.updateDeadline(room);this.save();}
   updateDeadline(room){
     if(!room.engine||['finished','paused'].includes(room.engine.phase)||!room.players.some(p=>p&&!p.bot&&p.online)){room.deadline=null;room.botDeadline=null;room.offlineDeadline=null;return;}
     if(room.decision!==room.engine.decisionKey||!room.deadline){
@@ -93,6 +96,14 @@ export class RoomStore {
       if(room.host===seat)room.host=target;
     }else if(message.type==='ready'){
       if(room.engine)throw new Error('牌局已经开始');player.ready=Boolean(message.ready);
+    }else if(message.type==='bot-level'){
+      if(seat!==room.host)throw new Error('由房主选择机器人难度');
+      if(room.engine)throw new Error('请在开局前选择机器人难度');
+      if(!isBotLevel(message.level))throw new Error('机器人难度请选择低、中或高');
+      if(room.settings.botLevel!==message.level){
+        room.settings.botLevel=message.level;
+        for(const [i,p] of room.players.entries())if(p&&i!==room.host)p.ready=false;
+      }
     }else if(message.type==='start'){
       if(seat!==room.host)throw new Error('由房主开始对局');
       if(room.engine)throw new Error('对局已经开始');
@@ -102,7 +113,12 @@ export class RoomStore {
       room.engine=createEngine(room.mode,{names:room.players.map(p=>p.name),...room.settings});
     }else if(message.type==='action'){
       if(!room.engine)throw new Error('对局尚未开始');
-      try{room.engine.action(seat,message);player.timeouts=0;player.auto=false;}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);throw new Error('计分异常，本房间已暂停，牌局已保留');}
+      try{
+        const view=room.engine.view(seat),review=syncRoundReview(room);
+        const observation=message.decision===view.decision?analyzeDecision(view,seat,message.choice):null;
+        room.engine.action(seat,message);recordDecision(review,seat,observation);
+        player.timeouts=0;player.auto=false;
+      }catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);throw new Error('计分异常，本房间已暂停，牌局已保留');}
     }else if(message.type==='autoflower'){
       if(room.mode!=='mcr'||!room.engine)throw new Error('仅国标对局支持补花设置');
       try{room.engine.setAutoFlowers(seat,message.enabled);}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);throw new Error('计分异常，本房间已暂停，牌局已保留');}
@@ -164,11 +180,11 @@ export class RoomStore {
             if(!this.botPending.has(key)){
               const view=room.engine.view(seat),o=view.options.find(o=>o.kind==='win')||view.options.find(o=>o.kind==='flower')||view.options.find(o=>o.kind==='pass')||view.options.find(o=>o.kind==='continue')||view.options.filter(o=>o.kind==='discard').at(-1)||view.options[0];
               const fallback=o?{decision,choice:o.id}:null;this.botPending.add(key);
-              this.botPool.request(view,seat).then(action=>{if(!this.closed)this.botResults.push({code:room.code,decision,seat,action,fallback});},error=>{if(!this.closed)this.botResults.push({code:room.code,decision,seat,error,fallback});}).finally(()=>this.botPending.delete(key));
+              this.botPool.request(view,seat,room.settings.botLevel).then(action=>{if(!this.closed)this.botResults.push({code:room.code,decision,seat,action,fallback});},error=>{if(!this.closed)this.botResults.push({code:room.code,decision,seat,error,fallback});}).finally(()=>this.botPending.delete(key));
             }
             continue;
           }
-          const action=chooseBotAction(room.engine.view(seat),seat);
+          const action=chooseBotAction(room.engine.view(seat),seat,room.settings.botLevel);
           if(action){room.engine.action(seat,action);moved=true;}
         }
         if(botDue)room.botDeadline=null;if(offlineDue)room.offlineDeadline=null;

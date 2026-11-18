@@ -10,6 +10,7 @@ import {rulesHTML} from './rules.js';
 import {sfx,say,prefs,toggle,setScene,unlockAudio} from './audio.js';
 import {confetti,splash,floatScore,bubble,flyFrom,shake} from './fx.js';
 import {observeRivers} from './table-layout.js';
+import {BOT_LEVELS,DEFAULT_BOT_LEVEL,isBotLevel} from './bot-levels.js';
 
 const BASE=new URL('../',import.meta.url);
 const $=s=>document.querySelector(s),app=$('#app');
@@ -40,6 +41,8 @@ let resultEnter=false,lobbyShown=null,resultReady=true,resultTimer=null,lastTapR
 const handOrder=new HandOrder(),pending=new Map();
 let homeMode='sichuan';
 const homeLengths={sichuan:'4',riichi:'hanchan',mcr:'4'};
+let homeBotLevel=localStorage.getItem('nai-bot-level');
+if(!isBotLevel(homeBotLevel))homeBotLevel=DEFAULT_BOT_LEVEL;
 let tileHints=localStorage.getItem('nai-tile-hints')==='on';
 let session;try{session=JSON.parse(sessionStorage.getItem('nai-session'));}catch{}
 const inviteCode=new URL(location.href).searchParams.get('room');
@@ -92,6 +95,7 @@ const settingsLine=()=>room.mode==='mcr'?`${room.settings.rounds} 盘`:room.mode
 // ---- State changes drive every animation and sound ---------------------
 function onState(next){
   const before=room?.code===next.code?room:null,pg=before?.game||null,g=next.game,fx={discards:[],scores:[],calls:[]};
+  if(before&&!g&&before.settings.botLevel!==next.settings.botLevel&&next.you!==next.host)toast(`房主把机器人难度改为${BOT_LEVELS[next.settings.botLevel].label}，请重新准备`);
   if(g?.decision!==lastDecision){selected.clear();moveTile=null;lastDecision=g?.decision;fx.fresh=true;}
   const key=roundKey(next),sameRound=pg&&roundKey(before)===key;
   if(key!==handRound){handOrder.reset();arranging=false;handRound=key;if(g&&g.phase!=='finished'&&!g.summary)fx.deal=true;}
@@ -172,7 +176,8 @@ function renderHome(){
   <section class="entry" aria-label="创建或加入房间">
     <label class="field"><span>怎么称呼你？</span><input id="nickname" maxlength="16" autocomplete="nickname" placeholder="输入你的昵称" value="${esc(name)}"></label>
     <div class="modes" role="group" aria-label="选择规则">${Object.entries(MODES).map(([id,mode])=>`<button class="mode mode-${id}" data-mode="${id}" aria-pressed="${homeMode===id}"><i>${mode.symbol}</i><b>${mode.label}</b><small>${mode.description}</small></button>`).join('')}</div>
-    <div class="lengths" role="group" aria-label="${MODES[homeMode].lengthLabel}">${lengthsMarkup()}</div>
+    <div class="lengths game-lengths" role="group" aria-label="${MODES[homeMode].lengthLabel}">${lengthsMarkup()}</div>
+    <div class="bot-choice">${botLevelMarkup(homeBotLevel,true)}</div>
     <button class="button primary big" data-ui="create">开一桌 ${icon('arrow')}</button>
     <div class="or"><span>朋友已经开好桌？</span></div>
     <div class="join"><input id="join-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" aria-label="六位房间号" placeholder="6 位房间号" value="${esc(inviteCode||'')}"><button class="button secondary" data-ui="join">加入</button></div>
@@ -180,9 +185,13 @@ function renderHome(){
 }
 
 const lengthsMarkup=()=>`<span>${MODES[homeMode].lengthLabel}</span>${MODES[homeMode].lengths.map(([value,label])=>`<button data-length="${value}" aria-pressed="${homeLengths[homeMode]===value}">${label}</button>`).join('')}`;
+function botLevelMarkup(level,editable){
+  const selected=BOT_LEVELS[level]||BOT_LEVELS[DEFAULT_BOT_LEVEL];
+  return editable?`<div class="lengths bot-levels" role="group" aria-label="机器人难度"><span>机器人难度</span>${Object.entries(BOT_LEVELS).map(([key,item])=>`<button data-bot-level="${key}" aria-label="${item.label}难度机器人" aria-pressed="${level===key}">${item.label}</button>`).join('')}</div>`:`<b class="bot-level-label">机器人难度：${selected.label}</b>`;
+}
 function refreshChoices(){
   for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===homeMode);
-  const box=$('.lengths');box.setAttribute('aria-label',MODES[homeMode].lengthLabel);box.innerHTML=lengthsMarkup();
+  const box=$('.game-lengths');box.setAttribute('aria-label',MODES[homeMode].lengthLabel);box.innerHTML=lengthsMarkup();
 }
 
 // ---- Lobby -------------------------------------------------------------
@@ -196,7 +205,8 @@ function renderLobby(){
   <div class="lobby-table"><div class="lobby-felt"><b>${count}<small>/4</small></b><span>${empty?'已入座':'全部入座'}</span></div>
     ${room.players.map((p,i)=>{const pos=POS[(i-room.you+4)%4];return `<${p?'div':'button'} class="seat seat-${pos} ${p?'taken':'free'} ${i===room.you?'mine':''} ${p&&(p.ready||i===room.host)?'ready':''}" ${p?'':`data-seat="${i}" aria-label="坐到 ${i+1} 号位"`}><span class="seat-face">${p?character(i):'<i class="plus">+</i>'}${p&&(p.ready||i===room.host)?'<i class="tick">✓</i>':''}</span><b>${p?esc(p.name):'坐这里'}</b><small>${p?`${i===room.host?'房主':!p.online?'暂时离线':p.ready?'已准备':'还没准备'}${i===room.you?'（你）':''}`:'空座'}</small></${p?'div':'button'}>`;}).join('')}
   </div>
-  <div class="lobby-ctl">${host?`<button class="button primary big" data-ui="start" ${othersReady?'':'disabled'}>${empty?'机器人补位，开局':'开始对局'} ${icon('arrow')}</button>`:`<button class="button ${me.ready?'secondary':'primary'} big" data-ui="ready">${me.ready?'取消准备':'我准备好了'}</button>`}<button class="text-button" data-ui="leave">离开房间</button></div>
+  <div class="lobby-controls"><div class="bot-choice">${botLevelMarkup(room.settings.botLevel,host)}</div>
+  <div class="lobby-ctl">${host?`<button class="button primary big" data-ui="start" ${othersReady?'':'disabled'}>${empty?'机器人补位，开局':'开始对局'} ${icon('arrow')}</button>`:`<button class="button ${me.ready?'secondary':'primary'} big" data-ui="ready">${me.ready?'取消准备':'我准备好了'}</button>`}<button class="text-button" data-ui="leave">离开房间</button></div></div>
   <p class="hint">${host?(othersReady?'':'等其他奶友准备。'):(me.ready?'已准备，等房主开局。':'准备好后请点“我准备好了”。')} 点击空座可以换位置。</p></main>`;
 }
 
@@ -324,7 +334,7 @@ function resultMarkup(){
   const ready=r.ready?.filter(Boolean).length||0;
   return `<div class="result-scrim ${resultEnter?'enter':''}"><section class="result mood-${mood}" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="ribbon"><h2 id="result-title">${title}</h2></div><p class="result-detail">${finished?`${MODES[room.mode].label}，最终排名`:esc(r.detail)}${!finished&&mine?`，你 <b class="${mine>0?'gain':'loss'}">${signed(mine)}</b> ${unit()}`:''}</p>
   <div class="result-body">${!finished?scoreExplanation(r):''}${r.yaku?.length?`<div class="yaku">${r.yaku.map(y=>`<span>${esc(y.name)}<b>${esc(y.fan)}${typeof y.fan==='number'?(room.mode==='mcr'?'分':'番'):''}</b></span>`).join('')}</div>`:''}${r.ura?.length?`<div class="ura"><small>里宝牌指示</small>${r.ura.map(c=>img(c)).join('')}</div>`:''}
-  <ol class="scores">${rows}</ol>${!finished&&r.details?.length?`<details class="details"><summary>查看每一笔计分</summary>${r.details.map(d=>`<p>${esc(room.players[d.from].name)} → ${esc(room.players[d.to].name)}，${esc(d.reason)} <b>${d.amount}</b> 分</p>`).join('')}</details>`:''}</div>
+  <ol class="scores">${rows}</ol>${g.advice?`<aside class="round-advice" aria-label="本局打牌建议"><small>${finished?'最后一局的小建议':'这局的小建议'}</small><h3>${esc(g.advice.title)}</h3><p>${esc(g.advice.text)}</p></aside>`:''}${!finished&&r.details?.length?`<details class="details"><summary>查看每一笔计分</summary>${r.details.map(d=>`<p>${esc(room.players[d.from].name)} → ${esc(room.players[d.to].name)}，${esc(d.reason)} <b>${d.amount}</b> 分</p>`).join('')}</details>`:''}</div>
   <div class="result-actions">${finished?`${room.you===room.host?'<button class="button primary big" data-ui="rematch">再开一场</button>':'<span class="waiting">等房主再开一场…</span>'}<button class="text-button" data-ui="leave">离开房间</button>`:`${g.options.some(o=>o.kind==='continue')?'<button class="button primary big" data-choice="continue">下一局</button>':'<span class="waiting">已准备，等其他奶友…</span>'}<small class="ready-count">${ready}/4 已准备，<span class="turn-clock">–</span> 秒后自动继续</small><button class="text-button" data-ui="leave">退出对局</button>`}</div></section></div>`;
 }
 
@@ -403,6 +413,12 @@ document.addEventListener('click',async event=>{
   const rulesMode=target.closest('[data-rules-mode]');if(rulesMode){sheet(rulesHTML(rulesMode.dataset.rulesMode));return;}
   const mode=target.closest('[data-mode]');if(mode){homeMode=mode.dataset.mode;sfx('ui');refreshChoices();return;}
   const length=target.closest('[data-length]');if(length){homeLengths[homeMode]=length.dataset.length;sfx('ui');refreshChoices();return;}
+  const level=target.closest('[data-bot-level]');if(level){
+    const value=level.dataset.botLevel;sfx('ui');
+    if(room)await command({type:'bot-level',level:value});
+    else{homeBotLevel=value;localStorage.setItem('nai-bot-level',value);$('.bot-choice').innerHTML=botLevelMarkup(value,true);}
+    return;
+  }
   const emote=target.closest('[data-emote]');if(emote){emoteOpen=false;render();await command({type:'emote',id:Number(emote.dataset.emote)});return;}
   if(emoteOpen&&!target.closest('[data-ui="emote"]')){emoteOpen=false;render();}
   const hand=target.closest('[data-hand]');if(hand&&Date.now()-suppressClick<400)return;
@@ -438,7 +454,7 @@ document.addEventListener('click',async event=>{
   if(ui==='create'||ui==='join'){
     const nickname=$('#nickname').value.trim();if(!nickname){$('#nickname').focus();toast('先填一下昵称');return;}
     localStorage.setItem('nai-nickname',nickname);
-    if(ui==='create')await command({type:'create',nickname,mode:homeMode,settings:{length:homeLengths[homeMode],rounds:Number(homeLengths[homeMode])}});
+    if(ui==='create')await command({type:'create',nickname,mode:homeMode,settings:{length:homeLengths[homeMode],rounds:Number(homeLengths[homeMode]),botLevel:homeBotLevel}});
     else{const code=$('#join-code').value.trim();if(!/^\d{6}$/.test(code)){toast('房间号是六位数字');return;}await command({type:'join',nickname,code});}
   }
   if(ui==='ready')await command({type:'ready',ready:!room.players[room.you].ready});

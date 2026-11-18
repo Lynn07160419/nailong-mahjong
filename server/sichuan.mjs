@@ -64,6 +64,7 @@ export class SichuanGame {
     this.startRound();
   }
   get decisionKey(){return `sc:${this.epoch}`;}
+  get roundKey(){return `sc:${this.round}`;}
   export(){return clone(this);}
   log(seat,text,call=null){this.historySequence=(this.historySequence||0)+1;this.history.push({id:this.historySequence,seat,text,call});this.history=this.history.slice(-24);}
   setPhase(phase){this.phase=phase;this.epoch++;}

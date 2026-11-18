@@ -68,6 +68,10 @@ for(const mode of ['riichi','sichuan','mcr'])test(`${mode}: four real WebSockets
    for(const p of clients)await p.until(s=>s.revision>=ack.revision);
    const views=clients.map(c=>c.state.game);
    assert(views.every(v=>v.decision===views[0].decision));
+   for(const v of views){
+    if(['settlement','finished'].includes(v.phase)){assert.equal(typeof v.advice.title,'string');assert.equal(typeof v.advice.text,'string');}
+    else assert.equal(v.advice,undefined);
+   }
    for(let i=0;i<4;i++)for(const p of views[i].players)if(i!==p.seat&&!p.revealed)assert.equal(p.hand,null);
   }
   assert.equal(clients[0].state.game.phase,'finished'); console.log(mode,'finished in',steps,'actions');
