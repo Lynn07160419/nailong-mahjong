@@ -1,0 +1,119 @@
+{
+  "version": "3.4.2",
+  "url": "http://39.96.206.228:8444/",
+  "time": "2026-11-18T14:07:41.413Z",
+  "files": [
+    "index.html",
+    "catalog.html",
+    "RULES.md",
+    "game/rules.js",
+    "game/app.js",
+    "game/learn.js",
+    "game/practice.js",
+    "game/waiting-lessons.js",
+    "game/random-waits.js",
+    "game/random-waits-view.js",
+    "game/waiting-solver.js",
+    "game/waiting-shapes.js",
+    "game/bot-levels.js",
+    "game/course.css",
+    "game/ui.css"
+  ],
+  "reports": [
+    {
+      "mode": "sichuan",
+      "level": "low",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 3,
+      "cleaned": true
+    },
+    {
+      "mode": "riichi",
+      "level": "medium",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 0,
+      "cleaned": true
+    },
+    {
+      "mode": "mcr",
+      "level": "high",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 0,
+      "cleaned": true
+    }
+  ],
+  "settlements": [
+    {
+      "mode": "sichuan",
+      "actions": 80,
+      "winnerCount": 1,
+      "allFourHands": true,
+      "handCounts": [
+        8,
+        13,
+        10,
+        7
+      ],
+      "hiddenNextRound": true,
+      "turnChecks": [
+        {
+          "from": 2,
+          "winners": [
+            0
+          ],
+          "next": 1,
+          "selfDraw": false
+        }
+      ],
+      "privateResponseChecks": 144,
+      "concealedWinChecks": 108
+    },
+    {
+      "mode": "riichi",
+      "actions": 63,
+      "winnerCount": 1,
+      "allFourHands": true,
+      "handCounts": [
+        13,
+        14,
+        13,
+        13
+      ],
+      "hiddenNextRound": true,
+      "turnChecks": [],
+      "privateResponseChecks": 168,
+      "concealedWinChecks": 0
+    },
+    {
+      "mode": "mcr",
+      "actions": 124,
+      "winnerCount": 0,
+      "allFourHands": true,
+      "handCounts": [
+        13,
+        13,
+        13,
+        13
+      ],
+      "hiddenNextRound": true,
+      "turnChecks": [],
+      "privateResponseChecks": 468,
+      "concealedWinChecks": 0
+    }
+  ]
+}
