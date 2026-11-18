@@ -136,3 +136,67 @@
 .short .wait-explanation{font-size:12px;margin:2px 0 4px}
 .short .wait-preview{margin:4px 0 12px;gap:8px}
 .short .wait-preview .button{min-height:34px;font-size:12px}
+
+.chapter-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 8px}
+.random-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.random-levels{display:flex;gap:10px}
+.random-levels .button{min-height:40px;padding:6px 20px}
+.random-levels .button[aria-pressed=true]{background:var(--butter);box-shadow:0 3px 0 var(--ink)}
+.random-progress,.random-footer-note{font-size:12px;color:var(--muted)}
+.random-challenges{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin:-4px 0 14px;font-size:12px}
+.random-challenges>span{margin-right:8px;color:var(--muted)}
+#learn-dialog .random-challenges .text-button{padding:6px 10px;min-height:34px;border-radius:20px}
+.random-challenges .text-button[aria-pressed=true]{background:var(--butter);color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+#learn-dialog .random-waiting-scene .practice-hand>img{height:auto;object-fit:contain;align-self:start}
+.wait-variants{display:flex;align-items:center;justify-content:center;gap:14px;color:#fff4cc;font-size:13px;margin:4px 0 14px}
+.wait-variants .button{min-width:44px;min-height:36px;padding:3px 13px;color:var(--ink)}
+.random-waiting-scene .learn-group{flex-wrap:wrap;justify-content:center}
+.orphan-candidates{flex-direction:column;align-items:center;gap:10px}
+.orphan-candidates>div{display:flex;gap:10px}
+#learn-dialog .orphan-candidates .practice-tile{width:42px}
+.random-waiting-scene .practice-groups small{color:#fff4cc}
+@media(max-width:600px){
+ .chapter-actions{flex-direction:column;min-width:94px}.chapter-actions .text-button{font-size:12px;padding-inline:4px}
+ .random-levels{gap:8px}.random-levels .button{min-height:40px;padding-inline:14px}
+ .random-toolbar{flex-wrap:wrap;gap:8px;margin-bottom:12px}.random-progress{font-size:11px}
+ .random-challenges{gap:2px}.random-challenges>span{width:100%}
+ #learn-dialog .random-challenges .text-button{min-height:38px;padding-inline:9px}
+ .orphan-candidates>div{gap:5px}#learn-dialog .orphan-candidates .practice-tile{width:calc((100vw - 115px)/9);max-width:42px}
+ .random-footer-note{font-size:11px;max-width:135px}
+}
+.short #learn-dialog .random-toolbar{margin-bottom:8px;gap:8px}
+.short #learn-dialog .random-levels .button{min-height:34px;padding:4px 18px;font-size:12px}
+.short #learn-dialog .random-challenges{margin:0 0 8px;gap:5px}
+.short #learn-dialog .random-challenges .text-button{min-height:30px;padding:3px 10px;font-size:11px}
+.short #learn-dialog.learning-random .practice-heading>img{display:none}
+.short #learn-dialog.learning-random .practice-heading .learn-lead{font-size:11px;line-height:1.4}
+.short .wait-variants{grid-column:1/-1;gap:12px;margin:1px 0 8px;font-size:12px}
+.short .wait-variants .button{min-height:32px;min-width:42px}
+.short .orphan-candidates{grid-column:1/-1;justify-content:center;gap:7px}
+.short .orphan-candidates>div{gap:7px}
+.short #learn-dialog .orphan-candidates .practice-tile{width:34px}
+.short .random-waiting-scene:has(.orphan-candidates) .practice-actions{grid-column:1/-1;justify-self:center;margin-top:9px!important}
+#learn-dialog.learning-random .practice-heading .learn-lead{margin-bottom:0}
+#learn-dialog.learning-random .practice-hand{padding-block:8px}
+#learn-dialog.learning-random .practice-scene{margin-block:10px}
+.short #learn-dialog.learning-random .learn-scroll{padding-bottom:4px}
+.short #learn-dialog.learning-random .learn-body{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center}
+.short #learn-dialog.learning-random .random-toolbar{grid-column:1;margin-block:2px 6px}
+.short #learn-dialog.learning-random .random-challenges{grid-column:2;grid-row:1;justify-content:flex-end;margin:0 0 4px}
+.short #learn-dialog.learning-random .random-progress{display:none}
+.short #learn-dialog.learning-random .practice-heading,.short #learn-dialog.learning-random .practice-scene,.short #learn-dialog.learning-random .practice-feedback{grid-column:1/-1}
+.short #learn-dialog.learning-random .practice-heading>div{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.short #learn-dialog.learning-random .practice-heading .lesson-title{font-size:16px;margin:0}
+.short #learn-dialog.learning-random .practice-scene{margin-block:6px}
+.short #learn-dialog.learning-random .practice-hand{padding-block:4px}
+.short #learn-dialog.learning-random .practice-feedback{line-height:1.5;margin:3px 0}
+.short #learn-dialog.learning-answer .practice-heading{display:none}
+.short #learn-dialog .random-waiting-scene:has(.wait-variants)>.wait-preview{grid-column:1;grid-row:2}
+.short #learn-dialog .random-waiting-scene>.wait-preview{gap:6px;margin:3px 0 8px}
+.short #learn-dialog .random-waiting-scene .wait-preview .button{padding-inline:9px;min-height:32px}
+.short #learn-dialog .random-waiting-scene>.wait-variants{grid-column:2;grid-row:2;gap:6px;margin:0 0 8px}
+.short #learn-dialog .random-waiting-scene .wait-variants .button{min-width:36px;padding-inline:8px}
+.short #learn-dialog .random-waiting-scene .practice-groups img{width:34px}
+
+.short #learn-dialog .random-waiting-scene .practice-groups{margin:2px 0 6px!important}
+.short #learn-dialog.learning-random .practice-feedback:empty{margin:0}
