@@ -1,0 +1,49 @@
+{
+  "base": "http://39.96.206.228:8444/",
+  "version": "3.4.3",
+  "assetHash": "96f7d446860b22fc14c2b324eec284ce36b685297e2882e7f80b785fb4d23535",
+  "checks": [
+    {
+      "mode": "sichuan",
+      "allFourReceived": true,
+      "legacyEmote": true,
+      "rateLimit": true,
+      "invalidIdsRejected": true,
+      "isolatedRooms": true
+    },
+    {
+      "mode": "riichi",
+      "allFourReceived": true,
+      "legacyEmote": true,
+      "rateLimit": true,
+      "invalidIdsRejected": true,
+      "isolatedRooms": true
+    },
+    {
+      "mode": "mcr",
+      "allFourReceived": true,
+      "legacyEmote": true,
+      "rateLimit": true,
+      "invalidIdsRejected": true,
+      "isolatedRooms": true
+    }
+  ],
+  "cleaned": true,
+  "date": "2026-11-18",
+  "codeCommit": "3a0312c",
+  "release": "20261118-v3.4.3",
+  "manifestFiles": 449,
+  "localTests": 136,
+  "serverTests": 136,
+  "savedRoomsRestored": 40,
+  "backup": "/var/backups/nailong-mahjong-update-20261118-v3.4.3",
+  "desktopUI": true,
+  "landscapeViewport": [
+    844,
+    390
+  ],
+  "landscapeMenuInsideViewport": true,
+  "nginxUnchanged": true,
+  "otherServicePidsUnchanged": true,
+  "otherPublicSites": 6
+}
