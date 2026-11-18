@@ -1,0 +1,99 @@
+{
+  "version": "3.4.0",
+  "url": "http://39.96.206.228:8444/",
+  "time": "2026-11-18T11:06:47.720Z",
+  "files": [
+    "index.html",
+    "catalog.html",
+    "game/app.js",
+    "game/learn.js",
+    "game/practice.js",
+    "game/waiting-lessons.js",
+    "game/random-waits.js",
+    "game/random-waits-view.js",
+    "game/waiting-solver.js",
+    "game/waiting-shapes.js",
+    "game/bot-levels.js",
+    "game/course.css",
+    "game/ui.css"
+  ],
+  "reports": [
+    {
+      "mode": "sichuan",
+      "level": "low",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 3,
+      "cleaned": true
+    },
+    {
+      "mode": "riichi",
+      "level": "medium",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 1,
+      "cleaned": true
+    },
+    {
+      "mode": "mcr",
+      "level": "high",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 1,
+      "cleaned": true
+    }
+  ],
+  "settlements": [
+    {
+      "mode": "sichuan",
+      "actions": 73,
+      "winnerCount": 3,
+      "allFourHands": true,
+      "handCounts": [
+        8,
+        14,
+        14,
+        10
+      ],
+      "hiddenNextRound": true
+    },
+    {
+      "mode": "riichi",
+      "actions": 51,
+      "winnerCount": 1,
+      "allFourHands": true,
+      "handCounts": [
+        13,
+        10,
+        11,
+        13
+      ],
+      "hiddenNextRound": true
+    },
+    {
+      "mode": "mcr",
+      "actions": 119,
+      "winnerCount": 0,
+      "allFourHands": true,
+      "handCounts": [
+        10,
+        13,
+        13,
+        13
+      ],
+      "hiddenNextRound": true
+    }
+  ]
+}
