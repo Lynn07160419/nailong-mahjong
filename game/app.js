@@ -20,8 +20,8 @@ const CHARACTERS=['naiwa','naigou','naiji','naidan'];
 const character=(seat,cls='')=>`<img class="${cls}" src="${new URL(`assets/ui/${CHARACTERS[seat%4]}.webp`,BASE).pathname}" alt="" aria-hidden="true" draggable="false">`;
 const POS=['bottom','right','top','left'];
 const EMOTES=[['😆','哈哈哈'],['😭','别胡了'],['😡','快点啦'],['👍','打得好'],['🙏','求放过'],['🥱','等到花谢'],['😱','这都行'],['🎉','手气真好'],['💰','谢谢老板'],['🤔','让我想想'],['🥚','奶蛋保佑'],['❤️','奶友一生'],['🤩','真神了'],['🙃','我服了']];
-// history label → [splash colour, sound, voice line pool]
-const CALLS={'吃':['chi','chi','chi'],'碰':['pong','pong','pong'],'杠':['kong','kong','kong'],'暗杠':['kong','kong','kong'],'加杠':['kong','kong','kong'],'立直':['riichi','riichi','riichi'],'胡':['win','hu','hu'],'荣和':['win','hu','hu'],'自摸':['win','hu','zimo']};
+// history label → [splash colour, sound, recorded voice call]
+const CALLS={'吃':['chi','chi','chi'],'碰':['pong','pong','pong'],'杠':['kong','kong','kong'],'暗杠':['kong','kong','kong'],'加杠':['kong','kong','kong'],'立直':['riichi','riichi',null],'胡':['win','hu','hu'],'荣和':['win','hu','hu'],'自摸':['win','hu','zimo']};
 const ICONS={
   book:'<path d="M12 6v14M12 6C8.5 3.5 5 4 3 5v14c3.5-1.5 6.5-1 9 1 2.5-2 5.5-2.5 9-1V5c-2-1-5.5-1.5-9 1Z"/>',
   arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',copy:'<rect x="8" y="8" width="12" height="13" rx="3"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
@@ -141,7 +141,7 @@ function onState(next){
   for(const call of fx.calls){
     if(call.call==='补花'){sfx('flower');continue;}
     const [kind,sound,line]=CALLS[call.call]||['pong','pong',null];
-    splash(call.call,kind,zoneRect(call.seat));sfx(sound);say(line,call.seat);
+    splash(call.call,kind,zoneRect(call.seat));sfx(sound);say(line);
     if(kind==='win')shake($('.felt'));
   }
   for(const [seat,amount] of fx.scores)floatScore(amount,zoneRect(seat));

@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "downloaded": "2026-11-18",
+  "playback": "Original speed and pitch; downloaded recordings, no speech synthesis.",
+  "clips": {
+    "chi": {
+      "file": "chi.mp3",
+      "source": "https://raw.githubusercontent.com/vodka0629/Mahjong-2020/06bfdfda094617033ed7e6ebabae7fd5e9ded8b9/resource/sound/chow.mp3",
+      "license": "MIT (upstream repository)",
+      "sha256": "1a1f0fc77564326441fed2f7c1b8358558be63656f5c3dcfb11d89d7dc940b2e",
+      "language": "zh",
+      "duration": 0.602948,
+      "bytes": 5686
+    },
+    "pong": {
+      "file": "pong.mp3",
+      "source": "https://raw.githubusercontent.com/vodka0629/Mahjong-2020/06bfdfda094617033ed7e6ebabae7fd5e9ded8b9/resource/sound/pong.mp3",
+      "license": "MIT (upstream repository)",
+      "sha256": "3c617d77b3a16e42f169ca70f1fef924f18fee5ef372c40054872f0b6ab666fe",
+      "language": "zh",
+      "duration": 0.472336,
+      "bytes": 4641
+    },
+    "kong": {
+      "file": "kong.mp3",
+      "source": "https://raw.githubusercontent.com/vodka0629/Mahjong-2020/06bfdfda094617033ed7e6ebabae7fd5e9ded8b9/resource/sound/kong.mp3",
+      "license": "MIT (upstream repository)",
+      "sha256": "a00c5eb4a9243d0b34e651eda135f08e8186b46e4f1ae4b8d171fe32151631f5",
+      "language": "zh",
+      "duration": 0.576825,
+      "bytes": 5477
+    },
+    "hu": {
+      "file": "hu.mp3",
+      "source": "https://raw.githubusercontent.com/vodka0629/Mahjong-2020/06bfdfda094617033ed7e6ebabae7fd5e9ded8b9/resource/sound/girl_hu.mp3",
+      "license": "MIT (upstream repository)",
+      "sha256": "1d9ceb187de4b9def40bb62b4d5a2c9b4bbdce0630d6ab9d59c134fc96d0e212",
+      "language": "zh",
+      "duration": 2.797234,
+      "bytes": 23240
+    },
+    "zimo": {
+      "file": "zimo.mp3",
+      "source": "https://raw.githubusercontent.com/vodka0629/Mahjong-2020/06bfdfda094617033ed7e6ebabae7fd5e9ded8b9/resource/sound/girl_self_hu.mp3",
+      "license": "MIT (upstream repository)",
+      "sha256": "c715b3d9492895b3ee5a057b0c5eecc44acf96545f08d59c589b49098ed7a6b4",
+      "language": "zh",
+      "duration": 2.588254,
+      "bytes": 21568
+    }
+  }
+}

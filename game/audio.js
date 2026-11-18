@@ -1,9 +1,10 @@
-// Everything is synthesised with WebAudio: no audio files, no network requests.
+// Voice calls use downloaded recordings; music and effects use WebAudio.
 // The sound set is deliberately silly: springs, slide whistles, clown horns, kazoos, a sad trombone.
 // The background tune is an original eight-bar oom-pah loop written for this game.
+import {RecordedVoicePlayer} from './recorded-voice.js';
 const store=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
 export const prefs={music:store('nai-music','on')==='on',sfx:store('nai-sfx','on')==='on',voice:store('nai-voice','on')==='on'};
-let ctx=null,master,musicBus,sfxBus,noiseBuffer,timer=null,step=0,nextTime=0,scene='home',loops=0,tock=false;
+let ctx=null,master,musicBus,sfxBus,voiceBus,recordedVoice,voiceActive=false,noiseBuffer,timer=null,step=0,nextTime=0,scene='home',loops=0,tock=false;
 
 function ensure(){
   if(!ctx){
@@ -13,6 +14,10 @@ function ensure(){
     master=ctx.createGain();master.gain.value=.9;master.connect(limiter);
     musicBus=ctx.createGain();musicBus.gain.value=0;musicBus.connect(master);
     sfxBus=ctx.createGain();sfxBus.gain.value=1;sfxBus.connect(master);
+    voiceBus=ctx.createGain();voiceBus.gain.value=1;voiceBus.connect(master);
+    recordedVoice=new RecordedVoicePlayer({context:ctx,destination:voiceBus,enabled:()=>prefs.voice&&!document.hidden,onActive:active=>{
+      voiceActive=active;sfxBus.gain.setTargetAtTime(active?.25:1,ctx.currentTime,.04);level();
+    }});
     noiseBuffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
     const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
   }
@@ -75,22 +80,9 @@ const SOUNDS={
 };
 export function sfx(name){if(!prefs.sfx||document.hidden||!ensure())return;try{SOUNDS[name]?.();}catch{}}
 
-// Voice calls use the browser's speech engine. Each mascot gets its own silly register and a pool of lines.
-const LINES={
-  chi:['吃！','嗷呜，吃掉','这张我吃了，谢谢款待'],pong:['碰！','碰碰碰','诶嘿，这张归我'],kong:['杠！','杠一个，嘿嘿','四个一样的，了不起吧'],
-  riichi:['立直！','我要认真了哦'],hu:['胡啦！','哈哈哈哈胡了','不好意思，又胡了'],zimo:['自摸！','自己摸到的，哈哈哈','摸到啦摸到啦']
-};
-const REGISTERS=[[.55,.85],[1.5,1.25],[2,1.35],[.8,.7]];
-export function say(kind,seat=0){
-  if(!prefs.voice||document.hidden||!('speechSynthesis' in window))return;
-  try{
-    const lines=LINES[kind];if(!lines)return;
-    const voices=speechSynthesis.getVoices(),chosen=voices.find(v=>/zh[-_]CN/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang));
-    if(!chosen)return;
-    const u=new SpeechSynthesisUtterance(lines[Math.floor(Math.random()*lines.length)]),[pitch,rate]=REGISTERS[seat%4];
-    u.voice=chosen;u.lang=chosen.lang;u.pitch=pitch;u.rate=rate;u.volume=.95;
-    speechSynthesis.cancel();speechSynthesis.speak(u);
-  }catch{}
+export function say(kind){
+  if(!prefs.voice||document.hidden||!ensure())return;
+  recordedVoice.play(kind);
 }
 
 // ---- Background music: tuba oom-pah, xylophone tune, a random gag at the end of each pass ----
@@ -127,7 +119,7 @@ function pump(){
 }
 function level(){
   if(!ctx)return;
-  const target=prefs.music&&!document.hidden?(scene==='home'?.5:.24):0;
+  const target=prefs.music&&!document.hidden?(scene==='home'?.5:.24)*(voiceActive?.3:1):0;
   musicBus.gain.cancelScheduledValues(ctx.currentTime);musicBus.gain.setTargetAtTime(target,ctx.currentTime,.25);
 }
 export function startMusic(){
@@ -135,18 +127,17 @@ export function startMusic(){
   if(!timer){timer=setInterval(pump,90);pump();}
   level();
 }
-export function setScene(name){scene=name==='home'?'home':'table';level();}
+export function setScene(name){scene=name==='home'?'home':'table';if(scene==='home')recordedVoice?.stop();level();}
 export function toggle(kind){
   prefs[kind]=!prefs[kind];try{localStorage.setItem('nai-'+kind,prefs[kind]?'on':'off');}catch{}
   if(kind==='music'){if(prefs.music)startMusic();else level();}
-  if(kind==='voice'&&!prefs.voice)try{speechSynthesis.cancel();}catch{}
+  if(kind==='voice'){if(!prefs.voice)recordedVoice?.stop();else if(ensure())recordedVoice.preload();}
   if(kind==='sfx'&&prefs.sfx)sfx('pop');
   return prefs[kind];
 }
 // Browsers only allow sound after a gesture; the first tap anywhere unlocks it.
 export function unlockAudio(){
-  const unlock=()=>{if(ensure())startMusic();};
+  const unlock=()=>{if(ensure()){startMusic();recordedVoice.preload();}};
   for(const type of ['pointerdown','keydown'])addEventListener(type,unlock,{passive:true});
-  document.addEventListener('visibilitychange',()=>{level();if(!document.hidden&&ctx)nextTime=0;});
-  try{speechSynthesis.getVoices();}catch{}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)recordedVoice?.stop();level();if(!document.hidden&&ctx)nextTime=0;});
 }
