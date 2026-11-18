@@ -16,7 +16,7 @@ const roundLesson=(mode)=>{
     {kind:'choice',hand:compactCodes(base),instruction:sc?'你已经定缺条，手里也没有条子。现在有 13 张牌，轮到你摸牌。':'你没有吃碰，现在有 13 张牌。轮到你摸牌。',choices:[['draw','摸一张']],answer:'draw',success:`摸到${tileName(extra)}，现在有 14 张牌。`},
     {kind:'discard',hand:[...compactCodes(base),extra],drawn:extra,target:extra,count:1,confirm:'打出',instruction:`刚摸到的${tileName(extra)}放在最右边。它没和其他牌搭上，点选它，再点“打出”。`,success:`打出${tileName(extra)}，手里回到 13 张。现在就等${tileName(winning)}了。`},
     {kind:'choice',hand:compactCodes(base),instruction:`其他三家打完，又轮到你。只差一张${tileName(winning)}就能凑齐，继续摸牌。`,choices:[['draw','摸一张']],answer:'draw',success:`摸到${tileName(winning)}，可以自摸！`},
-    {kind:'choice',hand:[...compactCodes(base),winning],drawn:winning,instruction:sc?'九筒摸到了！四组牌加一对，缺门也已经打完。点“自摸”胡牌。':'东风摸到了！四组顺子加一对，而且一直没有吃碰，可以用“门清自摸”这个役胡牌。',choices:[['tsumo','自摸'],['pass','跳过']],answer:'tsumo',hint:'这手牌已经满足胡牌条件。最后一张是自己摸到的，所以选“自摸”。',success:sc?'胡了！系统会自动算分。血战中，胡过的人不再摸打和付分，其他人继续，直到三家胡牌或牌摸完。':'胡了！结算会显示役名、番符和每个人的分数变化。你可以先和机器人打一桌，不用自己算点数。'}
+    {kind:'choice',hand:[...compactCodes(base),winning],drawn:winning,instruction:sc?'九筒摸到了！四组牌加一对，缺门也已经打完。点“自摸”胡牌。':'东风摸到了！四组顺子加一对，而且一直没有吃碰，可以用“门清自摸”这个役胡牌。',choices:[['tsumo','自摸'],['pass','跳过']],answer:'tsumo',hint:'这手牌已经满足胡牌条件。最后一张是自己摸到的，所以选“自摸”。',success:sc?'胡了！系统会自动算分，你不再摸打和付分。接下来从你的下家继续，已经胡过的人跳过。三家胡牌或牌摸完，才结束本局。':'胡了！结算会显示役名、番符和每个人的分数变化。你可以先和机器人打一桌，不用自己算点数。'}
   ]};
 };
 export const exercises={

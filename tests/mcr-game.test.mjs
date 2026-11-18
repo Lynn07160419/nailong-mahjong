@@ -37,7 +37,7 @@ test('MCR: initial manual flowers advance dealer-first, persist and can be skipp
  for(const p of g.players)p.hand=hand(['f'+(p.seat+1)]);g.wall=hand(['m1','p2','s3','z4']);g.processInitialFlowers();
  for(const seat of [0,1,2,3]){assert.equal(g.phase,'buhua');assert.equal(g.turn,seat);g=restore(g);command(g,seat,seat===2?'keepFlowers':g.options(seat).find(o=>o.kind==='flower').id);}
  assert.equal(g.phase,'playing');assert.equal(g.turn,0);assert.equal(g.players[2].hand[0].code,'f3');assert.equal(g.players[1].drawnId,null);
- g=fixture();g.players[0].hand.push(...hand(['f1']));g.autoFlowers[0]=false;g.setAutoFlowers(0,true);assert(!g.players[0].hand.some(t=>t.code==='f1'));assert.equal(g.players[0].flowers.length,1);
+ g=fixture();g.wall=hand(['m2']);g.players[0].hand.push(...hand(['f1']));g.autoFlowers[0]=false;g.setAutoFlowers(0,true);assert(!g.players[0].hand.some(t=>t.code==='f1'));assert.equal(g.players[0].flowers.length,1);
 });
 test('MCR: one winner by turn order, independent of response arrival, with restore mid-response',()=>{
  let g=fixture();g.players[0].hand=hand('z1');g.players[1].hand=hand('m123456789p234z1');g.players[2].hand=hand('s123456789p678z1');

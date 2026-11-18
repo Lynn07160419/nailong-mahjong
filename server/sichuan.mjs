@@ -244,7 +244,9 @@ export class SichuanGame {
     }
     this.players[this.turn].kongChain=[];this.response=null;
     if(this.winners.length>=3)return this.endRound('三家胡牌，血战结束',false);
-    this.draw(this.nextActive(from??winners[0]));
+    // Discard winners are ordered from the discarder in turn order, so a
+    // multiple win continues after the last winner, regardless of reply timing.
+    this.draw(this.nextActive(winners.at(-1)));
   }
   endRound(title,exhausted){
     const details=[];
