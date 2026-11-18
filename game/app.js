@@ -233,8 +233,9 @@ function winGroups(p){
 const groupedHand=p=>winGroups(p).map(g=>`<span class="group" title="${g.kind}">${g.tiles.map(t=>img(t.code)).join('')}</span>`).join('');
 function opponent(seat){
   const p=room.game.players[seat],pos=posOf(seat);
-  const tiles=p.hand?(p.won?groupedHand(p):p.hand.map(t=>img(t.code)).join('')):Array.from({length:p.handCount},()=>img('_')).join('');
-  return `<section class="opp opp-${pos}" data-zone="${seat}" aria-label="${esc(room.players[seat].name)}的牌">${chip(p)}<div class="opp-tiles"><div class="opp-hand ${p.hand?'shown':'hidden'}">${tiles}</div>${meldsMarkup(p)}</div></section>`;
+  const winning=!p.hand&&p.winningTile;
+  const tiles=p.hand?(p.won?groupedHand(p):p.hand.map(t=>img(t.code)).join('')):Array.from({length:p.handCount-(winning?1:0)},()=>img('_')).join('');
+  return `<section class="opp opp-${pos}" data-zone="${seat}" aria-label="${esc(room.players[seat].name)}的牌">${chip(p)}<div class="opp-tiles"><div class="opp-hand ${p.hand?'shown':'hidden'}">${tiles}</div>${winning?`<span class="won-discard" title="胡牌张：${tileName(winning.code)}" aria-label="胡牌张：${tileName(winning.code)}">${img(winning.code)}</span>`:''}${meldsMarkup(p)}</div></section>`;
 }
 function river(seat){
   const p=room.game.players[seat],pos=posOf(seat),last=room.game.lastDiscard;
@@ -260,10 +261,11 @@ function promptText(){
   if(g.phase==='dingque')return options.length?'选择这一局的缺门花色':'已定缺，等其他奶友选择';
   if(g.phase==='settlement')return '本局结束';
   if(g.phase==='finished')return '这桌打完了';
-  if(me.won)return '已经胡啦，看奶友们继续血战';
+  if(me.won)return '你已胡牌，其他人继续打，本局结束后一起算分';
   const win=options.find(o=>o.kind==='win');
   if(win)return g.phase==='reaction'?'这张牌可以胡，选择胡牌或跳过':'可以自摸胡牌';
-  if(g.phase==='reaction')return options.length?(g.pendingKong?`${esc(room.players[g.pendingKong.seat].name)}加杠${tileName(g.pendingKong.tile)}，要抢杠胡吗？`:'这张牌，你要吗？'):'等其他人决定要不要这张牌';
+  if(g.phase==='waiting')return '等待下一步';
+  if(g.phase==='reaction')return options.length?(g.pendingKong?`${esc(room.players[g.pendingKong.seat].name)}加杠${tileName(g.pendingKong.tile)}，要抢杠胡吗？`:'这张牌，你要吗？'):'等待下一步';
   if(g.turn===room.you){
     const tile=me.hand.find(t=>selected.has(t.id));
     if(tileOption(options,tile,'riichi'))return `已选${tileName(tile.code)}，立直还是默听？`;
@@ -365,7 +367,7 @@ function render(fx={}){
   observeRivers($('.middle'));
 }
 function updateClock(){
-  if(!room?.deadline){for(const el of document.querySelectorAll('.turn-clock'))el.textContent='–';return;}
+  if(!room?.deadline){for(const el of document.querySelectorAll('.turn-clock')){el.textContent='–';el.classList.remove('urgent');}$('.clock')?.style.setProperty('--p','0');return;}
   const left=room.deadline-Date.now()-clockOffset,seconds=Math.max(0,Math.ceil(left/1000));
   for(const el of document.querySelectorAll('.turn-clock')){el.textContent=seconds;el.classList.toggle('urgent',seconds<=10);}
   const ring=$('.clock');if(ring)ring.style.setProperty('--p',Math.max(0,Math.min(1,left/deadlineSpan)).toFixed(3));

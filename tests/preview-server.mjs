@@ -19,6 +19,19 @@ app.store.public=(room,seat)=>{
 const command=app.store.command.bind(app.store);
 app.store.command=(code,seat,message)=>{
   const room=command(code,seat,message);
+  if(message.type==='start'&&room.mode==='sichuan'&&/川麻隐私|响应隐私/.test(room.players[seat].name)){
+    const g=room.engine,react=room.players[seat].name.includes('响应隐私');let id=0;
+    const hand=s=>compactCodes(s).map(code=>({code,id:`preview-private-${id++}`}));
+    g.players.forEach(p=>{p.hand=hand('m124789p124789s1');p.missing='s';p.melds=[];p.drawnId=null;p.kongChain=[];});
+    g.turn=0;g.players[0].hand=hand('m114478p22356899');
+    g.players[2].hand=hand(react?'m124789p1255789':'m123456789p1235');
+    if(react)g.players[1].hand=hand('m124789p1255789');
+    else g.players[3].hand=hand('m123456789p1239');
+    g.wall=hand('m678p9');g.setPhase('playing');
+    g.action(0,{decision:g.decisionKey,choice:`discard:${g.players[0].hand.find(t=>t.code==='p5').id}`});
+    if(!react){g.action(2,{decision:g.decisionKey,choice:'ron'});g.action(3,{decision:g.decisionKey,choice:'tsumo'});g.wall=[];}
+    app.store.mark(room);
+  }
   if(message.type==='start'&&room.mode==='sichuan'&&room.players[seat].name.includes('复盘')){
     const g=room.engine;g.players.forEach(p=>p.missing='s');
     const defense=room.players[seat].name.includes('防守');

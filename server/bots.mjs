@@ -22,6 +22,7 @@ export function createHandEvaluator(view,me,level='high'){
   // Count public tiles once: called discards are already in exposed melds.
   const seen=frequencies([
     ...me.hand.map(t=>t.code),...view.dora,
+    ...new Map(view.players.filter(p=>!p.revealed&&p.seat!==me.seat&&p.winningTile).map(p=>[p.winningTile.id,p.winningTile.code])).values(),
     ...view.players.flatMap(p=>[
       ...p.river.filter(t=>!t.called).map(t=>t.code),...p.melds.flatMap(m=>m.tiles),
       ...(p.seat!==me.seat&&p.revealed&&p.hand?p.hand.map(t=>t.code):[])

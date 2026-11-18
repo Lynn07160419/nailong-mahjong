@@ -5,6 +5,8 @@ const CODES=SUITS.flatMap(s=>Array.from({length:9},(_,i)=>s+(i+1)));
 const clone=x=>JSON.parse(JSON.stringify(x));
 const count=tiles=>{const c=Object.fromEntries(CODES.map(p=>[p,0]));for(const t of tiles)c[typeof t==='string'?t:t.code]++;return c;};
 const sum=a=>a.reduce((s,n)=>s+n,0);
+// Older room saves have no kind field. Their win entries use this exact prefix.
+const isWinPayment=p=>p.kind==='win'||/^(自摸|点炮)，\d+ 番/.test(p.reason);
 
 function completeGroups(c,left) {
   if(left===0)return Object.values(c).every(n=>n===0);
@@ -208,7 +210,7 @@ export class SichuanGame {
     }
     this.players[from].kongChain=[];this.response=null;this.draw(this.nextActive(from));
   }
-  transfer(from,to,amount,reason='计分'){this.scores[from]-=amount;this.scores[to]+=amount;(this.payments??=[]).push({from,to,amount,reason});}
+  transfer(from,to,amount,reason='计分',kind=null){this.scores[from]-=amount;this.scores[to]+=amount;(this.payments??=[]).push({from,to,amount,reason,...(kind?{kind}:{})});}
   payKong(seat,kind,from=null){
     const payers=kind==='open'?[from]:this.active().filter(i=>i!==seat),amount=kind==='added'?1:2;
     const record={seat,kind,payments:payers.map(from=>({from,to:seat,amount})),refunded:false,transferred:false};
@@ -230,12 +232,12 @@ export class SichuanGame {
       const p=this.players[seat],score=this.winScore(seat,tile?.code,context);
       if(!score)throw new Error('不能胡牌');
       const payers=from===null?active.filter(i=>i!==seat):[from];
-      for(const payer of payers)this.transfer(payer,seat,score.payment,`${from===null?'自摸':'点炮'}，${score.fan} 番${score.fan>3?'（3 番封顶）':''}`);
+      for(const payer of payers)this.transfer(payer,seat,score.payment,`${from===null?'自摸':'点炮'}，${score.fan} 番${score.fan>3?'（3 番封顶）':''}`,'win');
       if(tile)p.hand.push({...tile,id:`won-${seat}-${tile.id}`});
       p.won=true;p.winOrder=this.winners.length+1;p.drawnId=null;
       const win={seat,from,...score,total:score.payment*payers.length};
       this.winners.push(win);this.roundEvents.push({text:`${from===null?'自摸':'胡牌'}，${score.fan} 番`,seat,amount:win.total});
-      this.log(seat,`${from===null?'自摸':'胡牌'}，${score.fan} 番，收入 ${win.total} 分`,from===null?'自摸':'胡');
+      this.log(seat,from===null?'自摸':'胡牌',from===null?'自摸':'胡');
     }
     if(from!==null&&context.afterKong){
       const chain=this.players[from].kongChain.map(i=>this.kongPayments[i]).filter(r=>!r.transferred&&!r.refunded);
@@ -286,18 +288,26 @@ export class SichuanGame {
   }
   view(seat){
     const revealAll=['settlement','finished'].includes(this.phase);
+    // The private ledger records who owed whom at the time of each win.
+    // Win payments only enter the public balance and history at round end.
+    const scores=[...this.scores],payments=this.payments||[];
+    if(!revealAll)for(const p of payments.filter(isWinPayment)){scores[p.from]+=p.amount;scores[p.to]-=p.amount;}
     const players=this.players.map(p=>{
       const ordered=[...p.hand].sort((a,b)=>sortCodes(a.code,b.code));
       const drawn=ordered.findIndex(t=>t.id===p.drawnId);if(drawn>=0)ordered.push(...ordered.splice(drawn,1));
-      return {seat:p.seat,wind:WINDS[(p.seat-this.dealer+4)%4],score:this.scores[p.seat],won:p.won,winOrder:p.winOrder,revealed:p.won||revealAll,
-        winYaku:this.winners.find(w=>w.seat===p.seat)?.yaku||[],missing:this.phase==='dingque'&&p.seat!==seat?null:p.missing,chosen:this.phase==='exchange'?Boolean(p.exchange):this.phase==='dingque'?Boolean(p.missing):false,
-        handCount:p.hand.length,hand:p.seat===seat||p.won||revealAll?ordered.map(t=>({...t,drawn:t.id===p.drawnId,received:this.phase==='dingque'&&p.received?.includes(t.id)})):null,
+      const win=this.winners.find(w=>w.seat===p.seat),prefix=`won-${p.seat}-`;
+      const discard=win&&win.from!==null?p.hand.find(t=>t.id.startsWith(prefix)):null;
+      return {seat:p.seat,wind:WINDS[(p.seat-this.dealer+4)%4],score:scores[p.seat],won:p.won,winOrder:p.winOrder,revealed:revealAll,
+        winningTile:discard?{code:discard.code,id:discard.id.slice(prefix.length)}:null,
+        winYaku:p.seat===seat||revealAll?win?.yaku||[]:[],missing:this.phase==='dingque'&&p.seat!==seat?null:p.missing,chosen:this.phase==='exchange'?Boolean(p.exchange):this.phase==='dingque'?Boolean(p.missing):false,
+        handCount:p.hand.length,hand:p.seat===seat||revealAll?ordered.map(t=>({...t,drawn:t.id===p.drawnId,received:this.phase==='dingque'&&p.received?.includes(t.id)})):null,
         melds:p.melds,river:p.river.map((r,i)=>({...r,last:this.lastDiscard?.seat===p.seat&&i===p.river.length-1&&this.phase==='reaction'}))};
     });
     let waits=[];
     if(['playing','reaction'].includes(this.phase)&&!this.players[seat].won&&this.players[seat].hand.length%3===1)waits=sichuanWaits(this.players[seat]).map(w=>w.code);
     return {mode:'sichuan',phase:this.phase,decision:this.decisionKey,round:`第 ${this.round} / ${this.rounds} 局`,turn:this.turn,dealer:this.dealer,remaining:this.wall.length,
-      dora:[],players,options:this.options(seat),waits,lastDiscard:this.lastDiscard,summary:this.summary,history:this.history,
-      payments:clone(this.payments||[]),exchangeDirection:this.phase==='exchange'?null:this.exchangeDirection};
+      dora:[],players,options:this.options(seat),waits,lastDiscard:this.lastDiscard,summary:this.summary,
+      history:this.history.map(h=>!revealAll&&['胡','自摸'].includes(h.call)?{...h,text:h.call==='胡'?'胡牌':'自摸'}:{...h}),
+      payments:clone(revealAll?payments:payments.filter(p=>!isWinPayment(p))),exchangeDirection:this.phase==='exchange'?null:this.exchangeDirection};
   }
 }

@@ -2,8 +2,8 @@
 
 正式入口 `http://39.96.206.228:8444/`，使用独立 HTTP 端口，公开网址不带路径后缀。项目服务 `nailong-mahjong`，独立 Linux 用户同名，内部仅监听 `127.0.0.1:8803`。
 
-- 当前发布目录：`/var/www/nailong-mahjong/releases/20261118-v3.4.1`（修复川麻胡牌后的摸牌顺序）
-- 上一版目录：`/var/www/nailong-mahjong/releases/20261118-v3.4`
+- 当前发布目录：`/var/www/nailong-mahjong/releases/20261118-v3.4.2`（川麻局末亮牌和胡牌分结算，隐藏他人的响应倒计时）
+- 上一版目录：`/var/www/nailong-mahjong/releases/20261118-v3.4.1`
 - 当前版本链接：`/var/www/nailong-mahjong/current`
 - 持久数据：`/var/lib/nailong-mahjong/rooms.json`
 - systemd：`/etc/systemd/system/nailong-mahjong.service`
@@ -19,7 +19,7 @@
 
 v2.5 新增国标存档，**不能直接退回 v2.4**，旧版会把未知模式当作川麻。已有国标数据时使用支持该规则版本的修复 release 向前恢复；可以设置 `MCR_CREATE_ENABLED=false` 仅停止新国标房间，保留已有对局。发布脚本只在数据中尚无国标或隔离房间时允许退回旧版，始终保留最新数据。首次部署若需撤下：备份当前 `/var/lib/nailong-mahjong` 后停止 `nailong-mahjong`，仅从 HTTPS 站点删除这一行 `include /etc/nginx/snippets/nailong-mahjong.conf;`，执行 `nginx -t` 后 reload。保留项目数据和发布目录，其他服务不重启。若同期其他任务修改过 HTTPS 配置，不能直接拿旧整文件覆盖。
 
-本次更新与验收见 [UPDATE-v3.4.1.md](UPDATE-v3.4.1.md)。发布脚本为 `update-server-v3.4.1.sh`，备份位置为 `/var/backups/nailong-mahjong-update-20261118-v3.4.1`。只切换麻将代码，沿用线上房间存档和 Nginx 配置。
+本次更新与验收见 [UPDATE-v3.4.2.md](UPDATE-v3.4.2.md)。发布脚本为 `update-server-v3.4.2.sh`，备份位置为 `/var/backups/nailong-mahjong-update-20261118-v3.4.2`。只切换麻将代码，沿用线上房间存档和 Nginx 配置。
 
 ## 首次发布包
 

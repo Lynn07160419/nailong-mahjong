@@ -177,6 +177,8 @@ input{font:inherit;color:inherit}
 .opp-tiles{display:flex;gap:8px;min-width:0;align-items:center}
 .opp-left .opp-tiles,.opp-right .opp-tiles{flex-direction:column;align-items:inherit}
 .opp-hand{display:flex}
+.won-discard{display:flex;flex-shrink:0}
+.won-discard img{width:calc(var(--bt)*1.35);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 .opp-hand img{width:var(--bt);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 .opp-top .opp-hand.hidden img+img{margin-left:-2px}
 .opp-left .opp-hand.hidden,.opp-right .opp-hand.hidden{flex-direction:column}

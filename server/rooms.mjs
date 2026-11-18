@@ -40,7 +40,9 @@ export class RoomStore {
   public(room,seat){
     let game;try{game=room.engine?.view(seat)||null;}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);game=room.engine.view(seat);}
     if(game&&['settlement','finished'].includes(game.phase))game.advice=adviceFor(room,seat);
-    return {code:room.code,mode:room.mode,settings:room.settings,host:room.host,you:seat,revision:room.revision,deadline:room.deadline,serverTime:this.now(),
+    const privateResponse=game?.phase==='reaction'&&!game.options.length;
+    if(privateResponse){game.phase='waiting';game.turn=null;}
+    return {code:room.code,mode:room.mode,settings:room.settings,host:room.host,you:seat,revision:room.revision,deadline:privateResponse?null:room.deadline,serverTime:this.now(),
       players:room.players.map((p,i)=>p?{seat:i,name:p.name,online:p.online,ready:p.ready,bot:Boolean(p.bot),auto:Boolean(p.auto)}:null),
       game};
   }

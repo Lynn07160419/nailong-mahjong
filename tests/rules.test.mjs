@@ -56,7 +56,9 @@ test('加杠先抢杠；被抢时保留原碰、不付杠分',()=>{
 });
 test('过手胡放弃同番后禁胡、摸牌后恢复；无补牌不能杠',()=>{
  const g=scFixture();g.players[1].hand=hand('m123456789p1235');g.players[1].passedHuFan=0;
+ g.players[2].hand=hand('m124578p1255789'); // A pending pong keeps this check before the next draw.
  g.offerResponses('discard',{id:'test-p5',code:'p5'});
+ assert.equal(g.phase,'reaction');
  assert(!g.options(1).some(o=>o.kind==='win'));
  g.draw(1);assert.equal(g.players[1].passedHuFan,-1);
  g.wall=[];g.turn=0;g.phase='playing';g.players[0].hand=hand('m1111p1234567891');
