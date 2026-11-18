@@ -376,6 +376,38 @@ input{font:inherit;color:inherit}
 .details p{margin:4px 0;padding:3px 0}
 .result-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding-top:12px}
 .waiting,.ready-count{font-size:12px;font-weight:800;color:var(--muted)}
+.result-tabs{display:flex;justify-content:center;gap:12px;margin:2px 0 16px;flex-shrink:0}
+.result-tabs .button{min-height:40px;padding:6px 22px;font-size:14px}
+.result-tabs .button[aria-pressed=true],.review-players .button[aria-pressed=true]{background:var(--butter)}
+.review-players{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.review-players .button{display:flex;justify-content:flex-start;min-width:0;min-height:46px;padding:5px 9px;gap:7px;font-size:12px;border-width:2px;border-radius:14px}
+.review-players img{width:24px;height:30px;object-fit:contain;flex-shrink:0}
+.review-players span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.review-status{margin:0 0 12px;font-size:13px;color:var(--muted);text-align:center}
+.review-rack{padding:8px 0 12px}
+.review-concealed,.review-groups{display:flex;justify-content:center;align-items:center;gap:3px;flex-wrap:wrap}
+.review-groups{gap:10px}
+.review-groups .group{display:inline-flex;gap:2px;margin:0}
+.review-rack img,.review-melds img{width:clamp(26px,calc(4.4*var(--vw)),38px);height:auto;object-fit:contain}
+.review-melds{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:8px 0 4px}
+.review-melds figure{margin:0;text-align:center}.review-melds figure>div{display:flex;gap:2px}
+.review-melds figcaption{font-size:11px;color:var(--muted);margin-top:5px}
+.review-flowers{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;margin:14px 0 5px;font-size:12px;color:var(--muted)}
+.review-flowers span{margin-right:8px}.review-flowers img{width:28px}
+@media(max-width:600px) and (orientation:portrait){
+ .review-players{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .review-concealed{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+ .review-concealed img{width:100%}
+ .review-rack img,.review-melds img{max-width:38px}
+}
+.short .result-tabs{gap:10px;margin:0 0 10px}
+.short .result-tabs .button{min-height:34px;font-size:13px;padding:3px 20px}
+.short .review-players{margin-bottom:9px;gap:8px}
+.short .review-players .button{min-height:38px;padding:3px 8px}
+.short .review-players img{width:23px;height:26px}
+.short .review-status{font-size:12px;margin-bottom:5px}
+.short .review-rack{padding:5px 0 8px}
+.short .review-melds{margin:3px 0}.short .review-flowers{margin:7px 0 3px}
 
 /* ---- Dialogs, toast, overlays ---- */
 dialog{border:0;border-radius:26px;background:var(--paper);color:var(--ink);padding:26px;box-shadow:0 30px 60px rgba(0,0,0,.3);max-width:min(760px,calc(calc(100*var(--vw)) - 24px));max-height:calc(90*var(--vh))}

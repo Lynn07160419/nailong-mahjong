@@ -23,7 +23,7 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
       if(base&&path===base){res.writeHead(308,{Location:base+'/'});return res.end();}
       if(base&&!path.startsWith(base+'/')){res.writeHead(404);return res.end();}
       path=path.slice(base.length)||'/';
-      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'3.3.0'}));}
+      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'3.4.0'}));}
       if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
       if(path==='/')path='/index.html';
       const allowed=['/index.html','/catalog.html','/app.js','/styles.css','/DESIGN.md','/RULES.md','/manifest.webmanifest','/assets/nailong-mahjong-assets.zip'].includes(path)||/^\/game\/[a-z0-9-]+\.(js|css|svg)$/.test(path)||/^\/assets\/tiles\/[a-z0-9.-]+\.(png|svg|json|webp)$/.test(path)||/^\/assets\/ui\/[a-z0-9-]+\.(webp|png)$/.test(path);

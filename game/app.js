@@ -1,4 +1,4 @@
-import {tileImage,tileName,SUITS} from './tiles.js';
+import {tileImage,tileName,SUITS,sortCodes} from './tiles.js';
 import {openLearning} from './learn.js';
 import {tileOption,HandOrder,winningGroups} from './hand.js';
 import {newCalls} from './notices.js';
@@ -38,6 +38,7 @@ const logo=`<img class="logo" src="${new URL('assets/ui/naidan.webp',BASE).pathn
 let room=null,socket,connected=false,reconnectTimer,stopped=false,requestCounter=0,busy=false,clockOffset=0;
 let selected=new Set(),lastDecision=null,arranging=false,moveTile=null,handRound=null,callCursor=null,callRoom=null;
 let resultEnter=false,lobbyShown=null,resultReady=true,resultTimer=null,lastTapRect=null,deadlineSpan=60000,deadlineSeen=null,lastTick=null,emoteOpen=false;
+let resultTab='score',reviewSeat=null;
 const handOrder=new HandOrder(),pending=new Map();
 let homeMode='sichuan';
 const homeLengths={sichuan:'4',riichi:'hanchan',mcr:'4'};
@@ -98,6 +99,7 @@ function onState(next){
   if(before&&!g&&before.settings.botLevel!==next.settings.botLevel&&next.you!==next.host)toast(`房主把机器人难度改为${BOT_LEVELS[next.settings.botLevel].label}，请重新准备`);
   if(g?.decision!==lastDecision){selected.clear();moveTile=null;lastDecision=g?.decision;fx.fresh=true;}
   const key=roundKey(next),sameRound=pg&&roundKey(before)===key;
+  if(!g?.summary||!pg?.summary||!sameRound||g.phase!==pg.phase){resultTab='score';reviewSeat=null;}
   if(key!==handRound){handOrder.reset();arranging=false;handRound=key;if(g&&g.phase!=='finished'&&!g.summary)fx.deal=true;}
   if(g?.players[next.you].won||g?.summary){arranging=false;moveTile=null;}
   // Where things are on screen right now, before the table is redrawn.
@@ -315,6 +317,19 @@ function renderGame(fx){
 }
 
 // ---- Settlement --------------------------------------------------------
+function settlementHands(){
+  const g=room.game;
+  if(!['settlement','finished'].includes(g.phase))return '';
+  const players=g.players.filter(p=>Array.isArray(p.hand));
+  if(!players.length)return '<p>这局没有可查看的手牌。</p>';
+  const selected=players.find(p=>p.seat===reviewSeat)||players.find(p=>p.seat!==room.you)||players[0];
+  const hand=selected.won?`<div class="review-groups">${groupedHand(selected)}</div>`:`<div class="review-concealed">${selected.hand.toSorted((a,b)=>sortCodes(a.code,b.code)).map(t=>img(t.code)).join('')}</div>`;
+  const status=[selected.won?(selected.winOrder?`第 ${selected.winOrder} 个胡牌`:'已胡牌'):'本局未胡',selected.riichi?'已立直':'',selected.missing?`定缺${SUITS[selected.missing]}`:''].filter(Boolean).join('，');
+  return `<section class="settlement-hands" aria-label="四家手牌"><div class="review-players" role="group" aria-label="选择玩家">${players.map(p=>`<button class="button secondary" data-review-seat="${p.seat}" aria-pressed="${p.seat===selected.seat}" aria-label="查看${esc(room.players[p.seat].name)}${p.seat===room.you?'（你）':''}的手牌">${character(p.seat)}<span>${esc(room.players[p.seat].name)}${p.seat===room.you?'（你）':''}</span></button>`).join('')}</div>
+  <p class="review-status">${g.phase==='finished'?'最后一局，':''}${status}</p><div class="review-rack" aria-label="${esc(room.players[selected.seat].name)}的结算手牌">${hand}</div>
+  ${selected.melds.length?`<div class="review-melds" aria-label="吃碰杠">${selected.melds.map(m=>`<figure><div>${m.tiles.map(c=>img(c)).join('')}</div><figcaption>${m.concealed?'暗杠':m.tiles.length===4?(m.added?'加杠':'明杠'):new Set(m.tiles).size===1?'碰':'吃'}</figcaption></figure>`).join('')}</div>`:''}
+  ${selected.flowers?.length?`<div class="review-flowers"><span>花牌</span>${selected.flowers.map(c=>img(c)).join('')}</div>`:''}</section>`;
+}
 function scoreExplanation(r){
   const g=room.game;
   const hands=(r.winners||[]).map(seat=>{const p=g.players[seat];return p.hand?`<div class="win-hand"><span class="win-who">${character(seat)}<b>${esc(room.players[seat].name)}</b></span><div class="win-tiles">${groupedHand(p)}${p.melds.map(m=>`<span class="group open">${m.tiles.map(c=>img(c)).join('')}</span>`).join('')}</div></div>`:'';}).join('');
@@ -333,8 +348,9 @@ function resultMarkup(){
   const rows=g.players.toSorted((a,b)=>finished?b.score-a.score:a.seat-b.seat).map((p,i)=>`<li class="${p.seat===room.you?'mine':''}" style="--i:${i}">${finished?`<i class="rank r${i+1}">${i+1}</i>`:''}<span class="row-face">${character(p.seat)}</span><b>${esc(room.players[p.seat].name)}${p.seat===room.you?'<small>你</small>':''}</b><strong>${p.score.toLocaleString()}</strong>${finished?'':`<em class="${r.deltas[p.seat]>0?'gain':r.deltas[p.seat]<0?'loss':''}">${signed(r.deltas[p.seat])}</em>`}</li>`).join('');
   const ready=r.ready?.filter(Boolean).length||0;
   return `<div class="result-scrim ${resultEnter?'enter':''}"><section class="result mood-${mood}" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="ribbon"><h2 id="result-title">${title}</h2></div><p class="result-detail">${finished?`${MODES[room.mode].label}，最终排名`:esc(r.detail)}${!finished&&mine?`，你 <b class="${mine>0?'gain':'loss'}">${signed(mine)}</b> ${unit()}`:''}</p>
-  <div class="result-body">${!finished?scoreExplanation(r):''}${r.yaku?.length?`<div class="yaku">${r.yaku.map(y=>`<span>${esc(y.name)}<b>${esc(y.fan)}${typeof y.fan==='number'?(room.mode==='mcr'?'分':'番'):''}</b></span>`).join('')}</div>`:''}${r.ura?.length?`<div class="ura"><small>里宝牌指示</small>${r.ura.map(c=>img(c)).join('')}</div>`:''}
-  <ol class="scores">${rows}</ol>${g.advice?`<aside class="round-advice" aria-label="本局打牌建议"><small>${finished?'最后一局的小建议':'这局的小建议'}</small><h3>${esc(g.advice.title)}</h3><p>${esc(g.advice.text)}</p></aside>`:''}${!finished&&r.details?.length?`<details class="details"><summary>查看每一笔计分</summary>${r.details.map(d=>`<p>${esc(room.players[d.from].name)} → ${esc(room.players[d.to].name)}，${esc(d.reason)} <b>${d.amount}</b> 分</p>`).join('')}</details>`:''}</div>
+  <div class="result-tabs" role="group" aria-label="结算内容"><button class="button secondary" data-result-tab="score" aria-pressed="${resultTab==='score'}">计分结果</button><button class="button secondary" data-result-tab="hands" aria-pressed="${resultTab==='hands'}">四家手牌</button></div>
+  <div class="result-body">${resultTab==='hands'?settlementHands():`${!finished?scoreExplanation(r):''}${r.yaku?.length?`<div class="yaku">${r.yaku.map(y=>`<span>${esc(y.name)}<b>${esc(y.fan)}${typeof y.fan==='number'?(room.mode==='mcr'?'分':'番'):''}</b></span>`).join('')}</div>`:''}${r.ura?.length?`<div class="ura"><small>里宝牌指示</small>${r.ura.map(c=>img(c)).join('')}</div>`:''}
+  <ol class="scores">${rows}</ol>${g.advice?`<aside class="round-advice" aria-label="本局打牌建议"><small>${finished?'最后一局的小建议':'这局的小建议'}</small><h3>${esc(g.advice.title)}</h3><p>${esc(g.advice.text)}</p></aside>`:''}${!finished&&r.details?.length?`<details class="details"><summary>查看每一笔计分</summary>${r.details.map(d=>`<p>${esc(room.players[d.from].name)} → ${esc(room.players[d.to].name)}，${esc(d.reason)} <b>${d.amount}</b> 分</p>`).join('')}</details>`:''}`}</div>
   <div class="result-actions">${finished?`${room.you===room.host?'<button class="button primary big" data-ui="rematch">再开一场</button>':'<span class="waiting">等房主再开一场…</span>'}<button class="text-button" data-ui="leave">离开房间</button>`:`${g.options.some(o=>o.kind==='continue')?'<button class="button primary big" data-choice="continue">下一局</button>':'<span class="waiting">已准备，等其他奶友…</span>'}<small class="ready-count">${ready}/4 已准备，<span class="turn-clock">–</span> 秒后自动继续</small><button class="text-button" data-ui="leave">退出对局</button>`}</div></section></div>`;
 }
 
@@ -435,6 +451,13 @@ document.addEventListener('click',async event=>{
     }
     if(selected.has(id)){if(!tileOption(g.options,me.hand.find(t=>t.id===id),'riichi'))await discardSelected();}else{selected.clear();selected.add(id);sfx('select');render({lift:id});}
     return;
+  }
+  const resultControl=target.closest('[data-result-tab],[data-review-seat]');
+  if(resultControl&&room?.game?.summary&&['settlement','finished'].includes(room.game.phase)){
+    if(resultControl.dataset.resultTab)resultTab=resultControl.dataset.resultTab==='hands'?'hands':'score';
+    if(resultControl.hasAttribute('data-review-seat'))reviewSeat=Number(resultControl.dataset.reviewSeat);
+    const focus=resultControl.dataset.resultTab?`[data-result-tab="${resultTab}"]`:`[data-review-seat="${reviewSeat}"]`;
+    sfx('ui');render();$(focus)?.focus({preventScroll:true});return;
   }
   const seat=target.closest('[data-seat]');if(seat){sfx('ui');await command({type:'seat',seat:Number(seat.dataset.seat)});return;}
   const action=target.closest('[data-choice]');if(action&&!action.disabled){const choice=action.dataset.choice;sfx('ui');await command({type:'action',decision:room.game.decision,choice,...(choice==='exchange'?{tiles:[...selected]}:{})});return;}

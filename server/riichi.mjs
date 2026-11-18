@@ -125,16 +125,19 @@ export class RiichiGame {
   view(seat) {
     const g=this.game,m=g._model,phase=this.phase;
     const result=g.message?.hule || g.message?.pingju;
+    const settled=['settlement','finished'].includes(phase);
+    // The last round log preserves ron tiles and earlier winners in a multiple
+    // ron result, including after the final ranking replaces the score message.
+    const wins=settled?(g._paipu.log.at(-1)||[]).flatMap(event=>event.hule?[event.hule]:[]):[];
     const options=this.options(seat).map(({reply,...o})=>o);
     const players=Array.from({length:4},(_,id)=>{
       const l=m.player_id.indexOf(id),p=m.shoupai[l];
-      let codes=compactCodes(p?.toString()||'');
-      let revealed=false;
-      if(phase==='settlement' && g.message.hule?.l===l){codes=compactCodes(result.shoupai);revealed=true;}
-      if(phase==='settlement' && g.message.pingju?.shoupai[l]){codes=compactCodes(result.shoupai[l]);revealed=true;}
-      if(phase==='finished')revealed=true;
+      const win=wins.findLast(h=>h.l===l)||(phase==='settlement'&&g.message.hule?.l===l?result:null);
+      const codes=compactCodes(win?.shoupai||p?.toString()||'');
+      const revealed=settled;
       const hasDraw=Boolean(p?._zimo && p._zimo.length===2);
-      return {seat:id,wind:WINDS[l],score:m.defen[id]+(phase==='settlement'?(result?.fenpei[l]||0):0),riichi:Boolean(p?.lizhi),won:revealed&&Boolean(g.message.hule),revealed,
+      return {seat:id,wind:WINDS[l],score:m.defen[id]+(phase==='settlement'?(result?.fenpei[l]||0):0),riichi:Boolean(p?.lizhi),won:Boolean(win),revealed,
+        winYaku:(win?.hupai||[]).map(y=>({name:chineseLabel(y.name),fan:y.fanshu})),
         handCount:codes.length,hand:id===seat||revealed?codes.map((code,i)=>({id:`${i}:${code}`,code,discard:code+(hasDraw&&i===codes.length-1?'_':''),drawn:hasDraw&&i===codes.length-1})):null,
         melds:(p?._fulou||[]).map(s=>({notation:s,kind:s.match(/\d/g).length===4?'kong':'meld',tiles:meldCodes(s),concealed:!/[+=-]/.test(s)})),
         river:(m.he[l]?._pai||[]).map((code,i)=>({code:code.slice(0,2),riichi:code.includes('*'),called:/[+=-]$/.test(code),last:l===m.lunban&&i===m.he[l]._pai.length-1&&g._status==='dapai'}))};
