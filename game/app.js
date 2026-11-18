@@ -19,7 +19,7 @@ const img=(code,cls='')=>`<img class="${cls}" src="${tileImage(code)}" alt="${es
 const CHARACTERS=['naiwa','naigou','naiji','naidan'];
 const character=(seat,cls='')=>`<img class="${cls}" src="${new URL(`assets/ui/${CHARACTERS[seat%4]}.webp`,BASE).pathname}" alt="" aria-hidden="true" draggable="false">`;
 const POS=['bottom','right','top','left'];
-const EMOTES=[['😆','哈哈哈'],['😭','别胡了'],['😡','快点啦'],['👍','打得好'],['🙏','求放过'],['🥱','等到花谢'],['😱','这都行'],['🎉','手气真好'],['💰','谢谢老板'],['🤔','让我想想'],['🥚','奶蛋保佑'],['❤️','奶友一生']];
+const EMOTES=[['😆','哈哈哈'],['😭','别胡了'],['😡','快点啦'],['👍','打得好'],['🙏','求放过'],['🥱','等到花谢'],['😱','这都行'],['🎉','手气真好'],['💰','谢谢老板'],['🤔','让我想想'],['🥚','奶蛋保佑'],['❤️','奶友一生'],['🤩','真神了'],['🙃','我服了']];
 // history label → [splash colour, sound, voice line pool]
 const CALLS={'吃':['chi','chi','chi'],'碰':['pong','pong','pong'],'杠':['kong','kong','kong'],'暗杠':['kong','kong','kong'],'加杠':['kong','kong','kong'],'立直':['riichi','riichi','riichi'],'胡':['win','hu','hu'],'荣和':['win','hu','hu'],'自摸':['win','hu','zimo']};
 const ICONS={
