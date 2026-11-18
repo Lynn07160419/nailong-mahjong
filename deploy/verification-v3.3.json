@@ -1,0 +1,94 @@
+{
+  "version": "3.3.0",
+  "url": "http://39.96.206.228:8444/",
+  "time": "2026-11-18T05:29:20.066Z",
+  "files": [
+    "index.html",
+    "catalog.html",
+    "game/app.js",
+    "game/learn.js",
+    "game/practice.js",
+    "game/waiting-lessons.js",
+    "game/random-waits.js",
+    "game/random-waits-view.js",
+    "game/waiting-solver.js",
+    "game/waiting-shapes.js",
+    "game/bot-levels.js",
+    "game/course.css",
+    "game/ui.css"
+  ],
+  "reports": [
+    {
+      "mode": "sichuan",
+      "level": "low",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 3,
+      "cleaned": true
+    },
+    {
+      "mode": "riichi",
+      "level": "medium",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 1,
+      "cleaned": true
+    },
+    {
+      "mode": "mcr",
+      "level": "high",
+      "readyReset": true,
+      "reconnected": true,
+      "exitConfirmed": true,
+      "botTakeover": true,
+      "botDiscarded": true,
+      "privateAdvice": true,
+      "actions": 1,
+      "cleaned": true
+    }
+  ],
+  "codeCommit": "b0878e5",
+  "localTests": 115,
+  "serverTests": 115,
+  "restoredRooms": 29,
+  "otherEntrypoints200": 6,
+  "browser": {
+    "randomEntry": true,
+    "answerConfirmed": true,
+    "waitPreviewSwitched": true,
+    "decompositionSwitched": true,
+    "levels": [
+      "beginner",
+      "intermediate",
+      "advanced"
+    ],
+    "practiceCounts": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      13
+    ],
+    "landscape": {
+      "width": 844,
+      "height": 390,
+      "scrollHeight": 271,
+      "clientHeight": 271,
+      "closeVisible": true,
+      "footerBottom": 381.95
+    },
+    "screenshots": [
+      "screenshots/v3.3-random-waits.jpg",
+      "screenshots/v3.3-random-landscape.jpg"
+    ]
+  }
+}
