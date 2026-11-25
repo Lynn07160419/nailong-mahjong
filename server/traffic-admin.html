@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>访问统计 | 奶家麻将</title><link rel="icon" href="data:,"><link rel="stylesheet" href="game/fonts.css">
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#fff9e7;color:#422b0c;font-family:'Nai Sans',sans-serif;font-size:16px}
+    main{max-width:1120px;margin:auto;padding:36px 32px}header{display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand{font-size:15px;color:#766441;margin:0 0 5px}h1{font-size:30px;margin:0}button{font:inherit;font-weight:700;background:#ffd84d;color:#422b0c;border:2px solid #422b0c;border-radius:24px;padding:10px 24px;cursor:pointer;box-shadow:0 3px #422b0c}button:disabled{opacity:.6;cursor:wait}
+    .updated{font-size:13px;color:#766441;min-height:20px;margin:14px 0 0}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:32px 0;padding:0 0 30px;border-bottom:1px solid #dccda6}dt{font-size:16px}dd{font-size:clamp(32px,4.4vw,58px);font-weight:800;margin:8px 0 0;font-variant-numeric:tabular-nums;line-height:1.2}
+    .metric-note{display:block;font-size:12px;color:#766441;margin-top:6px}h2{font-size:19px;margin:26px 0 14px}.notes{max-width:900px;color:#766441;font-size:13px;line-height:1.8;margin:8px 0}.notes p{margin:5px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:right;border-bottom:1px solid #e8ddbe;padding:9px 14px;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left;padding-left:0}th{color:#766441;font-weight:500}td:first-child{font-weight:600}.error{color:#b02e22}.subtle{color:#766441;font-weight:400}
+    @media(max-width:640px){main{padding:24px 20px}.metrics{grid-template-columns:1fr 1fr;gap:26px 12px;margin:24px 0}h1{font-size:25px}dt{font-size:14px}header{gap:10px}button{padding:8px 18px}}
+  </style>
+</head>
+<body><main>
+  <header><div><p class="brand">奶家麻将</p><h1>访问统计</h1></div><button id="refresh" type="button">刷新</button></header>
+  <p class="updated" id="status" role="status" aria-live="polite">正在读取统计…</p>
+  <dl class="metrics">
+    <div><dt>当日打开次数</dt><dd id="today-opens">—</dd><span class="metric-note">不去重</span></div>
+    <div><dt>累计打开次数</dt><dd id="total-opens">—</dd><span class="metric-note">不去重</span></div>
+    <div><dt>当日访问 IP 数</dt><dd id="today-ips">—</dd><span class="metric-note">去重</span></div>
+    <div><dt>累计访问 IP 数</dt><dd id="total-ips">—</dd><span class="metric-note">去重</span></div>
+  </dl>
+  <div class="notes"><p>打开游戏首页算一次，刷新也算。看教程、开房、打牌不会重复计数。每天按北京时间零点重新统计。</p><p>同一个 IP 来多次只算一个。几个人共用 Wi-Fi 可能共用一个 IP，所以 IP 数不等于人数。</p><p id="coverage"></p></div>
+  <h2>最近 14 天</h2>
+  <table><thead><tr><th scope="col">日期</th><th scope="col">打开次数</th><th scope="col">去重 IP 数</th></tr></thead><tbody id="daily"></tbody></table>
+</main><script type="module" src="admin.js"></script></body></html>

@@ -6,13 +6,18 @@ import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer,WebSocket } from 'ws';
 import { RoomStore } from './rooms.mjs';
+import {TrafficStore,collectVisit} from './traffic.mjs';
+import {createTrafficAdmin} from './traffic-admin.mjs';
 
 const EMOTES=14;
 const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.zip':'application/zip','.md':'text/plain; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8'};
-export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,'.data'),basePath=process.env.BASE_PATH||'',turnMs=60000,responseMs=15000,maxMessages=60,botThinkMs=900,tickMs=250}={}){
+export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,'.data'),basePath=process.env.BASE_PATH||'',turnMs=60000,responseMs=15000,maxMessages=60,botThinkMs=900,tickMs=250,trustLocalProxy=process.env.TRUST_LOCAL_PROXY==='1'}={}){
   const base=basePath.replace(/\/$/,'');
   const store=new RoomStore({dataDir,turnMs,responseMs,botThinkMs});
+  let traffic=null;
+  try{traffic=new TrafficStore({dataDir});}catch(error){console.error('Traffic unavailable:',error.message);}
+  const adminServer=createTrafficAdmin(traffic);
   const sessions=new Map();
   const send=(socket,data)=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));};
   const broadcast=code=>{const room=store.rooms.get(code);if(!room)return;for(const [socket,s] of sessions)if(s.code===code)send(socket,{type:'state',room:store.public(room,s.seat)});};
@@ -23,7 +28,8 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
       if(base&&path===base){res.writeHead(308,{Location:base+'/'});return res.end();}
       if(base&&!path.startsWith(base+'/')){res.writeHead(404);return res.end();}
       path=path.slice(base.length)||'/';
-      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'3.4.5'}));}
+      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'3.4.6'}));}
+      if(path==='/api/visits')return await collectVisit(req,res,{traffic,base,trustLocalProxy});
       if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
       if(path==='/')path='/index.html';
       const voiceFile=/^\/assets\/audio\/voice-v1\/(chi|pong|kong|hu|zimo)\.mp3$/.test(path)||/^\/assets\/audio\/voice-ja-v1\/(chi|pong|kong|riichi|hu|zimo)\.mp3$/.test(path);
@@ -82,12 +88,16 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
   const ticker=setInterval(()=>{try{for(const code of store.tick())broadcast(code);}catch(error){console.error('Room tick:',error.message);}},tickMs);
   const heartbeat=setInterval(()=>{for(const socket of wss.clients){if(!socket.alive){socket.terminate();continue;}socket.alive=false;socket.ping();}},15000);
   ticker.unref();heartbeat.unref();
-  const close=async()=>{store.close();clearInterval(ticker);clearInterval(heartbeat);for(const socket of wss.clients)socket.terminate();await Promise.all([new Promise(done=>wss.close(done)),new Promise(done=>server.close(done))]);};
-  return {server,store,wss,close};
+  const close=async()=>{store.close();clearInterval(ticker);clearInterval(heartbeat);for(const socket of wss.clients)socket.terminate();await Promise.all([new Promise(done=>wss.close(done)),new Promise(done=>server.close(done)),new Promise(done=>adminServer.close(done))]);traffic?.close();};
+  return {server,store,wss,traffic,adminServer,close};
 }
 
 if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){
   const app=createMahjongServer();const port=Number(process.env.PORT||4173),host=process.env.HOST||'0.0.0.0',base=(process.env.BASE_PATH||'').replace(/\/$/,'');
+  if(process.env.STATS_ADMIN_PORT){
+    app.adminServer.on('error',error=>console.error('Traffic admin unavailable:',error.code));
+    app.adminServer.listen(Number(process.env.STATS_ADMIN_PORT),'127.0.0.1',()=>console.log(`Traffic admin: http://127.0.0.1:${process.env.STATS_ADMIN_PORT}/`));
+  }
   app.server.listen(port,host,()=>{
     console.log(`Local: http://127.0.0.1:${port}${base}/`);
     if(host==='0.0.0.0')for(const info of Object.values(networkInterfaces()).flat())if(info.family==='IPv4'&&!info.internal)console.log(`Network: http://${info.address}:${port}${base}/`);
