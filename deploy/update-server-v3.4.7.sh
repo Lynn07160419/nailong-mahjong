@@ -115,7 +115,7 @@ install -m 644 deploy/nailong-stats-port-8446.conf "$nginx_conf"
 nginx -t
 systemctl reload nginx
 # Validate the real HTTPS proxy locally without exposing a password.
-curl --fail --silent --resolve 39.96.206.228:8446:127.0.0.1 https://39.96.206.228:8446/ -o "$backup/login-page.html"
+curl --fail --silent --show-error --retry 8 --retry-connrefused --retry-delay 1 --max-time 5 --resolve 39.96.206.228:8446:127.0.0.1 https://39.96.206.228:8446/ -o "$backup/login-page.html"
 grep -q 'id="login"' "$backup/login-page.html"
 test "$(curl --silent --resolve 39.96.206.228:8446:127.0.0.1 --output /dev/null --write-out '%{http_code}' https://39.96.206.228:8446/api/traffic)" = 401
 test "$(curl --silent --resolve 39.96.206.228:8446:127.0.0.1 -H 'Host: 127.0.0.1' --output /dev/null --write-out '%{http_code}' https://39.96.206.228:8446/api/traffic)" = 403
