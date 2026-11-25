@@ -8,16 +8,19 @@ import { WebSocketServer,WebSocket } from 'ws';
 import { RoomStore } from './rooms.mjs';
 import {TrafficStore,collectVisit} from './traffic.mjs';
 import {createTrafficAdmin} from './traffic-admin.mjs';
+import {TrafficAuth} from './traffic-auth.mjs';
 
 const EMOTES=14;
 const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.zip':'application/zip','.md':'text/plain; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8'};
-export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,'.data'),basePath=process.env.BASE_PATH||'',turnMs=60000,responseMs=15000,maxMessages=60,botThinkMs=900,tickMs=250,trustLocalProxy=process.env.TRUST_LOCAL_PROXY==='1'}={}){
+export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,'.data'),basePath=process.env.BASE_PATH||'',turnMs=60000,responseMs=15000,maxMessages=60,botThinkMs=900,tickMs=250,trustLocalProxy=process.env.TRUST_LOCAL_PROXY==='1',statsAuthFile=process.env.STATS_AUTH_FILE,statsPublicOrigin=process.env.STATS_PUBLIC_ORIGIN||''}={}){
   const base=basePath.replace(/\/$/,'');
   const store=new RoomStore({dataDir,turnMs,responseMs,botThinkMs});
   let traffic=null;
   try{traffic=new TrafficStore({dataDir});}catch(error){console.error('Traffic unavailable:',error.message);}
-  const adminServer=createTrafficAdmin(traffic);
+  let statsAuth=null;
+  if(statsAuthFile&&traffic)try{statsAuth=new TrafficAuth({file:statsAuthFile,db:traffic.db});}catch(error){console.error('Stats login unavailable:',error.message);}
+  const adminServer=createTrafficAdmin(traffic,{auth:statsAuth,publicOrigin:statsPublicOrigin});
   const sessions=new Map();
   const send=(socket,data)=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));};
   const broadcast=code=>{const room=store.rooms.get(code);if(!room)return;for(const [socket,s] of sessions)if(s.code===code)send(socket,{type:'state',room:store.public(room,s.seat)});};
@@ -28,7 +31,7 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
       if(base&&path===base){res.writeHead(308,{Location:base+'/'});return res.end();}
       if(base&&!path.startsWith(base+'/')){res.writeHead(404);return res.end();}
       path=path.slice(base.length)||'/';
-      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'3.4.6'}));}
+      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'3.4.7'}));}
       if(path==='/api/visits')return await collectVisit(req,res,{traffic,base,trustLocalProxy});
       if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
       if(path==='/')path='/index.html';
