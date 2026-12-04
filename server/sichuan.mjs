@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { sortCodes, tileName, WINDS } from '../game/tiles.js';
+import {startReplay,recordReplay,finishReplay,tableReplayState} from './replay.mjs';
 const SUITS=['m','p','s'];
 const CODES=SUITS.flatMap(s=>Array.from({length:9},(_,i)=>s+(i+1)));
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -68,6 +69,7 @@ export class SichuanGame {
   get decisionKey(){return `sc:${this.epoch}`;}
   get roundKey(){return `sc:${this.round}`;}
   export(){return clone(this);}
+  record(event){recordReplay(this,event,tableReplayState(this,'sichuan'));}
   log(seat,text,call=null){this.historySequence=(this.historySequence||0)+1;this.history.push({id:this.historySequence,seat,text,call});this.history=this.history.slice(-24);}
   setPhase(phase){this.phase=phase;this.epoch++;}
   startRound(){
@@ -80,6 +82,7 @@ export class SichuanGame {
     this.turn=this.dealer;this.exchangeDirection=randomInt(1,4);this.winners=[];this.kongPayments=[];this.roundEvents=[];this.roundStart=[...this.scores];this.lastDiscard=null;this.response=null;this.summary=null;this.nextDealer=null;
     this.payments=[];this.paymentsComplete=true;
     this.setPhase('exchange');this.log(null,`第 ${this.round} 局，选择同一花色的三张牌`);
+    startReplay(this,{id:this.roundKey,mode:'sichuan',round:`第 ${this.round} 局`},tableReplayState(this,'sichuan'));
   }
   active(){return this.players.filter(p=>!p.won).map(p=>p.seat);}
   nextActive(seat){for(let n=1;n<=4;n++){const next=(seat+n)%4;if(!this.players[next].won)return next;}return seat;}
@@ -114,17 +117,20 @@ export class SichuanGame {
       const chosen=a.tiles.map(id=>p.hand.find(t=>t.id===id));
       if(chosen.some(t=>!t)||new Set(chosen.map(t=>t.code[0])).size!==1)throw new Error('换出的三张牌必须是同一花色');
       p.exchange=[...a.tiles];
+      this.record({type:'exchange-choice',seat,tiles:chosen.map(t=>t.code)});
       if(this.players.every(p=>p.exchange)){
         const outgoing=this.players.map(p=>p.hand.filter(t=>p.exchange.includes(t.id)));
         for(const q of this.players)q.hand=q.hand.filter(t=>!q.exchange.includes(t.id));
         for(let i=0;i<4;i++)this.players[(i+this.exchangeDirection)%4].hand.push(...outgoing[i]);
         for(const q of this.players){q.drawnId=null;q.received=outgoing[(q.seat-this.exchangeDirection+4)%4].map(t=>t.id);}
         this.setPhase('dingque');this.log(null,`换三张完成，${this.exchangeDirection===2?'对家':this.exchangeDirection===1?'下家':'上家'}交换`);
+        this.record({type:'exchange',seat:null,direction:this.exchangeDirection,exchanges:this.players.map(p=>({seat:p.seat,to:(p.seat+this.exchangeDirection)%4,outgoing:outgoing[p.seat].map(t=>t.code),incoming:outgoing[(p.seat-this.exchangeDirection+4)%4].map(t=>t.code)}))});
       }
       return;
     }
     if(this.phase==='dingque'){
       p.missing=a.choice.split(':')[1];
+      this.record({type:'missing',seat,suit:p.missing});
       if(this.players.every(q=>q.missing)){this.setPhase('playing');this.log(null,'定缺完成，庄家先出牌');}
       return;
     }
@@ -137,6 +143,7 @@ export class SichuanGame {
       return;
     }
     if(this.phase==='reaction'){
+      this.record({type:'response',seat,choice:option.label,tile:this.response.tile.code,from:this.response.from,available:this.response.choices[seat].filter(o=>o.kind!=='pass').map(o=>o.label)});
       this.response.replies[seat]=a.choice;
       const offered=this.response.choices[seat].find(o=>o.kind==='win');
       if(offered&&a.choice!=='ron')p.passedHuFan=Math.max(p.passedHuFan,offered.fan);
@@ -146,19 +153,22 @@ export class SichuanGame {
     if(a.choice==='tsumo')return this.finishWin([seat],null,null,this.context(true));
     if(a.choice.startsWith('discard:')){
       const i=p.hand.findIndex(t=>t.id===option.tileId),tile=p.hand.splice(i,1)[0];
+      const drawn=tile.id===p.drawnId;
       p.drawnId=null;p.canKong=false;
       p.river.push({code:tile.code,id:tile.id,called:false});this.lastDiscard={seat,code:tile.code,id:tile.id};
       this.log(seat,`打出${tileName(tile.code)}`);
+      this.record({type:'discard',seat,tile:tile.code,drawn});
       return this.offerResponses('discard',tile);
     }
     if(a.choice.startsWith('concealed:')){
       const code=a.choice.split(':')[1];p.hand=p.hand.filter(t=>t.code!==code);
       p.melds.push({kind:'kong',tiles:Array(4).fill(code),concealed:true,from:seat});
-      this.payKong(seat,'concealed');return this.draw(seat,true);
+      this.payKong(seat,'concealed',null,code);return this.draw(seat,true);
     }
     if(a.choice.startsWith('added:')){
       const index=Number(a.choice.split(':')[1]),code=p.melds[index].tiles[0];
       const tile=p.hand.find(t=>t.code===code);
+      this.record({type:'kong-offer',seat,tile:code});
       return this.offerResponses('robKong',tile,index);
     }
   }
@@ -193,7 +203,7 @@ export class SichuanGame {
     if(r.kind==='robKong'){
       const p=this.players[from];p.hand=p.hand.filter(t=>t.id!==r.tile.id);
       p.melds[r.meldIndex]={...p.melds[r.meldIndex],kind:'kong',tiles:Array(4).fill(r.tile.code),added:true};
-      this.response=null;this.payKong(from,'added');return this.draw(from,true);
+      this.response=null;this.payKong(from,'added',null,r.tile.code);return this.draw(from,true);
     }
     for(let i=1;i<4;i++){
       const seat=(from+i)%4,reply=r.replies[seat];
@@ -204,19 +214,20 @@ export class SichuanGame {
       this.players[from].river.at(-1).called=true;
       this.players[from].kongChain=[];
       this.turn=seat;this.response=null;p.canKong=false;p.drawnId=null;p.kongChain=[];
-      if(reply==='pong')this.log(seat,`碰${tileName(r.tile.code)}`,'碰');
-      if(reply==='openKong'){this.payKong(seat,'open',from);return this.draw(seat,true);}
+      if(reply==='pong'){this.log(seat,`碰${tileName(r.tile.code)}`,'碰');this.record({type:'pong',seat,from,tiles:Array(3).fill(r.tile.code)});}
+      if(reply==='openKong'){this.payKong(seat,'open',from,r.tile.code);return this.draw(seat,true);}
       return this.setPhase('playing');
     }
     this.players[from].kongChain=[];this.response=null;this.draw(this.nextActive(from));
   }
   transfer(from,to,amount,reason='计分',kind=null){this.scores[from]-=amount;this.scores[to]+=amount;(this.payments??=[]).push({from,to,amount,reason,...(kind?{kind}:{})});}
-  payKong(seat,kind,from=null){
+  payKong(seat,kind,from=null,code=null){
     const payers=kind==='open'?[from]:this.active().filter(i=>i!==seat),amount=kind==='added'?1:2;
     const record={seat,kind,payments:payers.map(from=>({from,to:seat,amount})),refunded:false,transferred:false};
     for(const p of record.payments)this.transfer(p.from,p.to,p.amount,{open:'明杠',concealed:'暗杠',added:'加杠'}[kind]);
     this.kongPayments.push(record);this.players[seat].kongChain.push(this.kongPayments.length-1);
     this.log(seat,`${{open:'明杠',concealed:'暗杠',added:'加杠'}[kind]}，收入 ${payers.length*amount} 分`,{open:'杠',concealed:'暗杠',added:'加杠'}[kind]);
+    this.record({type:'kong',seat,from,kind,tiles:code?Array(4).fill(code):[]});
   }
   draw(seat,afterKong=false){
     if(!this.wall.length)return this.endRound('牌墙已摸完',true);
@@ -224,6 +235,7 @@ export class SichuanGame {
     p.hand.push(tile);p.drawnId=tile.id;p.passedHuFan=-1;p.canKong=true;
     if(!afterKong)p.kongChain=[];
     this.turn=seat;this.response=null;this.setPhase('playing');
+    this.record({type:'draw',seat,tile:tile.code,source:afterKong?'kong':'normal'});
   }
   finishWin(winners,from,tile,context){
     const active=this.active();
@@ -233,11 +245,13 @@ export class SichuanGame {
       if(!score)throw new Error('不能胡牌');
       const payers=from===null?active.filter(i=>i!==seat):[from];
       for(const payer of payers)this.transfer(payer,seat,score.payment,`${from===null?'自摸':'点炮'}，${score.fan} 番${score.fan>3?'（3 番封顶）':''}`,'win');
+      const winningTile=tile?.code||p.hand.find(t=>t.id===p.drawnId)?.code;
       if(tile)p.hand.push({...tile,id:`won-${seat}-${tile.id}`});
       p.won=true;p.winOrder=this.winners.length+1;p.drawnId=null;
       const win={seat,from,...score,total:score.payment*payers.length};
       this.winners.push(win);this.roundEvents.push({text:`${from===null?'自摸':'胡牌'}，${score.fan} 番`,seat,amount:win.total});
       this.log(seat,from===null?'自摸':'胡牌',from===null?'自摸':'胡');
+      this.record({type:'win',seat,from,tile:winningTile||p.hand.at(-1)?.code,robKong:Boolean(context.robKong),detail:`${score.fan} 番，收入 ${win.total} 分`});
     }
     if(from!==null&&context.afterKong){
       const chain=this.players[from].kongChain.map(i=>this.kongPayments[i]).filter(r=>!r.transferred&&!r.refunded);
@@ -266,6 +280,7 @@ export class SichuanGame {
     }
     this.summary={title,detail:`第 ${this.round} / ${this.rounds} 局`,deltas:this.scores.map((n,i)=>n-this.roundStart[i]),winners:this.winners.map(w=>w.seat),wins:clone(this.winners),details:clone(this.paymentsComplete?this.payments:details),ready:[false,false,false,false],yaku:[]};
     this.setPhase('settlement');
+    this.record({type:'end',seat:null,text:title});finishReplay(this,title);
   }
   timeout(){
     const decision=this.decisionKey;

@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {MCR_CODES,MCR_RULE_SET,MCR_VERSION,evaluateMcr,mcrDistance,mcrPayments} from './mcr-score.mjs';
 import {sortCodes,tileName,WINDS} from '../game/tiles.js';
+import {startReplay,recordReplay,finishReplay,tableReplayState} from './replay.mjs';
 const copy=x=>structuredClone(x),isFlower=t=>(typeof t==='string'?t:t.code)[0]==='f';
 const circleOrders=[[0,1,2,3],[1,0,3,2],[2,3,1,0],[3,2,0,1]];
 export class McrGame {
@@ -14,6 +15,7 @@ export class McrGame {
   get decisionKey(){return `mcr:${this.epoch}`;}
   get roundKey(){return `mcr:${this.round}`;}
   export(){return copy({...this});}
+  record(event){recordReplay(this,event,tableReplayState(this,'mcr'));}
   setPhase(phase){this.phase=phase;this.epoch++;this.#cache.clear();}
   log(seat,text,call=null){this.history.push({id:++this.historySequence,seat,text,call});this.history=this.history.slice(-30);}
   next(seat){return this.tableOrder[(this.tableOrder.indexOf(seat)+1)%4];}
@@ -29,13 +31,15 @@ export class McrGame {
     const extra=this.wall.shift();this.players[this.dealer].hand.push(extra);this.players[this.dealer].drawnId=extra.id;this.players[this.dealer].drawSource='initial';
     this.lastDiscard=null;this.response=null;this.summary=null;this.initialFlowerIndex=0;
     this.initialFlowerOrder=Array.from({length:4},(_,i)=>this.tableOrder[(this.tableOrder.indexOf(this.dealer)+i)%4]);
+    startReplay(this,{id:this.roundKey,mode:'mcr',round:`${WINDS[this.roundWind]}风圈，第 ${this.round} 盘`},tableReplayState(this,'mcr'));
     this.log(null,`${WINDS[this.roundWind]}风圈，第 ${this.round} / ${this.rounds} 盘`);this.processInitialFlowers();
   }
   replaceFlower(seat,id){
     const p=this.players[seat],at=p.hand.findIndex(t=>t.id===id&&isFlower(t));if(at<0)throw new Error('请选择手中的花牌');
     const flower=p.hand.splice(at,1)[0];p.flowers.push(flower);this.log(seat,`补${tileName(flower.code)}`,'补花');
+    this.record({type:'flower',seat,tile:flower.code});
     if(!this.wall.length){this.endDraw();return false;}
-    const tile=this.wall.pop();p.hand.push(tile);p.drawnId=tile.id;p.drawSource='flower';this.#cache.clear();return true;
+    const tile=this.wall.pop();p.hand.push(tile);p.drawnId=tile.id;p.drawSource='flower';this.#cache.clear();this.record({type:'draw',seat,tile:tile.code,source:'flower'});return true;
   }
   replaceAllFlowers(seat){
     for(let guard=0;guard<9;guard++){
@@ -91,6 +95,7 @@ export class McrGame {
     if(!this.wall.length)return this.endDraw();
     this.turn=seat;const p=this.players[seat],tile=source==='normal'?this.wall.shift():this.wall.pop();
     p.hand.push(tile);p.drawnId=tile.id;p.drawSource=source;
+    this.record({type:'draw',seat,tile:tile.code,source});
     if(this.autoFlowers[seat]&&!this.replaceAllFlowers(seat))return;
     this.setPhase('playing');
   }
@@ -105,27 +110,30 @@ export class McrGame {
         else this.startRound();
       }return;
     }
-    if(this.phase==='reaction'){this.response.replies[seat]=option.id;if(Object.keys(this.response.choices).every(s=>this.response.replies[s]))this.resolveResponses();return;}
+    if(this.phase==='reaction'){this.recordResponse(seat,option);this.response.replies[seat]=option.id;if(Object.keys(this.response.choices).every(s=>this.response.replies[s]))this.resolveResponses();return;}
     if(option.kind==='flower'){
       const initial=this.phase==='buhua';if(!this.replaceFlower(seat,option.tileId))return;
       if(initial){if(!p.hand.some(isFlower)){if(seat!==this.dealer){p.drawnId=null;p.drawSource=null;}this.initialFlowerIndex++;}this.processInitialFlowers();}
       else {if(this.autoFlowers[seat]&&!this.replaceAllFlowers(seat))return;this.setPhase('playing');}return;
     }
-    if(option.kind==='keepFlowers'){if(seat!==this.dealer){p.drawnId=null;p.drawSource=null;}this.initialFlowerIndex++;this.processInitialFlowers();return;}
+    if(option.kind==='keepFlowers'){this.record({type:'keep-flowers',seat});if(seat!==this.dealer){p.drawnId=null;p.drawSource=null;}this.initialFlowerIndex++;this.processInitialFlowers();return;}
     if(option.id==='tsumo')return this.finishWin(seat,null,null);
     if(option.kind==='discard'){
+      const drawn=option.tileId===p.drawnId;
       const tile=p.hand.splice(p.hand.findIndex(t=>t.id===option.tileId),1)[0];p.drawnId=null;p.drawSource=null;
       p.river.push({...tile,called:false});this.lastDiscard={...tile,seat};this.log(seat,`打出${tileName(tile.code)}`);this.#cache.clear();
+      this.record({type:'discard',seat,tile:tile.code,drawn});
       return this.offerResponses('discard',tile);
     }
     if(option.id.startsWith('concealed:')){
       const code=option.meld[0],tiles=p.hand.filter(t=>t.code===code);p.hand=p.hand.filter(t=>t.code!==code);
-      p.melds.push({kind:'kong',tiles:tiles.map(t=>t.code),ids:tiles.map(t=>t.id),concealed:true,from:seat});this.log(seat,'暗杠','暗杠');return this.draw(seat,'kong');
+      p.melds.push({kind:'kong',tiles:tiles.map(t=>t.code),ids:tiles.map(t=>t.id),concealed:true,from:seat});this.log(seat,'暗杠','暗杠');this.record({type:'kong',seat,kind:'concealed',tiles:tiles.map(t=>t.code)});return this.draw(seat,'kong');
     }
     if(option.id.startsWith('added:')){
-      const index=Number(option.id.split(':')[1]),tile=p.hand.find(t=>t.code===p.melds[index].tiles[0]);return this.offerResponses('robKong',tile,index);
+      const index=Number(option.id.split(':')[1]),tile=p.hand.find(t=>t.code===p.melds[index].tiles[0]);this.record({type:'kong-offer',seat,tile:tile.code});return this.offerResponses('robKong',tile,index);
     }
   }
+  recordResponse(seat,option){this.record({type:'response',seat,choice:option.label,tile:this.response.tile.code,from:this.response.from,available:this.response.choices[seat].filter(o=>o.kind!=='pass').map(o=>o.label)});}
   offerResponses(kind,tile,meldIndex=null){
     this.#cache.clear();const choices={};
     if(!isFlower(tile))for(let seat=this.next(this.turn);seat!==this.turn;seat=this.next(seat)){
@@ -153,7 +161,7 @@ export class McrGame {
     const winner=order.find(s=>r.replies[s]==='ron');if(winner!==undefined)return this.finishWin(winner,r.from,r.tile,r.kind==='robKong');
     if(r.kind==='robKong'){
       const p=this.players[r.from],m=p.melds[r.meldIndex];p.hand.splice(p.hand.findIndex(t=>t.id===r.tile.id),1);m.kind='kong';m.tiles.push(r.tile.code);m.ids.push(r.tile.id);m.added=true;
-      this.log(r.from,'加杠','加杠');return this.draw(r.from,'kong');
+      this.log(r.from,'加杠','加杠');this.record({type:'kong',seat:r.from,kind:'added',tiles:[...m.tiles]});return this.draw(r.from,'kong');
     }
     const caller=order.find(s=>['pong','openKong'].includes(r.replies[s]))??order.find(s=>r.replies[s]?.startsWith('chi:'));
     if(caller===undefined)return this.draw(this.next(r.from));
@@ -161,7 +169,7 @@ export class McrGame {
     const held=needed.map(code=>p.hand.splice(p.hand.findIndex(t=>t.code===code),1)[0]);
     this.players[r.from].river.find(t=>t.id===r.tile.id).called=true;
     p.melds.push({kind:option.kind,tiles:option.meld,ids:[...held.map(t=>t.id),r.tile.id],concealed:false,from:r.from});p.drawnId=null;p.drawSource=null;this.turn=caller;
-    this.log(caller,option.label,option.label);if(option.kind==='kong')this.draw(caller,'kong');else this.setPhase('playing');
+    this.log(caller,option.label,option.label);this.record({type:option.kind,seat:caller,from:r.from,kind:'open',tiles:[...option.meld]});if(option.kind==='kong')this.draw(caller,'kong');else this.setPhase('playing');
   }
   finishWin(seat,from,tile,robKong=false){
     const p=this.players[seat],score=this.assess(seat,tile,robKong);if(!score.legal)throw new Error('未达到国标八分起和');
@@ -172,12 +180,13 @@ export class McrGame {
     this.scores=this.scores.map((n,i)=>n+deltas[i]);
     this.summary={mode:'mcr',title:from===null?'国标自摸':'国标点和',detail:`番种 ${score.qualifyingPoints} 分 ＋ 花牌 ${score.flowerPoints} 分`,winners:[seat],deltas,ready:[false,false,false,false],yaku:score.patterns.map(p=>({name:p.name,fan:p.total,count:p.count})),details:payments,scoring:{kind:'mcr',winner:seat,from,winningTile:winning.code,...score}};
     this.log(seat,`${from===null?'自摸':'胡牌'}，番种共 ${score.totalFanPoints} 分`,from===null?'自摸':'胡');this.setPhase('settlement');
+    this.record({type:'win',seat,from,tile:winning.code,robKong,detail:`番种共 ${score.totalFanPoints} 分`});finishReplay(this,this.summary.title);
   }
-  endDraw(){this.summary={mode:'mcr',title:'牌墙摸完，流局',detail:`第 ${this.round} / ${this.rounds} 盘，本盘不收付分数`,winners:[],deltas:[0,0,0,0],ready:[false,false,false,false],yaku:[],details:[]};this.setPhase('settlement');}
+  endDraw(){this.summary={mode:'mcr',title:'牌墙摸完，流局',detail:`第 ${this.round} / ${this.rounds} 盘，本盘不收付分数`,winners:[],deltas:[0,0,0,0],ready:[false,false,false,false],yaku:[],details:[]};this.setPhase('settlement');this.record({type:'end',seat:null,text:this.summary.title});finishReplay(this,this.summary.title);}
   timeout(){
     if(this.phase==='paused'||this.phase==='finished')return;
     if(this.phase==='settlement'){for(const seat of [0,1,2,3]){if(this.phase!=='settlement')break;if(!this.summary.ready[seat])this.action(seat,{decision:this.decisionKey,choice:'continue'});}return;}
-    if(this.phase==='reaction'){for(const [seat,opts] of Object.entries(this.response.choices))if(!this.response.replies[seat])this.response.replies[seat]=(opts.find(o=>o.kind==='win')||opts.find(o=>o.kind==='pass')).id;return this.resolveResponses();}
+    if(this.phase==='reaction'){for(const [seat,opts] of Object.entries(this.response.choices))if(!this.response.replies[seat]){const option=opts.find(o=>o.kind==='win')||opts.find(o=>o.kind==='pass');this.recordResponse(Number(seat),option);this.response.replies[seat]=option.id;}return this.resolveResponses();}
     const p=this.players[this.turn],options=this.options(this.turn),choice=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='flower')||options.find(o=>o.kind==='discard'&&o.tileId===p.drawnId)||options.find(o=>o.kind==='discard')||options[0];
     if(choice)this.action(this.turn,{decision:this.decisionKey,choice:choice.id});
   }

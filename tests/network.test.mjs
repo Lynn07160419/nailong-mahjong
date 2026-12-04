@@ -26,6 +26,25 @@ function choose(state){
  const option=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='pass')||options.filter(o=>o.kind==='discard').at(-1)||options[0];
  return option?{choice:option.id}:null;
 }
+test('WebSocket 复盘只能由同桌玩家读取已结束的牌局，不向其他连接广播完整手牌',{timeout:15000},async()=>{
+ const app=createMahjongServer({dataDir:null,botThinkMs:60000,maxMessages:100000}),clients=[],received=[];
+ try{
+  app.server.listen(0,'127.0.0.1');await once(app.server,'listening');const url=`ws://127.0.0.1:${app.server.address().port}/ws`;
+  for(let i=0;i<3;i++)clients.push(await new Client(url).open());
+  await clients[0].request({type:'create',nickname:'看复盘的玩家',mode:'sichuan'});await clients[0].until(s=>s?.code);const code=clients[0].state.code;
+  await clients[1].request({type:'join',code,nickname:'同桌'});await clients[1].request({type:'ready',ready:true});await clients[0].request({type:'start'});
+  const room=app.store.rooms.get(code),id=room.engine.roundKey;
+  await assert.rejects(clients[2].request({type:'replay',id}),/加入房间/);
+  await assert.rejects(clients[0].request({type:'replay',id}),/还没打完/);
+  let count=0;while(room.engine.phase!=='settlement'&&count++<800)room.engine.timeout();assert.equal(room.engine.phase,'settlement');app.store.mark(room);
+  clients[1].ws.on('message',data=>received.push(JSON.parse(data)));
+  const answer=await clients[0].request({type:'replay',id});assert(answer.replay.complete);assert.equal(answer.replay.initial.players.length,4);
+  await clients[1].until(s=>s?.players[0].reviewing);assert.equal(clients[1].state.deadline,null);
+  assert(received.every(m=>!JSON.stringify(m).includes('"initial"')&&!JSON.stringify(m).includes('"changes"')));
+  assert.equal(answer.replay.lastState,undefined);assert.equal(answer.replay.wall,undefined);
+  await clients[0].request({type:'replay-close'});await clients[1].until(s=>!s.players[0].reviewing);assert(clients[1].state.deadline);
+ }finally{for(const c of clients)c.close();await app.close();}
+});
 for(const mode of ['riichi','sichuan','mcr'])test(`${mode}: WebSocket 退出确认、接管广播与旧会话隔离`,{timeout:15000},async()=>{
  const app=createMahjongServer({dataDir:null,botThinkMs:60000}),clients=[];
  try{

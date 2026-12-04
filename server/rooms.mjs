@@ -6,6 +6,7 @@ import {BotWorkerPool} from './bot-worker-pool.mjs';
 import { chooseBotAction } from './bots.mjs';
 import {isBotLevel} from '../game/bot-levels.js';
 import {syncRoundReview,analyzeDecision,recordDecision,adviceFor} from './coach.mjs';
+import {completedReplay,replayInfo} from './replay.mjs';
 
 const safeToken=(a,b)=>typeof a==='string'&&typeof b==='string'&&/^[a-f0-9]{64}$/.test(a)&&/^[a-f0-9]{64}$/.test(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const nickname=value=>{
@@ -26,7 +27,7 @@ export class RoomStore {
       for(const saved of data.rooms){
         if(this.now()-saved.updatedAt>86400000)continue;
         const {engine,...room}=saved;
-        room.players=room.players.map(p=>p?{...p,online:Boolean(p.bot)}:null);
+        room.players=room.players.map(p=>p?{...p,online:Boolean(p.bot),reviewing:false}:null);
         try{room.settings=normalizeSettings(room.mode,{...room.settings,botLevel:room.settings?.botLevel??'high'});room.engine=engine?createEngine(room.mode,{saved:engine}):null;}catch(error){this.quarantined.push({...saved,quarantineReason:error.message});continue;}
         room.deadline=null;room.botDeadline=null;room.offlineDeadline=null;this.rooms.set(room.code,room);
       }
@@ -40,15 +41,17 @@ export class RoomStore {
   public(room,seat){
     let game;try{game=room.engine?.view(seat)||null;}catch(error){if(error.name!=='McrCoreError')throw error;room.engine.pause(error);this.mark(room);game=room.engine.view(seat);}
     if(game&&['settlement','finished'].includes(game.phase))game.advice=adviceFor(room,seat);
+    if(game)game.replay=replayInfo(room.engine);
     const privateResponse=game?.phase==='reaction'&&!game.options.length;
     if(privateResponse){game.phase='waiting';game.turn=null;}
     return {code:room.code,mode:room.mode,settings:room.settings,host:room.host,you:seat,revision:room.revision,deadline:privateResponse?null:room.deadline,serverTime:this.now(),
-      players:room.players.map((p,i)=>p?{seat:i,name:p.name,online:p.online,ready:p.ready,bot:Boolean(p.bot),auto:Boolean(p.auto)}:null),
+      players:room.players.map((p,i)=>p?{seat:i,name:p.name,online:p.online,ready:p.ready,bot:Boolean(p.bot),auto:Boolean(p.auto),reviewing:Boolean(p.reviewing)}:null),
       game};
   }
-  mark(room){syncRoundReview(room);room.revision++;room.updatedAt=this.now();this.updateDeadline(room);this.save();}
+  mark(room){if(room.engine?.phase!=='settlement')for(const p of room.players)if(p)p.reviewing=false;syncRoundReview(room);room.revision++;room.updatedAt=this.now();this.updateDeadline(room);this.save();}
   updateDeadline(room){
     if(!room.engine||['finished','paused'].includes(room.engine.phase)||!room.players.some(p=>p&&!p.bot&&p.online)){room.deadline=null;room.botDeadline=null;room.offlineDeadline=null;return;}
+    if(room.engine.phase==='settlement'&&room.players.some(p=>p&&!p.bot&&p.online&&p.reviewing)){room.deadline=null;return;}
     if(room.decision!==room.engine.decisionKey||!room.deadline){
       room.decision=room.engine.decisionKey;
       room.deadline=this.now()+(room.engine.phase==='reaction'?this.responseMs:room.engine.phase==='settlement'?90000:this.turnMs);
@@ -81,14 +84,24 @@ export class RoomStore {
   resume(code,token){
     const room=this.rooms.get(String(code));if(!room)throw new Error('房间已结束或已过期');
     const seat=room.players.findIndex(p=>p&&!p.bot&&safeToken(p.token,token));if(seat<0)throw new Error('重连凭证失效，请重新加入');
-    room.players[seat].online=true;this.mark(room);return {room,seat,token:room.players[seat].token};
+    room.players[seat].online=true;room.players[seat].reviewing=false;this.mark(room);return {room,seat,token:room.players[seat].token};
   }
-  disconnect(code,seat){const room=this.rooms.get(code);if(!room||!room.players[seat]||room.players[seat].bot)return;room.players[seat].online=false;this.mark(room);if(room.engine&&room.deadline)room.offlineDeadline=this.now()+this.offlineMs;}
+  disconnect(code,seat){const room=this.rooms.get(code);if(!room||!room.players[seat]||room.players[seat].bot)return;room.players[seat].online=false;room.players[seat].reviewing=false;this.mark(room);if(room.engine&&room.deadline)room.offlineDeadline=this.now()+this.offlineMs;}
+  getReplay(code,seat,id){
+    const room=this.rooms.get(code),player=room?.players[seat];
+    if(!player||player.bot)throw new Error('请先加入房间');
+    const replay=typeof id==='string'?completedReplay(room.engine,id):null;
+    if(!replay)throw new Error('这局还没打完，或已经没有这局的记录');
+    if(room.engine.phase==='settlement'&&id===room.engine.roundKey&&room.engine.options(seat).some(o=>o.kind==='continue')){player.reviewing=true;this.mark(room);}
+    return {...replay,names:room.players.map(p=>p?.name||''),you:seat};
+  }
   command(code,seat,message){
     const room=this.rooms.get(code);if(!room||!room.players[seat])throw new Error('请先加入房间');
     const player=room.players[seat];
     if(player.bot)throw new Error('机器人座位由系统控制');
-    if(message.type==='seat'){
+    if(message.type==='replay-close'){
+      player.reviewing=false;
+    }else if(message.type==='seat'){
       if(room.engine)throw new Error('请在开局前选择座位');
       const target=message.seat;
       if(!Number.isInteger(target)||target<0||target>3)throw new Error('请选择有效座位');
@@ -115,6 +128,7 @@ export class RoomStore {
       room.engine=createEngine(room.mode,{names:room.players.map(p=>p.name),...room.settings});
     }else if(message.type==='action'){
       if(!room.engine)throw new Error('对局尚未开始');
+      if(player.reviewing&&message.choice==='continue')throw new Error('先关闭复盘，再开始下一局');
       try{
         const view=room.engine.view(seat),review=syncRoundReview(room);
         const observation=message.decision===view.decision?analyzeDecision(view,seat,message.choice):null;
@@ -151,7 +165,7 @@ export class RoomStore {
     }else throw new Error('未知操作');
     this.mark(room);return room;
   }
-  robot(room,seat,any=false){const p=room.players[seat];return Boolean(p&&(p.bot||p.auto||(any&&!p.online)));}
+  robot(room,seat,any=false){const p=room.players[seat];return Boolean(p&&!(p.reviewing&&p.online&&room.engine?.phase==='settlement')&&(p.bot||p.auto||(any&&!p.online)));}
   close(){this.closed=true;this.botPool.close();}
   tick(){
     const changed=[];
@@ -176,7 +190,7 @@ export class RoomStore {
           // Auto-play humans keep the score sheet on screen for the grace period before the next round starts.
           const p=room.players[seat],settling=room.engine.phase==='settlement';
           const robot=p&&((botDue&&(p.bot||(p.auto&&!settling)))||(offlineDue&&!p.bot&&(!p.online||(p.auto&&settling))));
-          if(!robot||!room.engine.options(seat).length)continue;
+          if(!robot||(settling&&p.reviewing&&p.online)||!room.engine.options(seat).length)continue;
           if(room.mode==='mcr'){
             const key=`${room.code}:${decision}:${seat}`;
             if(!this.botPending.has(key)){

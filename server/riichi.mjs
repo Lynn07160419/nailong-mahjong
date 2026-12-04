@@ -2,6 +2,7 @@ import Majiang from '@kobalab/majiang-core';
 import {chineseLabel} from '../game/labels.js';
 import { randomInt } from 'node:crypto';
 import { compactCodes, meldCodes, tileName, WINDS } from '../game/tiles.js';
+import {startReplay,recordReplay,finishReplay} from './replay.mjs';
 
 export const RIICHI_RULE = Majiang.rule({ '赤牌': {m:0,p:0,s:0}, '場数':2, '延長戦方式':0 });
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -15,6 +16,39 @@ class NetworkGame extends Majiang.Game {
     this.epoch = 0;
     this.history = [];
     this.message = null;
+  }
+  replayState(result=null){
+    const m=this._model,wins=(this._paipu.log.at(-1)||[]).flatMap(e=>e.hule?[e.hule]:[]);
+    return {turn:m.lunban<0?null:m.player_id[m.lunban],dealer:m.player_id[0],remaining:m.shan.paishu,dora:[...m.shan.baopai],players:Array.from({length:4},(_,seat)=>{
+      const l=m.player_id.indexOf(seat),p=m.shoupai[l],win=wins.findLast(w=>w.l===l),hand=compactCodes(win?.shoupai||p.toString());
+      const drawn=p._zimo?.length===2&&!win?hand.length-1:null;
+      const melds=p._fulou.map(s=>({kind:meldCodes(s).length===4?'kong':'meld',tiles:meldCodes(s),concealed:!/[+=-]/.test(s),added:/[+=-]\d$/.test(s),from:/[+=-]/.test(s)?m.player_id[(l+'_+=-'.indexOf(s.match(/[+=-]/)[0]))%4]:null}));
+      // A robbed added kong remains a pong; the fourth tile belongs to the winner.
+      if(this._hule_option==='qianggang'&&wins.some(w=>w.baojia===l)){
+        const meld=melds.findLast(m=>m.added);if(meld){meld.tiles.pop();meld.kind='meld';meld.added=false;}
+      }
+      return {seat,wind:WINDS[l],hand,drawn,melds,river:m.he[l]._pai.map(c=>({code:c.slice(0,2),called:/[+=-]$/.test(c),riichi:c.includes('*')})),flowers:[],score:m.defen[seat]+(result?.fenpei?.[l]||0),missing:null,won:Boolean(win),riichi:Boolean(p.lizhi)};
+    })};
+  }
+  add_paipu(paipu){
+    super.add_paipu(paipu);
+    const type=Object.keys(paipu)[0],item=paipu[type],m=this._model;
+    if(type==='qipai'){
+      startReplay(this,{id:`jp:${this._paipu.log.length}`,mode:'riichi',round:`${WINDS[m.zhuangfeng]} ${m.jushu+1} 局${m.changbang?`，${m.changbang} 本场`:''}`},this.replayState());return;
+    }
+    const seat=item.l===undefined?null:m.player_id[item.l];let event;
+    if(['zimo','gangzimo'].includes(type))event={type:'draw',seat,tile:item.p.slice(0,2),source:type==='gangzimo'?'kong':'normal'};
+    if(type==='dapai')event={type:'discard',seat,tile:item.p.slice(0,2),drawn:item.p.includes('_'),riichi:item.p.includes('*')};
+    if(type==='fulou'){
+      const tiles=meldCodes(item.m),kind=tiles.length===4?'kong':new Set(tiles).size===1?'pong':'chi';
+      event={type:kind,seat,tiles,kind:'open',from:m.player_id[(item.l+'_+=-'.indexOf(item.m.match(/[+=-]/)[0]))%4]};
+    }
+    if(type==='gang')event={type:'kong',seat,tiles:meldCodes(item.m),kind:/[+=-]/.test(item.m)?'added':'concealed'};
+    if(type==='kaigang')event={type:'dora',seat:null,tile:item.baopai};
+    if(type==='hule')event={type:'win',seat,from:item.baojia===null?null:m.player_id[item.baojia],tile:compactCodes(item.shoupai).at(-1),robKong:this._hule_option==='qianggang',detail:item.damanguan?`${item.damanguan} 倍役满，${item.defen} 点`:`${item.fanshu} 番 ${item.fu||0} 符，${item.defen} 点`};
+    if(type==='pingju')event={type:'end',seat:null,text:chineseLabel(item.name)};
+    if(event)recordReplay(this,event,this.replayState(['hule','pingju'].includes(type)?item:null));
+    if(type==='pingju'||(type==='hule'&&!this._hule.length))finishReplay(this,type==='hule'?(item.baojia===null?'自摸':'荣和'):chineseLabel(item.name));
   }
   call_players(type, messages) {
     this._status = type;
@@ -109,8 +143,14 @@ export class RiichiGame {
     if(action.decision!==this.decisionKey)throw new Error('牌局已更新，请重新选择');
     const option=this.options(seat).find(o=>o.id===action.choice);
     if(!option)throw new Error('当前不能执行这个操作');
+    this.recordResponse(seat,option);
     this.game._reply[seat]=option.reply;
     this.pump();
+  }
+  recordResponse(seat,option){
+    if(this.phase!=='reaction'||!option)return;
+    const g=this.game,m=g._model;
+    recordReplay(g,{type:'response',seat,choice:option.label,tile:g._status==='gang'?g._gang[0]+g._gang.at(-1):g._dapai.slice(0,2),from:m.player_id[m.lunban],available:this.options(seat).filter(o=>o.kind!=='pass').map(o=>o.label)},g.replayState());
   }
   timeout() {
     const g=this.game;
@@ -118,6 +158,7 @@ export class RiichiGame {
       if(g._reply[i])continue;
       const options=this.options(i);
       const option=options.find(o=>o.kind==='win')||options.find(o=>o.kind==='pass')||options.filter(o=>o.kind==='discard').at(-1)||options[0];
+      this.recordResponse(i,option);
       g._reply[i]=option?.reply||{};
     }
     this.pump();

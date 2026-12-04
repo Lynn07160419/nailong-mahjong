@@ -31,7 +31,7 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
       if(base&&path===base){res.writeHead(308,{Location:base+'/'});return res.end();}
       if(base&&!path.startsWith(base+'/')){res.writeHead(404);return res.end();}
       path=path.slice(base.length)||'/';
-      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'3.4.7'}));}
+      if(path==='/api/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,version:'3.5.0'}));}
       if(path==='/api/visits')return await collectVisit(req,res,{traffic,base,trustLocalProxy});
       if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
       if(path==='/')path='/index.html';
@@ -69,6 +69,10 @@ export function createMahjongServer({dataDir=process.env.DATA_DIR||resolve(ROOT,
           s={code:joined.room.code,seat:joined.seat};sessions.set(socket,s);
           send(socket,{type:'session',code:s.code,seat:s.seat,token:joined.token});
           send(socket,{type:'ack',requestId:message.requestId,revision:joined.room.revision});broadcast(s.code);
+        }else if(message.type==='replay'){
+          if(!s)throw new Error('请先创建或加入房间');
+          const replay=store.getReplay(s.code,s.seat,message.id);
+          send(socket,{type:'ack',requestId:message.requestId,replay});broadcast(s.code);
         }else if(message.type==='emote'){
           if(!s)throw new Error('请先创建或加入房间');
           const id=message.id;if(!Number.isInteger(id)||id<0||id>=EMOTES)throw new Error('没有这个表情');
