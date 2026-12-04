@@ -1,0 +1,48 @@
+{
+  "version": "3.5.0",
+  "url": "http://39.96.206.228:8444/",
+  "time": "2026-12-04T12:58:45.430Z",
+  "files": [
+    "index.html",
+    "game/app.js",
+    "game/rules.js",
+    "game/replay.js",
+    "game/replay-view.js",
+    "game/replay.css"
+  ],
+  "reports": [
+    {
+      "mode": "sichuan",
+      "actions": 82,
+      "steps": 141,
+      "draws": 55,
+      "bytes": 34465,
+      "privateUntilEnd": true,
+      "onlyRequesterReceived": true,
+      "finalHandsAndScoresMatch": true,
+      "previousRoundAvailable": true
+    },
+    {
+      "mode": "riichi",
+      "actions": 44,
+      "steps": 78,
+      "draws": 34,
+      "bytes": 20820,
+      "privateUntilEnd": true,
+      "onlyRequesterReceived": true,
+      "finalHandsAndScoresMatch": true,
+      "previousRoundAvailable": true
+    },
+    {
+      "mode": "mcr",
+      "actions": 120,
+      "steps": 219,
+      "draws": 91,
+      "bytes": 52354,
+      "privateUntilEnd": true,
+      "onlyRequesterReceived": true,
+      "finalHandsAndScoresMatch": true,
+      "previousRoundAvailable": true
+    }
+  ]
+}
