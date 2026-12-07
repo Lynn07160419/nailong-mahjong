@@ -35,6 +35,23 @@ async function setup(t, options = {}) {
 }
 const gift = (requestId, extra = {}) => ({ action: 'add', requestId, type: 'nai', color: 'red', x: 50, y: 40, size: 1, rotation: 0, name: '小林', message: '圣诞快乐，祝你天天开心！', ...extra });
 
+test('静态素材可校验缓存，页面与个人接口始终重新读取', async t => {
+  const { base } = await setup(t);
+  for (const path of ['/snow.js', '/vendor/three/three.core.js', '/assets/ui/naiwa.webp']) {
+    const first = await fetch(base + path), etag = first.headers.get('etag');
+    assert.equal(first.status, 200); assert.ok(etag); await first.arrayBuffer();
+    const cached = await fetch(base + path, { headers: { 'If-None-Match': etag } });
+    assert.equal(cached.status, 304); assert.equal(await cached.text(), '');
+    const stale = await fetch(base + path, { headers: { 'If-None-Match': '"old-version"' } });
+    assert.equal(stale.status, 200); await stale.arrayBuffer();
+  }
+  for (const path of ['/', '/?tree=shared', '/api/session', '/api/tree?tree=shared']) {
+    const response = await fetch(base + path, { headers: { 'If-None-Match': '*' } });
+    assert.equal(response.status, 200); assert.equal(response.headers.get('etag'), null);
+    assert.match(response.headers.get('cache-control'), /no-store/); await response.arrayBuffer();
+  }
+});
+
 test('两个访客共享留言，只有作者能改动，爱心可取消且不会重复累计', async t => {
   const { request, visitor } = await setup(t);
   const alice = await visitor(), bob = await visitor();

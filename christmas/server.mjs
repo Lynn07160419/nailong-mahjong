@@ -201,6 +201,12 @@ export function createChristmasServer({
       if (publicName === 'index.html' && req.method === 'GET') identities.resolve(req, res);
       const cacheControl = publicName === 'index.html' ? 'private, no-store' : 'no-cache';
       res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+      if (publicName !== 'index.html') {
+        const etag = `W/"${info.size.toString(16)}-${info.mtimeMs.toString(16)}"`;
+        res.setHeader('ETag', etag); res.setHeader('Cache-Control', cacheControl);
+        const matches = (req.headers['if-none-match'] || '').split(',').some(value => value.trim() === '*' || value.trim().replace(/^W\//, '') === etag.slice(2));
+        if (matches) { res.writeHead(304); return res.end(); }
+      }
       if (publicName === 'index.html' && url.searchParams.has('tree')) {
         const tree = store.tree(selectedTree(url)), escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
         const title = escape(tree.name), description = escape(`来${tree.owner_name || '奶蛙'}的树上，挂一份装饰，留一句祝福。`);
