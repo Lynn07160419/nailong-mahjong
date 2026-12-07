@@ -1,0 +1,28 @@
+[Unit]
+Description=Naiwa Christmas Tree
+After=network.target
+
+[Service]
+Type=simple
+User=christmas-tree
+Group=christmas-tree
+WorkingDirectory=/var/www/christmas-tree/current
+Environment=NODE_ENV=production
+Environment=CHRISTMAS_HOST=127.0.0.1
+Environment=CHRISTMAS_PORT=8809
+Environment=CHRISTMAS_DATA_DIR=/var/lib/christmas-tree
+Environment=CHRISTMAS_PUBLIC_ORIGIN=https://39.96.206.228:8449
+Environment=CHRISTMAS_SECURE_COOKIE=1
+ExecStart=/usr/bin/node /var/www/christmas-tree/current/christmas/server.mjs
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/christmas-tree
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

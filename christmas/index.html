@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101e2c">
+  <meta name="description" content="和奶蛙一起装饰圣诞树，把想说的话挂在星光里。">
+  <title>奶蛙的圣诞树 · 把心意挂在树上</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body data-theme="forest" data-appearance="dark">
+  <a class="skip-link" href="#tree-stage">跳到圣诞树</a>
+  <div class="winter-sky" aria-hidden="true"><div class="aurora"></div><div class="sky-stars"></div></div>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="奶蛙圣诞小屋首页"><img src="/assets/generated/little-nailong-round-head.png" alt="" width="36" height="36"><span>奶蛙圣诞小屋</span></a>
+    <nav aria-label="页面操作">
+      <button class="icon-button" id="music-button" aria-label="音乐" aria-pressed="false" title="音乐"><span data-icon="music"></span></button>
+      <button class="invite-button" id="share-button"><span data-icon="share"></span><span>邀请朋友</span></button>
+    </nav>
+  </header>
+  <main>
+    <section class="studio" aria-label="圣诞树装饰台">
+      <div class="introduction">
+        <p class="handwritten">Where little wishes glow.</p>
+        <h1>奶蛙的<span class="desktop-break"><br></span>圣诞树<span class="heading-spark" aria-hidden="true">✦</span></h1>
+        <p class="intro-copy">把想说的话，挂在星光里。</p>
+        <div class="intro-actions">
+          <button class="primary-button" data-write><span data-icon="mail"></span>写祝福</button>
+          <button class="text-button" data-decorate><span data-icon="brush"></span>给树添一点可爱</button>
+        </div>
+        <div class="tree-summary"><div class="mini-family" aria-hidden="true"><img src="/assets/generated/little-nailong-round-head.png" alt=""><img src="/assets/ui/naigou.webp" alt=""><img src="/assets/ui/naiji.webp" alt=""></div><p>已经挂上 <strong id="ornament-count">6</strong> 份心意</p></div>
+      </div>
+      <div class="tree-area">
+        <div class="tree-stage" id="tree-stage" tabindex="0" role="group" aria-label="奶蛙圣诞树，点挂件阅读祝福，拖动空白处转动树。" aria-describedby="stage-tip">
+          <div id="tree-art"></div>
+          <div class="ornaments" id="ornaments"></div>
+          <div id="placement-preview" class="placement-preview" hidden></div>
+          <button class="mascot mascot-nai" id="mascot" aria-label="和奶蛙打个招呼"><span class="santa-hat" aria-hidden="true"></span><img src="/assets/ui/naiwa.webp" alt="奶蛙" width="124" height="220" draggable="false"></button>
+          <img class="mascot-dog" src="/assets/ui/naigou.webp" alt="树下的奶狗" width="112" height="112" draggable="false">
+          <span class="mascot-speech" id="mascot-speech" role="status" hidden></span>
+        </div>
+        <div class="stage-caption"><span data-icon="spark"></span><span id="stage-tip">点一颗挂件，拆开一份心意</span><button class="text-button" id="cancel-placement" hidden>完成调整</button></div>
+        <div class="view-controls" role="group" aria-label="转动圣诞树"><button id="view-left" class="icon-button" aria-label="向左转动圣诞树">↶</button><span>拖动空白处，换个角度</span><button id="view-right" class="icon-button" aria-label="向右转动圣诞树">↷</button></div>
+        <div class="tree-status"><span id="connection-state" role="status">正在打开圣诞小屋…</span><button class="text-button" id="undo-last" hidden><span data-icon="rotate"></span>撤回上一步</button></div>
+      </div>
+      <div id="workshop-host">
+        <aside class="workshop" id="workshop" aria-labelledby="workshop-title">
+          <div class="workshop-heading"><h2 id="workshop-title">给树添一点可爱</h2><span data-icon="brush"></span></div>
+          <p class="section-hint">点一个，奶蛙帮你挂到空位。</p>
+          <div class="palette-tabs segmented" role="group" aria-label="挂件分类"><button data-category="family" aria-pressed="true">奶家出动</button><button data-category="holiday" aria-pressed="false">圣诞小物</button></div>
+          <div class="palette" id="palette"></div>
+          <div class="color-row" id="color-row" hidden><span>挂件颜色</span><div class="swatches" id="ornament-colors" role="group" aria-label="挂件颜色"></div></div>
+          <div class="theme-label"><h3>树的颜色</h3><span id="theme-name">圣诞松绿</span></div>
+          <div class="themes" role="group" aria-label="圣诞树配色">
+            <button data-theme-choice="forest" aria-label="圣诞松绿" aria-pressed="true"><span class="theme-circle forest"></span><span>松绿</span></button>
+            <button data-theme-choice="pink" aria-label="莓莓粉雪" aria-pressed="false"><span class="theme-circle pink"></span><span>莓粉</span></button>
+            <button data-theme-choice="blue" aria-label="蓝色冬日" aria-pressed="false"><span class="theme-circle blue"></span><span>冬蓝</span></button>
+          </div>
+          <div class="scene-tools" role="group" aria-label="场景效果">
+            <button id="snow-button" aria-pressed="true"><span data-icon="snow"></span>飘雪</button>
+            <button id="lights-button" aria-pressed="true"><span data-icon="light"></span>彩灯</button>
+            <button id="appearance-button" aria-pressed="false"><span data-icon="spark"></span><span>日间</span></button>
+          </div>
+          <button class="text-button help-button" id="help-button">怎么玩</button>
+        </aside>
+      </div>
+    </section>
+    <div id="messages-host">
+      <section class="messages-section" id="messages-section" aria-labelledby="messages-title">
+        <div class="messages-header"><div><h2 id="messages-title">树下的悄悄话 <span id="message-count">0</span></h2><p>有人把一份心意，留在这里。</p></div><div class="message-filters segmented" role="group" aria-label="留言筛选"><button data-filter="all" aria-pressed="true">所有留言</button><button data-filter="mine" aria-pressed="false">我的挂件</button></div></div>
+        <button class="new-messages text-button" id="new-messages" hidden>有新的祝福，点此看看</button>
+        <div class="messages" id="messages"></div>
+        <button class="text-button more-button" id="more-messages" hidden>再看一些留言</button>
+      </section>
+    </div>
+  </main>
+  <footer>和奶蛙一起，把普通的日子过得可爱一点。</footer>
+  <nav class="mobile-dock" aria-label="圣诞树操作">
+    <button data-decorate><span data-icon="brush"></span><span>装饰</span></button>
+    <button class="dock-primary" id="mobile-primary"><span data-icon="mail"></span><span>写祝福</span></button>
+    <button id="open-messages"><span data-icon="mail"></span><span>留言<span id="dock-count"></span></span></button>
+  </nav>
+  <dialog id="workshop-dialog" class="sheet-dialog" aria-labelledby="workshop-title"><span class="sheet-handle" aria-hidden="true"></span><button class="dialog-close icon-button" data-close aria-label="关闭装饰台"><span data-icon="close"></span></button><div id="workshop-sheet-body"></div></dialog>
+  <dialog id="messages-dialog" class="sheet-dialog messages-dialog" aria-labelledby="messages-title"><span class="sheet-handle" aria-hidden="true"></span><button class="dialog-close icon-button" data-close aria-label="关闭留言"><span data-icon="close"></span></button><div id="messages-sheet-body"></div></dialog>
+  <dialog id="compose-dialog" class="paper-dialog" aria-labelledby="compose-title">
+    <button class="dialog-close icon-button" data-close aria-label="收起，保留草稿"><span data-icon="close"></span></button>
+    <form id="wish-form">
+      <h2 id="compose-title" tabindex="-1" autofocus>把心意挂在树上</h2><p class="dialog-subtitle">选个小伙伴，替你保管这句祝福。</p>
+      <div class="form-characters" id="form-characters" role="group" aria-label="留言挂件"></div>
+      <div class="label-row"><label for="wish-message">想说的话</label><span id="char-count">0 / 160</span></div>
+      <textarea id="wish-message" name="message" rows="4" maxlength="160" placeholder="希望这个冬天，你的快乐不止圣诞这一天。" required></textarea>
+      <label for="wish-name">署名 <span class="optional">选填</span></label><input id="wish-name" name="name" maxlength="16" placeholder="圣诞小伙伴" autocomplete="nickname">
+      <p class="form-error" id="form-error" role="alert"></p>
+      <button class="primary-button full-width" type="submit" id="submit-wish"><span data-icon="plus"></span><span>挂上祝福</span></button>
+      <p class="form-footnote" id="draft-status">写到一半也没关系，下次打开接着写。</p>
+    </form>
+  </dialog>
+  <dialog id="detail-dialog" class="paper-dialog detail-dialog" aria-labelledby="detail-title">
+    <button class="dialog-close icon-button" data-close aria-label="关闭祝福"><span data-icon="close"></span></button>
+    <div id="detail-art" class="detail-art"></div><h2 id="detail-title" tabindex="-1" autofocus></h2><p id="detail-message" class="detail-message"></p><p id="detail-date" class="detail-date"></p>
+    <button class="heart-button" id="detail-heart"><span data-icon="heart"></span><span></span></button>
+    <div id="owner-controls" hidden>
+      <div class="owner-tools"><button class="text-button" id="edit-wish"><span data-icon="edit"></span>编辑祝福</button><button class="text-button" id="move-ornament"><span data-icon="brush"></span>调整挂件</button></div>
+      <button class="text-button remove-button" id="remove-ornament"><span data-icon="trash"></span>取下挂件</button>
+    </div><p class="form-error" id="detail-error" role="alert"></p>
+  </dialog>
+  <section id="adjust-tray" class="adjust-tray" aria-label="调整挂件" hidden>
+    <div class="adjust-heading"><strong>拖动挂件，放到喜欢的位置</strong><button class="text-button" id="finish-adjust">完成</button></div>
+    <label class="slider-label" for="size-control"><span>大小</span><input id="size-control" aria-label="大小" type="range" min="0.65" max="1.45" step="0.05"><output id="size-value" for="size-control"></output></label>
+    <label class="slider-label" for="rotation-control"><span>角度</span><input id="rotation-control" aria-label="角度" type="range" min="-60" max="60" step="1"><output id="rotation-value" for="rotation-control"></output></label>
+    <p class="adjust-status" id="adjust-status" role="status"></p>
+  </section>
+  <dialog id="help-dialog" class="paper-dialog" aria-labelledby="help-title">
+    <button class="dialog-close icon-button" data-close aria-label="关闭说明"><span data-icon="close"></span></button>
+    <h2 id="help-title">一起装饰这棵树</h2>
+    <ul class="help-list"><li><strong>挂一份可爱</strong><p>打开「装饰」，点一个挂件，奶蛙就会帮你挂好。也可以直接拖到树上。</p></li><li><strong>留一句心里话</strong><p>点「写祝福」，写好就能挂上。关闭窗口会保留草稿。</p></li><li><strong>拆开别人的心意</strong><p>点树上的挂件，读祝福、送爱心。再点爱心就能收回。自己的挂件可以编辑，取下后也能撤回。</p></li></ul>
+    <p class="help-keyboard">键盘：聚焦自己的挂件，用方向键移动；调整时聚焦树按回车自动找空位。Esc 收起窗口或结束调整。</p>
+    <button class="primary-button full-width" data-close>一起挂满它</button>
+  </dialog>
+  <dialog id="share-dialog" class="paper-dialog" aria-labelledby="share-title">
+    <button class="dialog-close icon-button" data-close aria-label="关闭邀请"><span data-icon="close"></span></button>
+    <h2 id="share-title">让朋友也来挂一份心意</h2><p class="dialog-subtitle" id="share-description">把地址发给朋友，一起装饰同一棵树。</p>
+    <label for="share-url">小屋地址</label><input id="share-url" readonly><button class="primary-button full-width" id="copy-link">复制邀请链接</button><p id="share-status" role="status"></p>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-message"></span><button id="toast-action" hidden></button></div>
+  <noscript><p class="no-script">请开启 JavaScript，和奶蛙一起装饰圣诞树。</p></noscript>
+</body>
+</html>
