@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { createReadStream, existsSync, readFileSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, realpathSync } from 'node:fs';
 import { mkdir, writeFile, rename, stat } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -256,14 +256,15 @@ export function createChristmasServer({
   };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(resolve(process.argv[1])) && realpathSync(resolve(process.argv[1])) === fileURLToPath(import.meta.url)) {
   const app = createChristmasServer();
   const host = process.env.CHRISTMAS_HOST || '0.0.0.0';
   const port = Number(process.env.CHRISTMAS_PORT || 4175);
   app.server.listen(port, host, () => {
-    console.log(`奶蛙圣诞树 Local: http://127.0.0.1:${port}/`);
+    const boundPort = app.server.address().port;
+    console.log(`奶蛙圣诞树 Local: http://127.0.0.1:${boundPort}/`);
     const address = host === '0.0.0.0' && localAddress(networkInterfaces());
-    if (address) console.log(`Network: http://${address}:${port}/`);
+    if (address) console.log(`Network: http://${address}:${boundPort}/`);
   });
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => { await app.close(); process.exit(0); });
 }

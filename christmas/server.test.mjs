@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, writeFile, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createChristmasServer } from './server.mjs';
 
 async function setup(t, options = {}) {
@@ -305,4 +307,29 @@ test('响应丢失后的重试保留同一挂件，并能保存后来修改的�
   assert.deepEqual([saved.data.ornaments[0].message, saved.data.ornaments[0].type, saved.data.ornaments[0].color], ['后来补上的心意', 'egg', 'gold']);
   assert.equal((await request('/api/action', alice, { action: 'edit', id, type: 'unknown' })).response.status, 400);
   assert.equal((await request('/api/tree', alice)).data.ornaments[0].type, 'egg');
+});
+
+test('生产current软链接启动会监听HTTP端口，而不是提前退出', { timeout: 10000 }, async t => {
+  const temp = await mkdtemp(join(tmpdir(), 'naiwa-launch-'));
+  const current = join(temp, 'current');
+  await symlink(fileURLToPath(new URL('../', import.meta.url)), current, 'dir');
+  const child = spawn(process.execPath, [join(current, 'christmas/server.mjs')], {
+    env: { ...process.env, CHRISTMAS_HOST: '127.0.0.1', CHRISTMAS_PORT: '0', CHRISTMAS_DATA_DIR: join(temp, 'data') },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) { const exited = once(child, 'exit'); child.kill('SIGTERM'); await exited; }
+    await rm(temp, { recursive: true, force: true });
+  });
+  const base = await new Promise((resolve, reject) => {
+    let stdout = '', stderr = '';
+    child.stdout.on('data', chunk => { stdout += chunk; const match = stdout.match(/Local: (http:\/\/127\.0\.0\.1:\d+)\//); if (match) resolve(match[1]); });
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('error', reject);
+    child.once('exit', code => reject(new Error(`服务在监听前退出 (${code}): ${stderr}`)));
+  });
+  const response = await fetch(base + '/api/tree');
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).revision, 0);
+  assert.equal(child.exitCode, null);
 });
