@@ -18,7 +18,7 @@ const files = [
   ...['index.html', 'styles.css', 'app.js', 'personal.js', 'motion.js', 'art.js', 'shared.js', 'scene3d.js', 'server.mjs', 'store.mjs', 'identity.mjs', 'favicon.svg'].map(name => 'christmas/' + name),
   ...new Set(Object.values(TYPES).map(item => item.image?.slice(1)).filter(Boolean)),
   'assets/ui/icon-64.png',
-  'christmas/deploy/christmas-tree.service', 'christmas/deploy/christmas-tree.conf',
+  'christmas/deploy/christmas-tree.service', 'christmas/deploy/christmas-tree.conf', 'christmas/deploy/christmas-tree-port-8449.conf',
 ];
 await mkdir(destination, { recursive: true });
 for (const name of files) { await mkdir(dirname(resolve(destination, name)), { recursive: true }); await copyFile(resolve(root, name), resolve(destination, name)); }

@@ -52,13 +52,15 @@ npm run test:christmas
 
 ## 发布
 
-生产独立服务使用 `deploy/` 中的 systemd 与 Nginx 配置：公网入口为 https://39.96.206.228:8448/christmas/ ，上游仅监听127.0.0.1:8809，数据单独保存于 `/var/lib/christmas-tree`。发布目录为 `/var/www/christmas-tree/releases/<version>`，通过 `current` 软链接切换版本。复用服务器已有证书和续期机制。
+生产独立服务使用 `deploy/` 中的 systemd 与 Nginx 配置：公网入口为 https://39.96.206.228:8449/ ，打开根地址即进入奶蛙圣诞树。上游仅监听127.0.0.1:8809，数据单独保存于 `/var/lib/christmas-tree`。发布目录为 `/var/www/christmas-tree/releases/<version>`，通过 `current` 软链接切换版本。复用服务器已有证书和续期机制。
 
 ```sh
 node christmas/release.mjs /tmp/naiwa-christmas-release
 ```
 
-生成只含本项目运行文件、原有角色素材、锁定的Three.js依赖与SHA256清单的发布包。上传后先验证清单，再 `npm ci --omit=dev --ignore-scripts`。首次发布创建专用用户 `christmas-tree` 及其数据目录，安装unit，并在现有HTTPS8448 server中include独立的christmas-tree.conf位置片段（仅匹配/christmas/）；`nginx -t`通过后才reload。
+生成只含本项目运行文件、原有角色素材、锁定的Three.js依赖与SHA256清单的发布包。上传后先验证清单，再 `npm ci --omit=dev --ignore-scripts`。首次发布创建专用用户 `christmas-tree` 及其数据目录，安装unit及独立的 `christmas-tree-port-8449.conf`；`nginx -t`通过后才reload。阿里云北京安全组 `sg-2zehp6dzhu0301ay6pu5` 对公网放行TCP8449这一端口。
+
+旧的 https://39.96.206.228:8448/christmas/ 保留 `christmas-tree.conf` 兼容入口，与新入口使用同一个服务和数据库，已发出的邀请链接继续有效。新生成的分享链接统一指向8449。旧入口不强制跳转，以保留原浏览器中的未提交草稿；已保存的树、留言和账号在两处一致。同一IP的登录Cookie不区分端口，已有登录可延续；浏览器本地草稿按来源隔离。
 
 由JSON版升级时，先停旧christmas-tree服务，再备份完整数据目录，记录旧JSON哈希、revision与挂件数；切换current及unit后启动新版本进行一次性迁移。验收 `PRAGMA integrity_check`、`foreign_key_check`、shared内容数与原JSON哈希。其他站点不需要重启。
 
