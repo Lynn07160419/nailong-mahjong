@@ -1164,6 +1164,9 @@ body[data-personal-tree="true"] #tree-title {
 .music-label {
   display:none;
 }
+.mobile-title-tail {
+  display:none;
+}
 .scene-tools .music-label {
   display:inline;
 }
@@ -1445,6 +1448,9 @@ body[data-personal-tree="true"] #tree-title {
   }
 }
 @media(max-width:900px) {
+  .mobile-title-tail {
+    display:inline;
+  }
   .account-button {
     font-size:.75rem;
     padding-inline:9px;

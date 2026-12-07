@@ -61,7 +61,8 @@ export function createPersonalExperience({ treeId, landing, getState, onIdentity
       if (own) {
         const edit = document.createElement('button'); edit.className = 'title-edit'; edit.textContent = name;
         edit.setAttribute('aria-label', '修改树名，当前：' + name); edit.addEventListener('click', () => openAccount(true)); title.replaceChildren(edit);
-      } else title.textContent = name;
+      } else if (landing) title.innerHTML = `你的<span class="desktop-break"><br></span>圣诞树<span class="mobile-title-tail">，${session.user ? '已经种好' : '等你来种'}</span>`;
+      else title.textContent = name;
       document.body.classList.toggle('long-tree-title', [...name].length > 14);
       document.title = name + ' · 奶蛙圣诞小屋';
     }
