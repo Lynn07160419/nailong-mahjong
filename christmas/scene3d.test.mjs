@@ -7,7 +7,7 @@ const root = process.cwd();
 const threeURL = pathToFileURL(path.join(root, 'node_modules/three/build/three.module.js')).href;
 const THREE = await import(threeURL);
 let source = await fs.readFile(path.join(root, 'christmas/scene3d.js'), 'utf8');
-source = source.replace("'/vendor/three/three.module.js'", JSON.stringify(threeURL));
+source = source.replace("'./vendor/three/three.module.js'", JSON.stringify(threeURL));
 for (const name of ['shared', 'art']) source = source.replace(`'./${name}.js'`, JSON.stringify(pathToFileURL(path.join(root, `christmas/${name}.js`)).href));
 const { createTreeSurfacePicker } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 const treePoint = (x, y) => ({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 });

@@ -60,7 +60,7 @@ export function createChristmasServer({
   if (publicOrigin) {
     const url = new URL(publicOrigin);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('CHRISTMAS_PUBLIC_ORIGIN 必须是 HTTP 或 HTTPS 网站地址');
-    publicUrl = url.origin + '/';
+    publicUrl = url.origin + url.pathname.replace(/\/?$/, '/');
   }
   let state = { version: 1, revision: 0, ornaments: [] };
   if (existsSync(file)) {

@@ -333,3 +333,28 @@ test('生产current软链接启动会监听HTTP端口，而不是提前退出', 
   assert.equal((await response.json()).revision, 0);
   assert.equal(child.exitCode, null);
 });
+
+test('HTTPS子路径发布保留邀请路径，所有页面相对素材在反代路径下可加载', async t => {
+  const app = await setup(t, { publicOrigin: 'https://tree.example.com/christmas/' });
+  assert.deepEqual((await app.request('/api/share')).data, { url: 'https://tree.example.com/christmas/' });
+  const proxy = http.createServer((req, res) => {
+    if (req.url === '/christmas') { res.writeHead(308, { Location: '/christmas/' }); res.end(); return; }
+    if (!req.url.startsWith('/christmas/')) { res.writeHead(404); res.end(); return; }
+    const upstream = http.request(new URL(req.url.slice('/christmas'.length), app.base), { method: req.method, headers: req.headers }, response => { res.writeHead(response.statusCode, response.headers); response.pipe(res); });
+    upstream.on('error', () => { res.writeHead(502); res.end(); }); req.pipe(upstream);
+  });
+  await new Promise(done => proxy.listen(0, '127.0.0.1', done));
+  t.after(() => new Promise(done => proxy.close(done)));
+  const base = `http://127.0.0.1:${proxy.address().port}/christmas/`;
+  const page = await fetch(base), html = await page.text();
+  assert.equal(page.status, 200);
+  const resources = [...new Set([...html.matchAll(/(?:src|href)="(\.\/[^\"]+)"/g)].map(match => match[1]))];
+  assert.ok(resources.includes('./app.js'));
+  for (const resource of [...resources, './scene3d.js', './shared.js', './motion.js', './vendor/three/three.module.js', './vendor/three/three.core.js']) {
+    const url = new URL(resource, base); assert.ok(url.pathname.startsWith('/christmas/'));
+    const response = await fetch(url); assert.equal(response.status, 200, url.pathname); await response.arrayBuffer();
+  }
+  const visitor = await fetch(base + 'api/tree'); const cookie = visitor.headers.get('set-cookie').split(';')[0]; await visitor.json();
+  const added = await fetch(base + 'api/action', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie, Origin: new URL(base).origin }, body: JSON.stringify(gift('nested-proxy')) });
+  assert.equal(added.status, 200); assert.equal((await added.json()).ornaments.length, 1);
+});

@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#101e2c">
   <meta name="description" content="和奶蛙一起装饰圣诞树，把想说的话挂在星光里。">
   <title>奶蛙的圣诞树 · 把心意挂在树上</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.js"></script>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
 </head>
 <body data-theme="forest" data-appearance="dark">
   <a class="skip-link" href="#tree-stage">跳到圣诞树</a>
   <div class="winter-sky" aria-hidden="true"><div class="aurora"></div><div class="sky-stars"></div></div>
   <header class="site-header">
-    <a class="brand" href="/" aria-label="奶蛙圣诞小屋首页"><img src="/assets/generated/little-nailong-round-head.png" alt="" width="36" height="36"><span>奶蛙圣诞小屋</span></a>
+    <a class="brand" href="./" aria-label="奶蛙圣诞小屋首页"><img src="./assets/generated/little-nailong-round-head.png" alt="" width="36" height="36"><span>奶蛙圣诞小屋</span></a>
     <nav aria-label="页面操作">
       <button class="icon-button" id="music-button" aria-label="音乐" aria-pressed="false" title="音乐"><span data-icon="music"></span></button>
       <button class="invite-button" id="share-button"><span data-icon="share"></span><span>邀请朋友</span></button>
@@ -30,15 +30,15 @@
           <button class="primary-button" data-write><span data-icon="mail"></span>写祝福</button>
           <button class="text-button" data-decorate><span data-icon="brush"></span>给树添一点可爱</button>
         </div>
-        <div class="tree-summary"><div class="mini-family" aria-hidden="true"><img src="/assets/generated/little-nailong-round-head.png" alt=""><img src="/assets/ui/naigou.webp" alt=""><img src="/assets/ui/naiji.webp" alt=""></div><p>已经挂上 <strong id="ornament-count">6</strong> 份心意</p></div>
+        <div class="tree-summary"><div class="mini-family" aria-hidden="true"><img src="./assets/generated/little-nailong-round-head.png" alt=""><img src="./assets/ui/naigou.webp" alt=""><img src="./assets/ui/naiji.webp" alt=""></div><p>已经挂上 <strong id="ornament-count">6</strong> 份心意</p></div>
       </div>
       <div class="tree-area">
         <div class="tree-stage" id="tree-stage" tabindex="0" role="group" aria-label="奶蛙圣诞树，点挂件阅读祝福，拖动空白处转动树。" aria-describedby="stage-tip">
           <div id="tree-art"></div>
           <div class="ornaments" id="ornaments"></div>
           <div id="placement-preview" class="placement-preview" hidden></div>
-          <button class="mascot mascot-nai" id="mascot" aria-label="和奶蛙打个招呼"><span class="santa-hat" aria-hidden="true"></span><img src="/assets/ui/naiwa.webp" alt="奶蛙" width="124" height="220" draggable="false"></button>
-          <img class="mascot-dog" src="/assets/ui/naigou.webp" alt="树下的奶狗" width="112" height="112" draggable="false">
+          <button class="mascot mascot-nai" id="mascot" aria-label="和奶蛙打个招呼"><span class="santa-hat" aria-hidden="true"></span><img src="./assets/ui/naiwa.webp" alt="奶蛙" width="124" height="220" draggable="false"></button>
+          <img class="mascot-dog" src="./assets/ui/naigou.webp" alt="树下的奶狗" width="112" height="112" draggable="false">
           <span class="mascot-speech" id="mascot-speech" role="status" hidden></span>
         </div>
         <div class="stage-caption"><span data-icon="spark"></span><span id="stage-tip">点一颗挂件，拆开一份心意</span><button class="text-button" id="cancel-placement" hidden>完成调整</button></div>

@@ -1,4 +1,4 @@
-import { TYPES, COLORS, treePoint } from './shared.js';
+import { TYPES, COLORS, treePoint, BASE_PATH } from './shared.js';
 import { icon, ornamentArt, treeArt } from './art.js';
 import { reducedMotion, timing, animate, openDialog, closeDialog, bindDialogs, pulse, dialogSession } from './motion.js';
 
@@ -91,7 +91,7 @@ async function action(data) {
   pending++; updateConnection('正在保存…');
   let success = false;
   try {
-    const response = await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: AbortSignal.timeout(15000) });
+    const response = await fetch(BASE_PATH + 'api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: AbortSignal.timeout(15000) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error || '没有保存成功，请再试一次');
     acceptState(result); success = true; return result;
   } catch (error) {
@@ -102,9 +102,9 @@ async function action(data) {
 async function connect() {
   if (connecting || pageHidden) return; connecting = true; clearTimeout(connectTimer);
   try {
-    const response = await fetch('/api/tree', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+    const response = await fetch(BASE_PATH + 'api/tree', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
     if (!response.ok) throw new Error(); acceptState(await response.json()); updateConnection();
-    events?.close(); events = new EventSource('/api/events');
+    events?.close(); events = new EventSource(BASE_PATH + 'api/events');
     events.addEventListener('tree', event => { try { acceptState(JSON.parse(event.data)); } catch {} });
     events.onopen = () => { if (!pending) updateConnection(); };
     events.onerror = () => { if (!pageHidden) updateConnection('正在重新连接…', true); };
@@ -430,7 +430,7 @@ function renderMessages(force = false) {
     const index = chosen.indexOf(id); if (container.children[index] !== article) container.insertBefore(article, container.children[index] || null);
   }
   if (!chosen.length) {
-    let empty = container.querySelector('.empty-messages'); if (!empty) { empty = document.createElement('div'); empty.className = 'empty-messages'; empty.innerHTML = `<img src="/assets/ui/naidan.webp" alt="" width="55" height="55"><div><p>${filter === 'mine' ? '你的小挂件，就从这里开始。' : '第一句祝福，留给你。'}</p><button class="text-button">${filter === 'mine' ? '去装饰' : '写祝福'}</button></div>`; empty.querySelector('button').addEventListener('click', async () => { if (filter === 'mine') { await closeDialog($('#messages-dialog')); openWorkshop(); } else openCompose(); }); container.append(empty); }
+    let empty = container.querySelector('.empty-messages'); if (!empty) { empty = document.createElement('div'); empty.className = 'empty-messages'; empty.innerHTML = `<img src="${BASE_PATH}assets/ui/naidan.webp" alt="" width="55" height="55"><div><p>${filter === 'mine' ? '你的小挂件，就从这里开始。' : '第一句祝福，留给你。'}</p><button class="text-button">${filter === 'mine' ? '去装饰' : '写祝福'}</button></div>`; empty.querySelector('button').addEventListener('click', async () => { if (filter === 'mine') { await closeDialog($('#messages-dialog')); openWorkshop(); } else openCompose(); }); container.append(empty); }
   }
   $('.message-filters').hidden = !state.ornaments.length; $('#more-messages').hidden = messageIds.length <= visibleMessages;
 }
@@ -501,8 +501,8 @@ $('#mascot').addEventListener('click', event => {
   el.textContent = lines[Math.floor(Math.random() * lines.length)]; el.hidden = false; void animate(el, [{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }]);
   burst(event.clientX, event.clientY); speechTimer = setTimeout(async () => { await animate(el, [{ opacity: 1 }, { opacity: 0 }], timing.quick); if (speechToken === token) el.hidden = true; }, 2600);
 });
-let shareUrl = location.origin + '/';
-const shareReady = fetch('/api/share', { signal: AbortSignal.timeout(5000) }).then(response => response.ok ? response.json() : null).then(data => { if (data?.url) shareUrl = data.url; }).catch(() => {});
+let shareUrl = new URL(BASE_PATH, location.origin).href;
+const shareReady = fetch(BASE_PATH + 'api/share', { signal: AbortSignal.timeout(5000) }).then(response => response.ok ? response.json() : null).then(data => { if (data?.url) shareUrl = data.url; }).catch(() => {});
 $('#share-button').addEventListener('click', async () => {
   await shareReady;
   if (mobile.matches && navigator.share) { try { await navigator.share({ title: '奶蛙的圣诞树', text: '把想说的话，挂在星光里。', url: shareUrl }); return; } catch (error) { if (error.name === 'AbortError') return; } }

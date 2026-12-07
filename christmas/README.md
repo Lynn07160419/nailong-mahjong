@@ -44,12 +44,12 @@ npm run test:christmas
 
 ## 发布
 
-生产独立服务使用 `deploy/` 中的 systemd 与 Nginx 配置：公网 HTTPS8449，上游仅监听127.0.0.1:8809，数据单独保存于 `/var/lib/christmas-tree`。发布目录为 `/var/www/christmas-tree/releases/<version>`，通过 `current` 软链接切换版本。复用服务器已有证书和续期机制。
+生产独立服务使用 `deploy/` 中的 systemd 与 Nginx 配置：公网入口为 https://39.96.206.228:8448/christmas/ ，上游仅监听127.0.0.1:8809，数据单独保存于 `/var/lib/christmas-tree`。发布目录为 `/var/www/christmas-tree/releases/<version>`，通过 `current` 软链接切换版本。复用服务器已有证书和续期机制。
 
 ```sh
 node christmas/release.mjs /tmp/naiwa-christmas-release
 ```
 
-生成只含本项目运行文件、原有角色素材、锁定的Three.js依赖与SHA256清单的发布包。上传后先验证清单，再 `npm ci --omit=dev --ignore-scripts`。首次发布创建专用用户 `christmas-tree` 及其数据目录，安装 unit 和独立 Nginx 配置；`nginx -t`通过后才reload。更新或回滚仅切换本服务的current并重启本服务，保留数据目录。
+生成只含本项目运行文件、原有角色素材、锁定的Three.js依赖与SHA256清单的发布包。上传后先验证清单，再 `npm ci --omit=dev --ignore-scripts`。首次发布创建专用用户 `christmas-tree` 及其数据目录，安装 unit，并在现有HTTPS8448 server中include独立的christmas-tree.conf位置片段（仅匹配/christmas/）；`nginx -t`通过后才reload。更新或回滚仅切换本服务的current并重启本服务，保留数据目录。
 
 GitHub调研与设计记录见 [DESIGN.md](DESIGN.md)。本项目未复制调研项目的源码和图片。Three.js为MIT许可，依赖包内含LICENSE；八音盒实时合成公有领域《Jingle Bells》旋律。
