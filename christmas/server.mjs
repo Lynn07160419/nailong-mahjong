@@ -1,18 +1,19 @@
 import http from 'node:http';
 import { createReadStream, existsSync, readFileSync, realpathSync } from 'node:fs';
-import { mkdir, writeFile, rename, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { TYPES, COLORS, treePoint } from './shared.js';
+import { ChristmasStore } from './store.mjs';
+import { createIdentity } from './identity.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const ASSETS = new Set([...Object.values(TYPES).map(t => t.image).filter(Boolean), '/assets/ui/icon-64.png']);
-const PUBLIC = new Set(['index.html', 'app.js', 'styles.css', 'scene3d.js', 'shared.js', 'art.js', 'motion.js', 'favicon.svg']);
+const PUBLIC = new Set(['index.html', 'app.js', 'styles.css', 'scene3d.js', 'shared.js', 'art.js', 'motion.js', 'personal.js', 'favicon.svg']);
 const fail = (status, message) => Object.assign(new Error(message), { status });
-const hash = value => createHash('sha256').update(value).digest('hex');
 const text = (value, length, field, required = false) => {
   if (typeof value !== 'string') throw fail(400, `请填写${field}`);
   const result = value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim();
@@ -24,12 +25,6 @@ const number = (value, min, max) => {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) throw fail(400, '挂件位置或大小无效');
   return value;
 };
-const activeOrnaments = state => state.ornaments.filter(item => !item.deletedAt);
-function checkCapacity(state, owner) {
-  const active = activeOrnaments(state);
-  if (active.length >= 160) throw fail(409, '树上已经挂满啦，先取下一个自己的挂件吧');
-  if (active.filter(item => item.owner === owner).length >= 30) throw fail(409, '你已挂了 30 个，先取下一个再挂吧');
-}
 function localAddress(interfaces) {
   const virtual = /^(?:lo\d*$|utun|tun|tap|vpn|ppp|awdl|llw|bridge|br-|docker|veth|virbr|vmnet|vboxnet|vethernet|tailscale|zt|wg|ham|ipsec|gif|stf)/i;
   const candidates = [];
@@ -49,211 +44,184 @@ function localAddress(interfaces) {
 }
 
 export function createChristmasServer({
-  dataDir = process.env.CHRISTMAS_DATA_DIR || resolve(ROOT, '.data/christmas'),
-  rateLimit = 90,
-  publicOrigin = process.env.CHRISTMAS_PUBLIC_ORIGIN,
-  secureCookie = process.env.CHRISTMAS_SECURE_COOKIE === '1',
-  getNetworkInterfaces = networkInterfaces,
+  dataDir = process.env.CHRISTMAS_DATA_DIR || resolve(ROOT, '.data/christmas'), rateLimit = 90,
+  publicOrigin = process.env.CHRISTMAS_PUBLIC_ORIGIN, secureCookie = process.env.CHRISTMAS_SECURE_COOKIE === '1',
+  getNetworkInterfaces = networkInterfaces, now = Date.now, sessionMaxAge = 30 * 86400000, authRateLimit = 12,
+  trustProxy = process.env.CHRISTMAS_TRUST_PROXY === '1',
 } = {}) {
-  const file = resolve(dataDir, 'tree.json');
   let publicUrl;
   if (publicOrigin) {
     const url = new URL(publicOrigin);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('CHRISTMAS_PUBLIC_ORIGIN 必须是 HTTP 或 HTTPS 网站地址');
     publicUrl = url.origin + url.pathname.replace(/\/?$/, '/');
   }
-  let state = { version: 1, revision: 0, ornaments: [] };
-  if (existsSync(file)) {
-    state = JSON.parse(readFileSync(file, 'utf8'));
-    if (state.version !== 1 || !Array.isArray(state.ornaments) || !Number.isInteger(state.revision)) throw new Error('圣诞树存档格式不正确，已停止启动以保留原文件');
+  const store = new ChristmasStore(dataDir), identities = createIdentity({ store, secureCookie, now, sessionMaxAge, authRateLimit, trustProxy });
+  const streams = new Map(), rates = new Map();
+  function selectedTree(url) {
+    const id = url.searchParams.has('tree') ? url.searchParams.get('tree') : 'shared';
+    if (!id || url.searchParams.getAll('tree').length > 1 || !store.tree(id)) throw fail(404, '这棵圣诞树没有找到，请确认邀请链接');
+    return id;
   }
-  const streams = new Map();
-  const rates = new Map();
-  let queue = Promise.resolve();
-  const view = owner => ({
-    revision: state.revision,
-    ornaments: activeOrnaments(state).map(({ owner: creator, hearts, requestId, deletedAt, ...item }) => ({ ...item, mine: creator === owner, hearts: hearts.length, liked: hearts.includes(owner) })),
-  });
-  const broadcast = () => {
-    for (const [res, owner] of streams) {
-      if (res.writableLength > 256_000) { res.destroy(); streams.delete(res); continue; }
-      res.write(`event: tree\ndata: ${JSON.stringify(view(owner))}\n\n`);
+  function broadcast(treeIds) {
+    for (const [res, stream] of streams) {
+      if (!identities.valid(stream.identity) || res.writableLength > 256000) { res.end(); streams.delete(res); continue; }
+      if (treeIds.includes(stream.treeId)) res.write(`event: tree\ndata: ${JSON.stringify(store.view(stream.treeId, stream.identity))}\n\n`);
     }
-  };
-  const mutate = fn => {
-    const operation = queue.then(async () => {
-      const next = structuredClone(state);
-      const beforeCleanup = next.ornaments.length;
-      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-      next.ornaments = next.ornaments.filter(item => !item.deletedAt || Date.parse(item.deletedAt) > cutoff);
-      const changed = fn(next);
-      if (changed === false && beforeCleanup === next.ornaments.length) return;
-      next.revision++;
-      await mkdir(dataDir, { recursive: true });
-      await writeFile(file + '.tmp', JSON.stringify(next), { mode: 0o600 });
-      await rename(file + '.tmp', file);
-      state = next;
-      broadcast();
+  }
+  function closeRevoked(hashes) {
+    for (const [res, stream] of streams) if (hashes.includes(stream.identity.sessionHash) || hashes.includes(stream.identity.anonymousHash)) { res.end(); streams.delete(res); }
+  }
+  function capacity(treeId, owner) {
+    if (store.get('SELECT COUNT(*) AS count FROM ornaments WHERE tree_id = ? AND deleted_at IS NULL', treeId).count >= 160) throw fail(409, '树上已经挂满啦，先取下一个自己的挂件吧');
+    if (store.get('SELECT COUNT(*) AS count FROM ornaments WHERE tree_id = ? AND owner = ? AND deleted_at IS NULL', treeId, owner).count >= 30) throw fail(409, '你已挂了 30 个，先取下一个再挂吧');
+  }
+  function perform(treeId, identity, data) {
+    return store.transaction(() => {
+      const tree = store.tree(treeId), owner = identity.owner, isOwner = identity.user?.id === tree.owner_id;
+      const cleaned = store.run('DELETE FROM ornaments WHERE tree_id = ? AND deleted_at IS NOT NULL AND deleted_at <= ?', treeId, new Date(now() - 86400000).toISOString()).changes;
+      let changed = false, id = data.id;
+      if (data.action === 'settings') {
+        if (!isOwner) throw fail(403, '只有树主人可以设置这棵树');
+        const name = data.name === undefined ? tree.name : text(data.name, 32, '树的名字', true), theme = data.theme === undefined ? tree.theme : data.theme;
+        if (!['forest', 'pink', 'blue'].includes(theme)) throw fail(400, '请选择树的颜色');
+        changed = name !== tree.name || theme !== tree.theme; id = treeId;
+        if (changed) store.run('UPDATE trees SET name = ?, theme = ? WHERE id = ?', name, theme, treeId);
+      } else if (data.action === 'add') {
+        const requestId = text(data.requestId, 64, '请求编号', true);
+        const existing = store.get('SELECT id FROM ornaments WHERE tree_id = ? AND owner = ? AND request_id = ?', treeId, owner, requestId);
+        if (existing) id = existing.id;
+        else {
+          capacity(treeId, owner);
+          if (!Object.hasOwn(TYPES, data.type) || !COLORS.includes(data.color)) throw fail(400, '请选择一个挂件');
+          id = randomUUID();
+          store.insertOrnament(treeId, { id, owner, requestId, type: data.type, color: data.color, ...treePoint(number(data.x, 0, 100), number(data.y, 0, 100)), size: number(data.size, .65, 1.45), rotation: number(data.rotation, -60, 60), name: text(data.name, 16, '名字', true), message: text(data.message, 160, '留言'), createdAt: new Date(now()).toISOString() });
+          changed = true;
+        }
+      } else {
+        const item = typeof id === 'string' && store.get('SELECT * FROM ornaments WHERE id = ? AND tree_id = ?', id, treeId);
+        if (!item) throw fail(404, '这个挂件已经被取下了');
+        if (data.action === 'heart') {
+          if (item.deleted_at) throw fail(404, '这个挂件已经被取下了');
+          if (typeof data.liked !== 'boolean') throw fail(400, '爱心状态无效');
+          const liked = Boolean(store.get('SELECT 1 FROM hearts WHERE ornament_id = ? AND owner = ?', id, owner));
+          if (data.liked !== liked) {
+            if (data.liked) {
+              if (store.get('SELECT COUNT(*) AS count FROM hearts WHERE ornament_id = ?', id).count >= 5000) throw fail(409, '已经收到好多爱心啦');
+              store.run('INSERT INTO hearts VALUES (?, ?)', id, owner);
+            } else store.run('DELETE FROM hearts WHERE ornament_id = ? AND owner = ?', id, owner);
+            changed = true;
+          }
+        } else {
+          const mine = item.owner === owner;
+          if (!mine && !isOwner) throw fail(403, '只能修改自己的挂件');
+          if (data.action === 'remove') { if (!item.deleted_at) { store.run('UPDATE ornaments SET deleted_at = ? WHERE id = ?', new Date(now()).toISOString(), id); changed = true; } }
+          else if (data.action === 'restore') { if (item.deleted_at) { capacity(treeId, item.owner); store.run('UPDATE ornaments SET deleted_at = NULL WHERE id = ?', id); changed = true; } }
+          else if (data.action === 'edit') {
+            if (item.deleted_at) throw fail(404, '这个挂件已经被取下了');
+            if (!mine && ['name', 'message', 'type', 'color'].some(key => data[key] !== undefined)) throw fail(403, '树主人可以调整位置，留言和署名只能由作者修改');
+            const patch = {};
+            if (data.type !== undefined) { if (!Object.hasOwn(TYPES, data.type)) throw fail(400, '请选择一个挂件'); patch.type = data.type; }
+            if (data.color !== undefined) { if (!COLORS.includes(data.color)) throw fail(400, '请选择挂件颜色'); patch.color = data.color; }
+            if (data.message !== undefined) patch.message = text(data.message, 160, '留言');
+            if (data.name !== undefined) patch.name = text(data.name, 16, '名字', true);
+            if (data.x !== undefined || data.y !== undefined) Object.assign(patch, treePoint(number(data.x, 0, 100), number(data.y, 0, 100)));
+            if (data.size !== undefined) patch.size = number(data.size, .65, 1.45);
+            if (data.rotation !== undefined) patch.rotation = number(data.rotation, -60, 60);
+            const keys = Object.keys(patch).filter(key => patch[key] !== item[key]);
+            if (keys.length) { store.run(`UPDATE ornaments SET ${keys.map(key => key + ' = ?').join(', ')} WHERE id = ?`, ...keys.map(key => patch[key]), id); changed = true; }
+          } else throw fail(400, '不支持这个操作');
+        }
+      }
+      if (changed || cleaned) store.run('UPDATE trees SET revision = revision + 1 WHERE id = ?', treeId);
+      return { receipt: { action: data.action, id }, changed: Boolean(changed || cleaned) };
     });
-    queue = operation.catch(() => {});
-    return operation;
-  };
-  function session(req, res) {
-    let token = /(?:^|;\s*)naiwa_tree=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
-    if (!token || secureCookie) {
-      token ||= randomBytes(32).toString('hex');
-      res.setHeader('Set-Cookie', `naiwa_tree=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${secureCookie ? '; Secure' : ''}`);
-    }
-    return hash(token);
   }
   async function body(req) {
     if (!req.headers['content-type']?.startsWith('application/json')) throw fail(415, '请使用 JSON 请求');
     const chunks = []; let size = 0;
-    for await (const chunk of req) {
-      size += chunk.length;
-      if (size > 12_000) throw fail(413, '留言太长了');
-      chunks.push(chunk);
-    }
-    try {
-      const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
-      return parsed;
-    } catch { throw fail(400, '请求格式不正确'); }
+    for await (const chunk of req) { size += chunk.length; if (size > 12000) throw fail(413, '内容太长了'); chunks.push(chunk); }
+    try { const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')); if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(); return parsed; }
+    catch { throw fail(400, '请求格式不正确'); }
   }
-  function send(res, code, data) {
-    res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify(data));
-  }
-  function shareUrl(req) {
-    if (publicUrl) return publicUrl;
-    const url = new URL(`${req.socket.encrypted ? 'https' : 'http'}://${req.headers.host || 'localhost'}`);
-    if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw fail(400, '邀请地址无效');
-    const loopback = url.hostname === 'localhost' || url.hostname.endsWith('.localhost') || ['[::1]', '::1'].includes(url.hostname) || /^127\./.test(url.hostname);
-    if (loopback) {
-      const address = localAddress(getNetworkInterfaces());
-      if (address) {
-        url.hostname = address;
-        url.port ||= String(req.socket.localPort);
-      }
+  function send(res, code, data) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); }
+  function shareUrl(req, treeId, explicit) {
+    let url;
+    if (publicUrl) url = new URL(publicUrl);
+    else {
+      url = new URL(`${req.socket.encrypted ? 'https' : 'http'}://${req.headers.host || 'localhost'}`);
+      if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw fail(400, '邀请地址无效');
+      const loopback = url.hostname === 'localhost' || url.hostname.endsWith('.localhost') || ['[::1]', '::1'].includes(url.hostname) || /^127\./.test(url.hostname);
+      if (loopback) { const address = localAddress(getNetworkInterfaces()); if (address) { url.hostname = address; url.port ||= String(req.socket.localPort); } }
     }
-    return url.origin + '/';
+    if (explicit || treeId !== 'shared') url.searchParams.set('tree', treeId);
+    return url.href;
   }
   const server = http.createServer(async (req, res) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin');
     try {
-      const path = new URL(req.url, 'http://localhost').pathname;
+      const url = new URL(req.url, 'http://localhost'), path = url.pathname;
       if (path.startsWith('/api/')) {
-        if (req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host)) throw fail(403, '请从圣诞树页面操作');
-        if (path === '/api/share' && req.method === 'GET') return send(res, 200, { url: shareUrl(req) });
-        const owner = session(req, res);
-        if (path === '/api/tree' && req.method === 'GET') return send(res, 200, view(owner));
+        let originOkay = true;
+        if (req.headers.origin) { try { originOkay = new URL(req.headers.origin).host === req.headers.host; } catch { originOkay = false; } }
+        if (req.headers['sec-fetch-site'] === 'cross-site' || !originOkay) throw fail(403, '请从圣诞树页面操作');
+        if (path === '/api/share' && req.method === 'GET') { const treeId = selectedTree(url); return send(res, 200, { url: shareUrl(req, treeId, url.searchParams.has('tree')) }); }
+        const identity = identities.resolve(req, res);
+        if (path === '/api/session' && req.method === 'GET') return send(res, 200, identities.session(identity));
+        if (/^\/api\/auth\/(register|login|logout|recover)$/.test(path) && req.method === 'POST') {
+          const result = await identities.auth(path.split('/').at(-1), await body(req), req, res, identity);
+          closeRevoked(result.revoked); broadcast(result.changed); return send(res, 200, result.data);
+        }
+        if (!['/api/tree', '/api/events', '/api/action'].includes(path)) throw fail(404, '没有这个接口');
+        const treeId = selectedTree(url);
+        if (path === '/api/tree' && req.method === 'GET') return send(res, 200, store.view(treeId, identity));
         if (path === '/api/events' && req.method === 'GET') {
           if (streams.size >= 100) throw fail(503, '小屋有点热闹，请稍后再来');
           res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
-          res.write(`retry: 2000\nevent: tree\ndata: ${JSON.stringify(view(owner))}\n\n`);
-          streams.set(res, owner);
-          req.on('close', () => streams.delete(res));
-          return;
+          res.write(`retry: 2000\nevent: tree\ndata: ${JSON.stringify(store.view(treeId, identity))}\n\n`);
+          streams.set(res, { identity, treeId }); req.on('close', () => streams.delete(res)); return;
         }
         if (path !== '/api/action' || req.method !== 'POST') throw fail(404, '没有这个接口');
-        const bucket = rates.get(owner) || { at: Date.now(), count: 0 };
-        if (Date.now() - bucket.at > 60_000) { bucket.at = Date.now(); bucket.count = 0; }
-        bucket.count++;
-        rates.set(owner, bucket);
-        if (bucket.count > rateLimit) throw fail(429, '动作有点快，休息一小会再试');
+        const bucket = rates.get(identity.owner) || { at: now(), count: 0 };
+        if (now() - bucket.at > 60000) { bucket.at = now(); bucket.count = 0; }
+        bucket.count++; rates.set(identity.owner, bucket); if (bucket.count > rateLimit) throw fail(429, '动作有点快，休息一小会再试');
         const data = await body(req);
-        let receipt;
-        await mutate(next => {
-          if (data.action === 'add') {
-            const requestId = text(data.requestId, 64, '请求编号', true);
-            const existing = next.ornaments.find(item => item.owner === owner && item.requestId === requestId);
-            if (existing) { receipt = { action: 'add', id: existing.id }; return false; }
-            checkCapacity(next, owner);
-            if (!Object.hasOwn(TYPES, data.type) || !COLORS.includes(data.color)) throw fail(400, '请选择一个挂件');
-            const p = treePoint(number(data.x, 0, 100), number(data.y, 0, 100));
-            const id = randomUUID();
-            next.ornaments.push({ id, requestId, owner, type: data.type, color: data.color, ...p, size: number(data.size, .65, 1.45), rotation: number(data.rotation, -60, 60), name: text(data.name, 16, '名字', true), message: text(data.message, 160, '留言'), hearts: [], createdAt: new Date().toISOString() });
-            receipt = { action: 'add', id };
-            return;
-          }
-          const item = next.ornaments.find(item => item.id === data.id);
-          if (!item) throw fail(404, '这个挂件已经被取下了');
-          receipt = { action: data.action, id: item.id };
-          if (data.action === 'heart') {
-            if (item.deletedAt) throw fail(404, '这个挂件已经被取下了');
-            if (typeof data.liked !== 'boolean') throw fail(400, '爱心状态无效');
-            const liked = item.hearts.includes(owner);
-            if (liked === data.liked) return false;
-            if (data.liked) {
-              if (item.hearts.length >= 5000) throw fail(409, '已经收到好多爱心啦');
-              item.hearts.push(owner);
-            } else item.hearts = item.hearts.filter(id => id !== owner);
-            return;
-          }
-          if (item.owner !== owner) throw fail(403, '只能修改自己的挂件');
-          if (data.action === 'remove') {
-            if (item.deletedAt) return false;
-            item.deletedAt = new Date().toISOString();
-            return;
-          }
-          if (data.action === 'restore') {
-            if (!item.deletedAt) return false;
-            checkCapacity(next, owner);
-            delete item.deletedAt;
-            return;
-          }
-          if (data.action !== 'edit') throw fail(400, '不支持这个操作');
-          if (item.deletedAt) throw fail(404, '这个挂件已经被取下了');
-          if (data.type !== undefined) {
-            if (!Object.hasOwn(TYPES, data.type)) throw fail(400, '请选择一个挂件');
-            item.type = data.type;
-          }
-          if (data.color !== undefined) {
-            if (!COLORS.includes(data.color)) throw fail(400, '请选择挂件颜色');
-            item.color = data.color;
-          }
-          if (data.message !== undefined) item.message = text(data.message, 160, '留言');
-          if (data.name !== undefined) item.name = text(data.name, 16, '名字', true);
-          if (data.x !== undefined || data.y !== undefined) Object.assign(item, treePoint(number(data.x, 0, 100), number(data.y, 0, 100)));
-          if (data.size !== undefined) item.size = number(data.size, .65, 1.45);
-          if (data.rotation !== undefined) item.rotation = number(data.rotation, -60, 60);
-        });
-        return send(res, 200, { ...view(owner), receipt });
+        if (!identities.valid(identity)) throw fail(401, '登录状态已更新，请刷新后再试');
+        const viewer = req.headers['x-tree-viewer'];
+        if (viewer !== undefined && viewer !== identity.viewerKey) return send(res, 409, { ...store.view(treeId, identity), error: '账号已切换，请重新打开祝福再试', code: 'IDENTITY_CHANGED' });
+        const result = perform(treeId, identity, data); if (result.changed) broadcast([treeId]);
+        return send(res, 200, { ...store.view(treeId, identity), receipt: result.receipt });
       }
       if (!['GET', 'HEAD'].includes(req.method)) throw fail(405, '不支持这个操作');
-      const publicName = path === '/' ? 'index.html' : path.slice(1);
-      let asset;
+      const publicName = path === '/' ? 'index.html' : path.slice(1); let asset;
       if (PUBLIC.has(publicName)) asset = resolve(ROOT, 'christmas', publicName);
       else if (['/vendor/three/three.module.js', '/vendor/three/three.core.js'].includes(path)) asset = resolve(ROOT, 'node_modules/three/build', path.split('/').pop());
-      else if (ASSETS.has(path)) asset = resolve(ROOT, '.' + path);
-      else throw fail(404, '没有找到页面');
+      else if (ASSETS.has(path)) asset = resolve(ROOT, '.' + path); else throw fail(404, '没有找到页面');
       const info = await stat(asset);
+      // Establish the browser's visitor identity before its initial parallel API requests.
+      if (publicName === 'index.html' && req.method === 'GET') identities.resolve(req, res);
+      const cacheControl = publicName === 'index.html' ? 'private, no-store' : 'no-cache';
       res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
-      res.writeHead(200, { 'Content-Type': MIME[extname(asset)], 'Content-Length': info.size, 'Cache-Control': 'no-cache' });
-      if (req.method === 'HEAD') return res.end();
-      createReadStream(asset).on('error', () => res.destroy()).pipe(res);
+      if (publicName === 'index.html' && url.searchParams.has('tree')) {
+        const tree = store.tree(selectedTree(url)), escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+        const title = escape(tree.name), description = escape(`来${tree.owner_name || '奶蛙'}的树上，挂一份装饰，留一句祝福。`);
+        const html = readFileSync(asset, 'utf8').replace(/<title>[\s\S]*?<\/title>/, `<title>${title} · 奶蛙圣诞小屋</title>`).replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${description}">`).replace('</head>', `<meta property="og:title" content="${title}"><meta property="og:description" content="${description}"></head>`);
+        res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Length': Buffer.byteLength(html), 'Cache-Control': cacheControl }); return res.end(req.method === 'HEAD' ? undefined : html);
+      }
+      res.writeHead(200, { 'Content-Type': MIME[extname(asset)], 'Content-Length': info.size, 'Cache-Control': cacheControl });
+      if (req.method === 'HEAD') return res.end(); createReadStream(asset).on('error', () => res.destroy()).pipe(res);
     } catch (error) {
       if (res.headersSent) return res.end();
       if (!error.status && error.code !== 'ENOENT') console.error('Christmas:', error);
+      if (error.retryAfter) res.setHeader('Retry-After', String(error.retryAfter));
       send(res, error.status || (error.code === 'ENOENT' ? 404 : 500), { error: error.status ? error.message : '暂时没有保存成功，请再试一次' });
     }
   });
-  server.requestTimeout = 15_000;
+  server.requestTimeout = 15000;
   const heartbeat = setInterval(() => {
-    for (const res of streams.keys()) res.write(': heartbeat\n\n');
-    for (const [owner, bucket] of rates) if (Date.now() - bucket.at > 120_000) rates.delete(owner);
-  }, 20_000);
-  heartbeat.unref();
-  return {
-    server,
-    async close() {
-      clearInterval(heartbeat);
-      for (const res of streams.keys()) res.end();
-      await queue;
-      await new Promise(done => server.close(done));
-    },
-  };
+    for (const [res, stream] of streams) { if (!identities.valid(stream.identity)) { res.end(); streams.delete(res); } else res.write(': heartbeat\n\n'); }
+    for (const [owner, bucket] of rates) if (now() - bucket.at > 120000) rates.delete(owner);
+  }, 20000); heartbeat.unref();
+  return { server, async close() { clearInterval(heartbeat); for (const res of streams.keys()) res.end(); await new Promise(done => server.close(done)); store.close(); } };
 }
 
 if (process.argv[1] && existsSync(resolve(process.argv[1])) && realpathSync(resolve(process.argv[1])) === fileURLToPath(import.meta.url)) {

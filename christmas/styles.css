@@ -1132,6 +1132,95 @@ dialog::backdrop {
   color:var(--muted);
   line-height:1.8;
 }
+.account-button {
+  min-height:44px;
+  padding:8px 12px;
+  font-size:.82rem;
+  color:var(--gold);
+  white-space:nowrap;
+}
+.title-edit {
+  padding:0;
+  font:inherit;
+  line-height:inherit;
+  letter-spacing:inherit;
+  text-align:inherit;
+  overflow-wrap:anywhere;
+}
+.title-edit:hover {
+  color:var(--gold);
+}
+#tree-title {
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+}
+body[data-personal-tree="true"] #tree-title {
+  font-size:clamp(2.4rem,4vw,3.9rem);
+  line-height:1.45;
+}
+.long-tree-title #tree-title {
+  font-size:2rem;
+}
+.music-label {
+  display:none;
+}
+.scene-tools .music-label {
+  display:inline;
+}
+.scene-tools #music-button {
+  width:auto;
+  height:auto;
+}
+.input-hint {
+  color:var(--muted);
+  font-size:.76rem;
+  line-height:1.7;
+  margin-top:9px;
+}
+.password-field {
+  position:relative;
+}
+.paper-dialog .password-field input:not([type="range"]) {
+  padding-right:64px;
+}
+.password-field button {
+  position:absolute;
+  inset:0 4px 0 auto;
+  min-height:44px;
+  min-width:52px;
+  color:var(--gold);
+  font-size:.8rem;
+}
+.auth-links,.account-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:4px 14px;
+  margin-top:18px;
+}
+.auth-links .text-button,.account-actions .text-button {
+  font-size:.8rem;
+  min-height:44px;
+}
+#logout-button {
+  color:var(--muted);
+}
+.recovery-code {
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.02em;
+}
+.recovery-continue,.native-share {
+  display:flex;
+  margin:14px auto 0;
+}
+.visit-author {
+  display:flex;
+  justify-content:center;
+  font-size:.85rem;
+  margin-top:12px;
+  min-height:44px;
+}
 #share-status {
   font-size:.8rem;
   line-height:1.7;
@@ -1356,6 +1445,19 @@ dialog::backdrop {
   }
 }
 @media(max-width:900px) {
+  .account-button {
+    font-size:.75rem;
+    padding-inline:9px;
+  }
+  body[data-personal-tree="true"] #tree-title {
+    font-size:clamp(1.65rem,7.2vw,2.25rem);
+    max-width:19em;
+    margin-inline:auto;
+  }
+  .long-tree-title #tree-title,body.long-tree-title[data-personal-tree="true"] #tree-title {
+    font-size:1.45rem;
+    line-height:1.5;
+  }
   .site-header {
     padding:12px 20px 6px;
   }
@@ -1416,7 +1518,7 @@ dialog::backdrop {
     margin:0 -16px;
   }
   .tree-stage {
-    height:clamp(335px,calc(100svh - 310px),650px);
+    height:clamp(300px,calc(100svh - 235px - var(--intro-height,75px)),650px);
     max-width:650px;
     margin:auto;
   }
@@ -1599,6 +1701,10 @@ dialog::backdrop {
   }
   .sheet-dialog .item-art {
     height:56px;
+  }
+  .account-button {
+    padding-inline:6px;
+    font-size:.7rem;
   }
   .paper-dialog {
     padding-inline:20px;

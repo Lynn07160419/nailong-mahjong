@@ -13,6 +13,7 @@ Environment=CHRISTMAS_PORT=8809
 Environment=CHRISTMAS_DATA_DIR=/var/lib/christmas-tree
 Environment=CHRISTMAS_PUBLIC_ORIGIN=https://39.96.206.228:8448/christmas/
 Environment=CHRISTMAS_SECURE_COOKIE=1
+Environment=CHRISTMAS_TRUST_PROXY=1
 ExecStart=/usr/bin/node /var/www/christmas-tree/current/christmas/server.mjs
 Restart=on-failure
 RestartSec=3

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile, symlink } from 'node:fs/promises';
+import { mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -8,6 +8,13 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createChristmasServer } from './server.mjs';
+import { ChristmasStore } from './store.mjs';
+
+function storedTree(dataDir) {
+  const store = new ChristmasStore(dataDir);
+  try { return { ornaments: store.all('SELECT * FROM ornaments').map(row => ({ ...row, requestId: row.request_id, createdAt: row.created_at, deletedAt: row.deleted_at, hearts: store.all('SELECT owner FROM hearts WHERE ornament_id = ?', row.id).map(heart => heart.owner) })) }; }
+  finally { store.close(); }
+}
 
 async function setup(t, options = {}) {
   const dataDir = await mkdtemp(join(tmpdir(), 'naiwa-christmas-'));
@@ -67,7 +74,7 @@ test('并发写入、重复提交及服务重启不会丢掉留言', async t => 
   const repeated = await app.request('/api/action', cookie, gift('parallel-0'));
   assert.deepEqual(repeated.data.receipt, responses[0].data.receipt);
   assert.equal((await app.request('/api/tree', cookie)).data.ornaments.length, 12);
-  const stored = JSON.parse(await readFile(join(app.dataDir, 'tree.json'), 'utf8'));
+  const stored = storedTree(app.dataDir);
   assert.equal(stored.ornaments.length, 12);
   await app.restart();
   const restored = await app.request('/api/tree', cookie);
@@ -90,7 +97,7 @@ test('取下和撤回幂等，重启后仍保留原位置、留言和爱心，�
   const again = await app.request('/api/action', alice, { action: 'remove', id });
   assert.equal(again.data.revision, removed.data.revision);
   assert.deepEqual(again.data.receipt, removed.data.receipt);
-  const stored = JSON.parse(await readFile(join(app.dataDir, 'tree.json'), 'utf8'));
+  const stored = storedTree(app.dataDir);
   assert.equal(stored.ornaments.length, 1);
   assert.ok(Number.isFinite(Date.parse(stored.ornaments[0].deletedAt)));
   assert.equal(stored.ornaments[0].hearts.length, 1);
@@ -149,11 +156,8 @@ test('整棵树满载后，取下会释放位置，撤回不能挤占其他已�
   const app = await setup(t), cookie = await app.visitor();
   const added = await app.request('/api/action', cookie, gift('global-limit'));
   const id = added.data.receipt.id;
-  const file = join(app.dataDir, 'tree.json');
-  const stored = JSON.parse(await readFile(file, 'utf8'));
-  const original = stored.ornaments[0];
-  for (let i = 0; i < 159; i++) stored.ornaments.push({ ...original, id: `other-${i}`, requestId: `other-${i}`, owner: `visitor-${i}`, hearts: [] });
-  await writeFile(file, JSON.stringify(stored));
+  const original = storedTree(app.dataDir).ornaments[0], store = new ChristmasStore(app.dataDir);
+  try { store.transaction(() => { for (let i = 0; i < 159; i++) store.insertOrnament('shared', { ...original, id: `other-${i}`, requestId: `other-${i}`, owner: `visitor-${i}`, hearts: [] }); }); } finally { store.close(); }
   await app.restart();
   assert.equal((await app.request('/api/action', cookie, gift('global-overflow'))).response.status, 409);
   await app.request('/api/action', cookie, { action: 'remove', id });
@@ -170,14 +174,12 @@ test('写入时清理超过一天的已取下挂件，不影响仍在树上的�
   const added = await app.request('/api/action', cookie, gift('expired'));
   const id = added.data.receipt.id;
   await app.request('/api/action', cookie, { action: 'remove', id });
-  const file = join(app.dataDir, 'tree.json');
-  const stored = JSON.parse(await readFile(file, 'utf8'));
-  stored.ornaments[0].deletedAt = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
-  await writeFile(file, JSON.stringify(stored));
+  const store = new ChristmasStore(app.dataDir);
+  try { store.run('UPDATE ornaments SET deleted_at = ? WHERE id = ?', new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(), id); } finally { store.close(); }
   await app.restart();
   const fresh = await app.request('/api/action', cookie, gift('fresh'));
   assert.equal(fresh.data.ornaments.length, 1);
-  const cleaned = JSON.parse(await readFile(file, 'utf8'));
+  const cleaned = storedTree(app.dataDir);
   assert.equal(cleaned.ornaments.length, 1);
   assert.equal(cleaned.ornaments[0].id, fresh.data.receipt.id);
   assert.equal((await app.request('/api/action', cookie, { action: 'restore', id })).response.status, 404);

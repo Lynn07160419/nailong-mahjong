@@ -1,10 +1,15 @@
 import { TYPES, COLORS, treePoint, BASE_PATH } from './shared.js';
 import { icon, ornamentArt, treeArt } from './art.js';
 import { reducedMotion, timing, animate, openDialog, closeDialog, bindDialogs, pulse, dialogSession } from './motion.js';
+import { createPersonalExperience } from './personal.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const stage = $('#tree-stage'), mobile = matchMedia('(max-width: 900px)');
+const pageURL = new URL(location.href), landing = !pageURL.searchParams.has('tree'), treeId = pageURL.searchParams.get('tree') || 'shared';
+const treeAPI = path => BASE_PATH + 'api/' + path + '?tree=' + encodeURIComponent(treeId);
+let personal, queuedNavigation = null, connectionEpoch = 0, themeJob = null, decorating = 0;
+const scopedKey = kind => `${kind}:${treeId}:${personal?.session.viewerKey || 'loading'}`;
 const storage = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem('naiwa-christmas-' + key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem('naiwa-christmas-' + key, JSON.stringify(value)); } catch {} },
@@ -21,11 +26,11 @@ let state = { revision: -1, ornaments: [] }, ready = false, pending = 0, scene3d
 let category = 'family', color = 'red', filter = 'all', visibleMessages = 9, messageIds = [], messageFilter = '';
 let activeDetail = null, editing = null, composeType = 'nai', composeToken = 0, submitting = false, draftRequest = null;
 let placement = null, drag = null, ghost = null, suppressClickUntil = 0, toastTimer, toastToken, toastCallback, speechTimer, speechToken, connectionTimer, adjustVersion = 0;
-let nickname = storage.get('name', ''), snow = storage.get('snow', !reducedMotion.matches), lights = storage.get('lights', true);
+let nickname = '', snow = storage.get('snow', !reducedMotion.matches), lights = storage.get('lights', true);
 let appearance = storage.get('appearance', 'dark');
 let events, connectTimer, connecting = false, pageHidden = false;
 let audioContext, musicTimer, musicOn = false, melodyIndex = 0, musicGeneration = 0;
-let undoStack = storage.get('undo', []).filter(entry => entry.at > Date.now() - 86400000), undoBusy = false;
+let undoStack = [], undoBusy = false;
 const editJobs = new Map(), heartJobs = new Map(), heartVersions = new Map(), previews = new Map(), removing = new Set();
 const themeNames = { forest: '圣诞松绿', pink: '莓莓粉雪', blue: '蓝色冬日' };
 const uniqueId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -74,8 +79,11 @@ function updateConnection(message = '', error = false) {
 function saved() { if (pending) return; updateConnection('已保存'); connectionTimer = setTimeout(() => updateConnection(), 1400); }
 function setCount(selector, value) { const el = $(selector); if (el.textContent === String(value)) return; el.textContent = value; void animate(el, [{ opacity: .4 }, { opacity: 1 }], timing.quick); }
 function acceptState(next) {
-  if (!Number.isInteger(next.revision) || next.revision <= state.revision) return;
-  state = { revision: next.revision, ornaments: next.ornaments }; ready = true;
+  if (next.tree && next.tree.id !== treeId) return;
+  const sameIdentity = !next.viewerKey || next.viewerKey === personal?.session.viewerKey;
+  if (!Number.isInteger(next.revision) || (sameIdentity && next.revision <= state.revision)) return;
+  state = next; ready = true; personal?.update(next);
+  if (!landing && state.tree?.theme && !themeJob) setTheme(state.tree.theme);
   renderTree(); renderMessages();
   setCount('#ornament-count', state.ornaments.length + starters.length);
   const count = state.ornaments.filter(item => item.message).length; setCount('#message-count', count); setCount('#dock-count', count || '');
@@ -89,28 +97,46 @@ function acceptState(next) {
 async function action(data) {
   if (!ready) throw new Error('小屋正在连接，请稍后再试');
   pending++; updateConnection('正在保存…');
-  let success = false;
+  let success = false; const viewer = personal?.session.viewerKey;
+  const identityError = () => Object.assign(new Error('账号已切换，请在当前账号继续操作'), { name: 'IdentityChangedError' });
   try {
-    const response = await fetch(BASE_PATH + 'api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: AbortSignal.timeout(15000) });
-    const result = await response.json(); if (!response.ok) throw new Error(result.error || '没有保存成功，请再试一次');
+    const response = await fetch(treeAPI('action'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tree-Viewer': viewer }, body: JSON.stringify(data), signal: AbortSignal.timeout(15000) });
+    if (viewer !== personal?.session.viewerKey) throw identityError();
+    const result = await response.json();
+    if (result.code === 'IDENTITY_CHANGED') { acceptState(result); throw identityError(); }
+    if (viewer !== personal?.session.viewerKey || (result.viewerKey && result.viewerKey !== viewer)) throw identityError();
+    if (!response.ok) throw new Error(result.error || '没有保存成功，请再试一次');
     acceptState(result); success = true; return result;
   } catch (error) {
+    if (viewer !== personal?.session.viewerKey || error.name === 'IdentityChangedError') { restartConnection(); throw identityError(); }
+    queuedNavigation = null;
     const message = ['TypeError', 'TimeoutError', 'AbortError'].includes(error.name) ? '连接中断，点重试继续保存' : error.message;
     updateConnection('暂未保存，请重试', true); throw new Error(message);
-  } finally { pending--; if (success && !pending) saved(); }
+  } finally { pending--; if (success && !pending) saved(); continueNavigation(); }
 }
 async function connect() {
-  if (connecting || pageHidden) return; connecting = true; clearTimeout(connectTimer);
+  if (connecting || pageHidden) return; connecting = true; clearTimeout(connectTimer); const epoch = ++connectionEpoch;
   try {
-    const response = await fetch(BASE_PATH + 'api/tree', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
-    if (!response.ok) throw new Error(); acceptState(await response.json()); updateConnection();
-    events?.close(); events = new EventSource(BASE_PATH + 'api/events');
-    events.addEventListener('tree', event => { try { acceptState(JSON.parse(event.data)); } catch {} });
-    events.onopen = () => { if (!pending) updateConnection(); };
-    events.onerror = () => { if (!pageHidden) updateConnection('正在重新连接…', true); };
-  } catch { updateConnection('正在重新连接…', true); connectTimer = setTimeout(connect, 3000); }
-  finally { connecting = false; }
+    const response = await fetch(treeAPI('tree'), { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+    const result = await response.json(); if (epoch !== connectionEpoch) return;
+    if (!response.ok) { if (response.status === 404 || response.status === 400) { ready = false; $('#tree-title').textContent = '没有找到这棵树'; $('.intro-copy').textContent = '请朋友重新发一次邀请链接，或回到自己的树。'; updateConnection(result.error, true); syncAvailability(); return; } throw new Error(); }
+    acceptState(result); updateConnection();
+    events?.close(); events = new EventSource(treeAPI('events'));
+    events.addEventListener('tree', event => { if (epoch !== connectionEpoch) return; try { acceptState(JSON.parse(event.data)); } catch {} });
+    events.onopen = () => { if (epoch === connectionEpoch && !pending) updateConnection(); };
+    events.onerror = () => { if (epoch === connectionEpoch && !pageHidden) updateConnection('正在重新连接…', true); };
+  } catch { if (epoch === connectionEpoch) { updateConnection('正在重新连接…', true); connectTimer = setTimeout(connect, 3000); } }
+  finally { if (epoch === connectionEpoch) connecting = false; }
 }
+function restartConnection() { connectionEpoch++; connecting = false; events?.close(); state.revision = -1; return connect(); }
+function busySaving() { return pending || submitting || undoBusy || decorating || editJobs.size || heartJobs.size || removing.size || themeJob || personal?.busy; }
+function navigate(url, replace = false) {
+  if (busySaving()) { queuedNavigation = { url, replace }; toast('正在保存，完成后带你过去'); return; }
+  if ($('#compose-dialog').open) saveDraft();
+  if (replace) location.replace(url); else location.assign(url);
+}
+function continueNavigation() { if (!queuedNavigation || busySaving()) return; const next = queuedNavigation; queuedNavigation = null; navigate(next.url, next.replace); }
+$('.brand').addEventListener('click', event => { event.preventDefault(); navigate(new URL(BASE_PATH, location.origin).href); });
 window.addEventListener('pagehide', () => { pageHidden = true; events?.close(); clearTimeout(connectTimer); });
 window.addEventListener('pageshow', event => { pageHidden = false; if (event.persisted) connect(); });
 window.addEventListener('online', () => { if (!events || events.readyState !== EventSource.OPEN) connect(); });
@@ -123,9 +149,9 @@ function renderTree() {
     if (!el) {
       el = document.createElement('button'); el.className = 'ornament'; el.type = 'button'; el.dataset.ornamentId = item.id;
       el.addEventListener('click', event => { event.stopPropagation(); if (Date.now() < suppressClickUntil) return; if (placement) { if (item.id !== placement.id) moveTo(getItem(item.id)); return; } openDetail(item.id); });
-      el.addEventListener('pointerdown', event => { if (getItem(item.id)?.mine) startDrag(event, { kind: 'move', id: item.id }); });
+      el.addEventListener('pointerdown', event => { if (getItem(item.id)?.canArrange) startDrag(event, { kind: 'move', id: item.id }); });
       el.addEventListener('keydown', event => {
-        const current = getItem(item.id); if (!current?.mine || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
+        const current = getItem(item.id); if (!current?.canArrange || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
         event.preventDefault(); const step = event.shiftKey ? 4 : 1.5;
         queueEdit(item.id, treePoint(current.x + (event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0), current.y + (event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0)));
       });
@@ -133,7 +159,7 @@ function renderTree() {
     }
     const signature = `${item.type}:${item.color}:${Boolean(item.message)}`;
     if (el.dataset.art !== signature) { el.innerHTML = `<span class="ornament-visual">${ornamentArt(item.type, item.color)}</span>${item.message ? `<span class="note-dot">${icon('mail')}</span>` : ''}`; el.dataset.art = signature; }
-    el.dataset.type = item.type; el.dataset.mine = String(item.mine); el.style.setProperty('--size', item.size); el.style.setProperty('--rotation', item.rotation + 'deg');
+    el.dataset.type = item.type; el.dataset.mine = String(item.canArrange); el.style.setProperty('--size', item.size); el.style.setProperty('--rotation', item.rotation + 'deg');
     if (!stage.classList.contains('has-3d')) { el.style.left = item.x + '%'; el.style.top = item.y + '%'; }
     el.setAttribute('aria-label', `${item.name}的${TYPES[item.type].name}${item.message ? '：' + item.message : ''}${item.mine ? '，你的挂件' : ''}`);
   }
@@ -141,12 +167,12 @@ function renderTree() {
   for (const [id, patch] of previews) scene3d?.preview(id, patch);
 }
 function rememberUndo(label, data) { undoStack.push({ label, data, at: Date.now() }); undoStack = undoStack.slice(-20); syncUndo(); }
-function syncUndo() { storage.set('undo', undoStack); $('#undo-last').hidden = !undoStack.length; $('#undo-last').disabled = undoBusy; }
+function syncUndo() { storage.set(scopedKey('undo'), undoStack); $('#undo-last').hidden = !undoStack.length; $('#undo-last').disabled = undoBusy; }
 async function undo() {
   if (undoBusy || !undoStack.length) return; undoBusy = true; syncUndo(); const entry = undoStack.at(-1);
   try { await action(entry.data); undoStack = undoStack.filter(item => item !== entry); toast('已撤回' + entry.label); }
-  catch (error) { toast(error.message, '重试', undo); }
-  finally { undoBusy = false; syncUndo(); }
+  catch (error) { if (error.name !== 'IdentityChangedError') toast(error.message, '重试', undo); }
+  finally { undoBusy = false; syncUndo(); continueNavigation(); }
 }
 $('#undo-last').addEventListener('click', undo);
 function preview(id, patch) {
@@ -156,7 +182,7 @@ function preview(id, patch) {
   if (el) { el.style.setProperty('--size', value.size); el.style.setProperty('--rotation', value.rotation + 'deg'); if (!stage.classList.contains('has-3d')) { el.style.left = value.x + '%'; el.style.top = value.y + '%'; } }
 }
 function queueEdit(id, patch) {
-  if (!rawItem(id)?.mine) return;
+  if (!rawItem(id)?.canArrange) return;
   let job = editJobs.get(id);
   if (!job) { job = { before: { ...rawItem(id) }, patch: {}, whole: {}, running: false, timer: null }; editJobs.set(id, job); }
   Object.assign(job.patch, patch); Object.assign(job.whole, patch); preview(id, patch);
@@ -171,8 +197,9 @@ async function flushEdit(id) {
     if (Object.keys(job.patch).length) return flushEdit(id);
     const previous = Object.fromEntries(Object.keys(job.whole).map(key => [key, job.before[key]]));
     if (Object.keys(previous).some(key => previous[key] !== job.whole[key])) rememberUndo('调整', { action: 'edit', id, ...previous });
-    editJobs.delete(id); previews.delete(id); scene3d?.preview(id, null); renderTree(); $('#adjust-status').textContent = '已保存';
+    editJobs.delete(id); previews.delete(id); scene3d?.preview(id, null); renderTree(); $('#adjust-status').textContent = '已保存'; continueNavigation();
   } catch (error) {
+    if (error.name === 'IdentityChangedError') { if (editJobs.get(id) === job) { clearTimeout(job.timer); editJobs.delete(id); previews.delete(id); scene3d?.preview(id, null); renderTree(); } continueNavigation(); return; }
     const retry = { ...job.whole, ...job.patch }; editJobs.delete(id); previews.delete(id); scene3d?.preview(id, null); renderTree();
     const current = rawItem(id), changed = current && Object.keys(job.whole).filter(key => current[key] !== job.before[key]);
     if (changed?.length) rememberUndo('调整', { action: 'edit', id, ...Object.fromEntries(changed.map(key => [key, job.before[key]])) });
@@ -189,8 +216,9 @@ function updateHearts(id) { if (activeDetail === id) renderDetail(getItem(id)); 
 async function sendHeart(id) {
   const job = heartJobs.get(id); if (!job || job.running) return;
   const desired = job.desired; job.running = true;
-  try { await action({ action: 'heart', id, liked: desired }); job.running = false; if (job.desired !== desired) return sendHeart(id); heartJobs.delete(id); updateHearts(id); }
+  try { await action({ action: 'heart', id, liked: desired }); job.running = false; if (job.desired !== desired) return sendHeart(id); heartJobs.delete(id); updateHearts(id); continueNavigation(); }
   catch (error) {
+    if (error.name === 'IdentityChangedError') { if (heartJobs.get(id) === job) heartJobs.delete(id); updateHearts(id); continueNavigation(); return; }
     const latest = job.desired, version = heartVersions.get(id);
     heartJobs.delete(id); updateHearts(id);
     toast(error.message, '重试', () => {
@@ -212,7 +240,9 @@ function screenPoint(event, hint = null) {
 }
 function addPayload(type, point, message = '', name = nickname || '圣诞小伙伴', requestId = uniqueId()) { return { action: 'add', requestId, type, color, ...point, message, name, size: 1, rotation: Math.round(Math.random() * 14 - 7) }; }
 async function addDecoration(payload, button = null) {
+  if (landing) return personal.ownTree();
   if (button?.disabled) return; if (button) button.disabled = true;
+  decorating++;
   if (button) { button.dataset.busy = 'true'; button.querySelector('.item-name').textContent = '正在挂好…'; }
   const workshopSession = dialogSession($('#workshop-dialog'));
   try {
@@ -220,13 +250,13 @@ async function addDecoration(payload, button = null) {
     if (mobile.matches && dialogSession($('#workshop-dialog')) === workshopSession) await closeDialog($('#workshop-dialog'));
     const id = result.receipt.id; rememberUndo('挂上', { action: 'remove', id }); highlight(id);
     toast('挂好啦，点它也能写祝福', '撤回', undo);
-  } catch (error) { toast(error.message, '重试', () => addDecoration(payload, button)); }
-  finally { if (button) { delete button.dataset.busy; button.querySelector('.item-name').textContent = TYPES[payload.type].name; } syncAvailability(); }
+  } catch (error) { if (error.name !== 'IdentityChangedError') toast(error.message, '重试', () => addDecoration(payload, button)); }
+  finally { decorating--; if (button) { delete button.dataset.busy; button.querySelector('.item-name').textContent = TYPES[payload.type].name; } syncAvailability(); continueNavigation(); }
 }
 function capacity() { return state.ornaments.filter(item => item.mine).length >= 30 ? 'mine' : state.ornaments.length >= 160 ? 'all' : null; }
 function syncAvailability() {
-  const limit = capacity(), label = limit === 'mine' ? '我的挂件' : limit ? '读祝福' : '写祝福';
-  $('.section-hint').textContent = limit === 'mine' ? '你已挂了30份可爱，可以在「我的挂件」里调整。' : limit ? '这棵树挂满了，点树上的挂件读祝福。' : '点一个，奶蛙帮你挂到空位。';
+  const limit = capacity(), label = landing ? (personal?.session.user ? '回到我的树' : '拥有我的树') : limit === 'mine' ? '我的挂件' : limit ? '读祝福' : '写祝福';
+  $('.section-hint').textContent = landing ? '喜欢哪一个？种下自己的树，就能挂上去。' : limit === 'mine' ? '你已挂了30份可爱，可以在「我的挂件」里调整。' : limit ? '这棵树挂满了，点树上的挂件读祝福。' : '点一个，奶蛙帮你挂到空位。';
   $$('#palette button').forEach(button => { button.disabled = !ready || Boolean(limit) || Boolean(button.dataset.busy); });
   $$('[data-write]').forEach(button => { button.innerHTML = icon('mail') + label; });
   if (!placement) $('#mobile-primary').innerHTML = icon('mail') + `<span>${label}</span>`;
@@ -249,7 +279,7 @@ $$('[data-color]').forEach(button => button.addEventListener('click', () => { co
 
 function syncAdjust() { const item = placement && getItem(placement.id); if (!item) return; $('#size-control').value = item.size; $('#rotation-control').value = item.rotation; $('#size-value').textContent = Math.round(item.size * 100) + '%'; $('#rotation-value').textContent = item.rotation + '°'; }
 async function startAdjust(id) {
-  if (!getItem(id)?.mine) return; await closeDialog($('#detail-dialog')); placement = { id }; stage.classList.add('is-placing'); document.body.classList.add('is-adjusting');
+  if (!getItem(id)?.canArrange) return; await closeDialog($('#detail-dialog')); placement = { id }; stage.classList.add('is-placing'); document.body.classList.add('is-adjusting');
   adjustVersion++; $('#adjust-tray').inert = false; $('#adjust-tray').hidden = false; $('#adjust-status').textContent = ''; $('#cancel-placement').hidden = false; $('#stage-tip').textContent = '拖动挂件，或点树枝换位置';
   $('#mobile-primary').innerHTML = icon('check') + '<span>完成调整</span>'; syncAdjust(); smoothScroll(stage); stage.focus({ preventScroll: true }); highlight(id);
   void animate($('#adjust-tray'), [{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }]);
@@ -308,7 +338,7 @@ document.addEventListener('pointerup', event => finishDrag(event)); document.add
 stage.addEventListener('pointerdown', event => { if (scene3d && !placement && !event.target.closest('button')) startDrag(event, { kind: 'orbit' }); });
 $('#view-left').addEventListener('click', () => scene3d?.turnBy(-.2)); $('#view-right').addEventListener('click', () => scene3d?.turnBy(.2));
 
-const draftKey = () => 'draft-' + (editing || 'new');
+const draftKey = () => scopedKey('draft') + ':' + (editing || 'new');
 function saveDraft() {
   const draft = { name: $('#wish-name').value, message: $('#wish-message').value, type: composeType, requestId: draftRequest, at: Date.now() };
   storage.set(draftKey(), draft); $('#draft-status').textContent = draft.message ? '草稿已保留，收起后也可以接着写。' : '写到一半也没关系，下次打开接着写。';
@@ -319,6 +349,7 @@ function renderCharacters() {
   $('#form-characters').hidden = Boolean(editing);
 }
 async function openCompose(item = null) {
+  if (landing && !item) return personal.ownTree();
   if (!item && capacity()) { openMessages(capacity()); return; }
   if (submitting) { toast('正在挂好这份祝福…'); return; }
   finishAdjust(); composeToken++; editing = item?.id || null;
@@ -358,13 +389,13 @@ $('#wish-form').addEventListener('submit', async event => {
         result = await action({ action: 'edit', id, name, message, type: payload.type, color: payload.color });
       }
     }
-    nickname = name; storage.set('name', name); storage.set(key, null);
+    nickname = name; storage.set(scopedKey('name'), name); storage.set(key, null);
     if (editId) rememberUndo('修改', { action: 'edit', id, name: previous.name, message: previous.message }); else rememberUndo('祝福', { action: 'remove', id });
     const sameWindow = token === composeToken && dialogSession($('#compose-dialog')) === windowSession;
     if (sameWindow) { await closeDialog($('#compose-dialog')); editing = null; }
     renderMessages(sameWindow); highlight(id); toast(editId ? '祝福已更新' : '祝福挂好啦', '撤回', undo);
-  } catch (error) { if (token === composeToken) $('#form-error').textContent = error.message; if (!$('#compose-dialog').open) toast('祝福未保存，草稿还在', '继续写', () => openCompose(editId ? getItem(editId) : null)); }
-  finally { submitting = false; $('#submit-wish').disabled = false; $('#wish-name').readOnly = false; $('#wish-message').readOnly = false; $('#submit-wish').innerHTML = icon(editId ? 'check' : 'plus') + `<span>${editId ? '保存修改' : '挂上祝福'}</span>`; }
+  } catch (error) { if (error.name !== 'IdentityChangedError') { if (token === composeToken) $('#form-error').textContent = error.message; if (!$('#compose-dialog').open) toast('祝福未保存，草稿还在', '继续写', () => openCompose(editId ? getItem(editId) : null)); } }
+  finally { submitting = false; $('#submit-wish').disabled = false; $('#wish-name').readOnly = false; $('#wish-message').readOnly = false; $('#submit-wish').innerHTML = icon(editId ? 'check' : 'plus') + `<span>${editId ? '保存修改' : '挂上祝福'}</span>`; continueNavigation(); }
 });
 function openDetail(id) {
   const item = getItem(id); if (!item) return;
@@ -379,8 +410,12 @@ function renderDetail(item) {
   $('#detail-date').textContent = item.createdAt ? new Date(item.createdAt).toLocaleString('zh-CN', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Merry Christmas';
   const heart = $('#detail-heart'); heart.hidden = Boolean(item.welcome); heart.setAttribute('aria-pressed', String(item.liked));
   heart.innerHTML = icon('heart') + `<span>${item.liked ? '收回爱心' : '送爱心'}${item.hearts ? ' · ' + item.hearts : ''}</span>`;
-  $('#owner-controls').hidden = !item.mine;
+  $('#owner-controls').hidden = !item.mine && !item.canArrange && !item.canRemove;
+  $('#edit-wish').hidden = !item.mine; $('#move-ornament').hidden = !item.canArrange; $('#remove-ornament').hidden = !item.canRemove;
+  const visit = $('#visit-author'); visit.hidden = !item.authorTreeId || item.authorTreeId === treeId;
+  if (!visit.hidden) { visit.href = personal.treeURL(item.authorTreeId); visit.textContent = item.mine ? '回我的树看看' : '去 TA 的树，回赠一句祝福'; }
 }
+$('#visit-author').addEventListener('click', event => { event.preventDefault(); navigate(event.currentTarget.href); });
 $('#detail-dialog').addEventListener('close', () => { activeDetail = null; });
 $('#detail-heart').addEventListener('click', () => toggleHeart(activeDetail));
 $('#edit-wish').addEventListener('click', async () => { const item = getItem(activeDetail); await closeDialog($('#detail-dialog')); openCompose(item); });
@@ -394,9 +429,10 @@ async function removeOrnament(id) {
     if (activeDetail === id && dialogSession($('#detail-dialog')) === windowSession) await closeDialog($('#detail-dialog'));
     removed();
   } catch (error) {
+    if (error.name === 'IdentityChangedError') return;
     if (!rawItem(id)) removed();
     else { if (activeDetail === id) $('#detail-error').textContent = error.message; toast(error.message, '重试', () => removeOrnament(id)); }
-  } finally { removing.delete(id); button.disabled = false; }
+  } finally { removing.delete(id); button.disabled = false; continueNavigation(); }
 }
 $('#remove-ornament').addEventListener('click', () => removeOrnament(activeDetail));
 function messagesVisible() { if (mobile.matches) return $('#messages-dialog').open; const r = $('#messages-section').getBoundingClientRect(); return r.top < innerHeight - 60 && r.bottom > 60; }
@@ -442,9 +478,12 @@ function layout() {
     if (!mobile.matches && $('#' + dialog).open) closeDialog($('#' + dialog));
     $('#' + (mobile.matches ? sheet : host)).append($('#' + element));
   }
+  const music = $('#music-button');
+  if (mobile.matches) $('.scene-tools').append(music); else $('.site-header nav').insertBefore(music, $('#share-button'));
   renderPalette();
 }
 mobile.addEventListener('change', layout);
+new ResizeObserver(([entry]) => { stage.style.setProperty('--intro-height', Math.ceil(entry.contentRect.height) + 'px'); }).observe($('.introduction'));
 function openWorkshop() { finishAdjust(); if (mobile.matches) openDialog($('#workshop-dialog')); else { smoothScroll($('#workshop')); $('#palette button')?.focus({ preventScroll: true }); } }
 $$('[data-decorate]').forEach(button => button.addEventListener('click', openWorkshop));
 function openMessages(mode = filter) {
@@ -458,9 +497,26 @@ $('#help-button').addEventListener('click', () => openDialog($('#help-dialog')))
 
 function setTheme(theme) {
   if (!Object.hasOwn(themeNames, theme)) theme = 'forest'; document.body.dataset.theme = theme; $('#theme-name').textContent = themeNames[theme];
-  scene3d?.setTheme(theme); $$('[data-theme-choice]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.themeChoice === theme))); storage.set('theme', theme);
+  scene3d?.setTheme(theme); $$('[data-theme-choice]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.themeChoice === theme)));
 }
-$$('[data-theme-choice]').forEach(button => button.addEventListener('click', () => setTheme(button.dataset.themeChoice)));
+function chooseTheme(theme) {
+  if (landing) { setTheme(theme); storage.set('preview-theme', theme); return; }
+  if (!state.tree?.isOwner) return;
+  setTheme(theme);
+  if (themeJob) { themeJob.desired = theme; return; }
+  themeJob = { desired: theme, before: state.tree.theme }; void saveTheme();
+}
+async function saveTheme() {
+  const job = themeJob, desired = job.desired;
+  try {
+    await action({ action: 'settings', theme: desired });
+    if (job.desired !== desired) return saveTheme();
+    themeJob = null; setTheme(state.tree.theme);
+    if (job.before !== desired) rememberUndo('配色', { action: 'settings', theme: job.before });
+    continueNavigation();
+  } catch (error) { if (error.name === 'IdentityChangedError') { if (themeJob === job) { themeJob = null; setTheme(state.tree?.theme || job.before); } continueNavigation(); return; } const latest = job.desired; themeJob = null; setTheme(state.tree?.theme || job.before); toast(error.message, '重试', () => chooseTheme(latest)); }
+}
+$$('[data-theme-choice]').forEach(button => button.addEventListener('click', () => chooseTheme(button.dataset.themeChoice)));
 function applyAtmosphere() {
   document.body.classList.toggle('snow-paused', !snow); document.body.classList.toggle('lights-off', !lights);
   $('#snow-button').setAttribute('aria-pressed', String(snow)); $('#lights-button').setAttribute('aria-pressed', String(lights)); scene3d?.setAtmosphere(snow && !document.querySelector('dialog[open]'), lights);
@@ -501,20 +557,50 @@ $('#mascot').addEventListener('click', event => {
   el.textContent = lines[Math.floor(Math.random() * lines.length)]; el.hidden = false; void animate(el, [{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }]);
   burst(event.clientX, event.clientY); speechTimer = setTimeout(async () => { await animate(el, [{ opacity: 1 }, { opacity: 0 }], timing.quick); if (speechToken === token) el.hidden = true; }, 2600);
 });
-let shareUrl = new URL(BASE_PATH, location.origin).href;
-const shareReady = fetch(BASE_PATH + 'api/share', { signal: AbortSignal.timeout(5000) }).then(response => response.ok ? response.json() : null).then(data => { if (data?.url) shareUrl = data.url; }).catch(() => {});
-$('#share-button').addEventListener('click', async () => {
-  await shareReady;
-  if (mobile.matches && navigator.share) { try { await navigator.share({ title: '奶蛙的圣诞树', text: '把想说的话，挂在星光里。', url: shareUrl }); return; } catch (error) { if (error.name === 'AbortError') return; } }
-  $('#share-url').value = shareUrl; $('#share-status').textContent = ''; $('#copy-link').textContent = '复制邀请链接';
-  const privateAddress = /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(shareUrl);
-  $('#share-description').textContent = privateAddress ? '把地址发给同一 Wi-Fi 的朋友，一起装饰这棵树。' : '把地址发给朋友，一起装饰同一棵树。'; openDialog($('#share-dialog'));
+personal = createPersonalExperience({
+  treeId, landing, getState: () => state, navigate, toast,
+  canChangeAccount: () => { if (!busySaving()) return true; toast('正在保存，马上就好'); return false; },
+  settings: data => action({ action: 'settings', ...data }),
+  onIdentity(next, previous, { controlled }) {
+    if (previous.viewerKey !== 'loading' && $('#compose-dialog').open) {
+      storage.set(`draft:${treeId}:${previous.viewerKey}:${editing || 'new'}`, { name: $('#wish-name').value, message: $('#wish-message').value, type: composeType, requestId: draftRequest, at: Date.now() });
+    }
+    if (!previous.user && next.user && previous.viewerKey !== 'loading') {
+      try {
+        for (const fullKey of Object.keys(localStorage)) {
+          if (!/^naiwa-christmas-(draft|undo|name):/.test(fullKey)) continue;
+          const oldKey = fullKey.slice('naiwa-christmas-'.length), marker = ':' + previous.viewerKey, at = oldKey.indexOf(marker);
+          if (at < 0 || !['', ':'].includes(oldKey.slice(at + marker.length, at + marker.length + 1))) continue;
+          const newKey = oldKey.slice(0, at) + ':' + next.viewerKey + oldKey.slice(at + marker.length), oldValue = storage.get(oldKey, null), savedValue = storage.get(newKey, null);
+          if (oldKey.startsWith('undo:')) {
+            const seen = new Set(), merged = [...(savedValue || []), ...(oldValue || [])].filter(entry => { const id = JSON.stringify(entry); if (seen.has(id)) return false; seen.add(id); return true; }).sort((a, b) => a.at - b.at).slice(-20); storage.set(newKey, merged);
+          } else if (oldValue && (!savedValue || oldValue.at > savedValue.at)) storage.set(newKey, oldValue);
+        }
+      } catch {}
+    } else if (previous.viewerKey !== 'loading') {
+      composeToken++; editing = null; draftRequest = null; $('#wish-name').value = ''; $('#wish-message').value = '';
+      if ($('#compose-dialog').open) void closeDialog($('#compose-dialog'));
+    }
+    if (!controlled) queuedNavigation = null;
+    clearTimeout(toastTimer); toastToken = Symbol(); toastCallback = null; $('#toast').hidden = true;
+    if (drag) { const previousDrag = drag; drag = null; try { if (previousDrag.source.hasPointerCapture(previousDrag.pointerId)) previousDrag.source.releasePointerCapture(previousDrag.pointerId); } catch {} }
+    ghost?.remove(); ghost = null; suppressClickUntil = Date.now() + 350; $('#placement-preview').hidden = true;
+    for (const id of previews.keys()) scene3d?.preview(id, null);
+    for (const job of editJobs.values()) clearTimeout(job.timer); editJobs.clear(); heartJobs.clear(); heartVersions.clear(); previews.clear(); themeJob = null;
+    placement = null; stage.classList.remove('is-placing'); document.body.classList.remove('is-adjusting'); $('#adjust-tray').hidden = true; $('#adjust-tray').inert = true; $('#cancel-placement').hidden = true;
+    nickname = storage.get(`name:${treeId}:${next.viewerKey}`, next.user?.name || '');
+    undoStack = storage.get(`undo:${treeId}:${next.viewerKey}`, []).filter(entry => entry.at > Date.now() - 86400000); syncUndo();
+  },
+  onAuthStart: () => { events?.close(); connectionEpoch++; connecting = false; clearTimeout(connectTimer); },
+  onAuthenticated: restartConnection,
+  onSettled: success => { if (success === false) queuedNavigation = null; continueNavigation(); },
 });
-$('#copy-link').addEventListener('click', async () => {
-  try { if (navigator.clipboard) await navigator.clipboard.writeText(shareUrl); else { $('#share-url').focus(); $('#share-url').select(); if (!document.execCommand('copy')) throw new Error(); } $('#share-status').textContent = '链接已复制'; $('#copy-link').textContent = '已复制，再复制一次'; }
-  catch { $('#share-url').focus(); $('#share-url').select(); $('#share-status').textContent = '长按地址或按 Ctrl / Command + C 复制。'; }
-});
-layout(); setTheme(storage.get('theme', 'forest')); applyAppearance(); applyAtmosphere(); syncUndo(); renderTree(); renderMessages(); connect();
+layout(); setTheme(landing ? storage.get('preview-theme', 'forest') : 'forest'); applyAppearance(); applyAtmosphere(); renderTree(); renderMessages(); personal.render();
+async function boot() {
+  try { const session = await personal.load(); if (landing && session.treeId) return navigate(personal.treeURL(session.treeId), true); await connect(); }
+  catch { updateConnection('正在重新连接…', true); connectTimer = setTimeout(boot, 3000); }
+}
+boot();
 import('./scene3d.js').then(({ createTreeScene }) => {
   scene3d = createTreeScene(stage); scene3d.setTheme(document.body.dataset.theme); scene3d.setAppearance?.(appearance); applyAtmosphere(); scene3d.sync([...starters, ...state.ornaments]);
   reducedMotion.addEventListener('change', applyAtmosphere);

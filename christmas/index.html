@@ -16,7 +16,8 @@
   <header class="site-header">
     <a class="brand" href="./" aria-label="奶蛙圣诞小屋首页"><img src="./assets/generated/little-nailong-round-head.png" alt="" width="36" height="36"><span>奶蛙圣诞小屋</span></a>
     <nav aria-label="页面操作">
-      <button class="icon-button" id="music-button" aria-label="音乐" aria-pressed="false" title="音乐"><span data-icon="music"></span></button>
+      <button class="account-button" id="account-button">登录</button>
+      <button class="icon-button" id="music-button" aria-label="音乐" aria-pressed="false" title="音乐"><span data-icon="music"></span><span class="music-label">音乐</span></button>
       <button class="invite-button" id="share-button"><span data-icon="share"></span><span>邀请朋友</span></button>
     </nav>
   </header>
@@ -24,7 +25,7 @@
     <section class="studio" aria-label="圣诞树装饰台">
       <div class="introduction">
         <p class="handwritten">Where little wishes glow.</p>
-        <h1>奶蛙的<span class="desktop-break"><br></span>圣诞树<span class="heading-spark" aria-hidden="true">✦</span></h1>
+        <h1 id="tree-title">奶蛙的<span class="desktop-break"><br></span>圣诞树<span class="heading-spark" aria-hidden="true">✦</span></h1>
         <p class="intro-copy">把想说的话，挂在星光里。</p>
         <div class="intro-actions">
           <button class="primary-button" data-write><span data-icon="mail"></span>写祝福</button>
@@ -52,8 +53,8 @@
           <div class="palette-tabs segmented" role="group" aria-label="挂件分类"><button data-category="family" aria-pressed="true">奶家出动</button><button data-category="holiday" aria-pressed="false">圣诞小物</button></div>
           <div class="palette" id="palette"></div>
           <div class="color-row" id="color-row" hidden><span>挂件颜色</span><div class="swatches" id="ornament-colors" role="group" aria-label="挂件颜色"></div></div>
-          <div class="theme-label"><h3>树的颜色</h3><span id="theme-name">圣诞松绿</span></div>
-          <div class="themes" role="group" aria-label="圣诞树配色">
+          <div class="theme-label" id="theme-heading"><h3>树的颜色</h3><span id="theme-name">圣诞松绿</span></div>
+          <div class="themes" id="tree-themes" role="group" aria-label="圣诞树配色">
             <button data-theme-choice="forest" aria-label="圣诞松绿" aria-pressed="true"><span class="theme-circle forest"></span><span>松绿</span></button>
             <button data-theme-choice="pink" aria-label="莓莓粉雪" aria-pressed="false"><span class="theme-circle pink"></span><span>莓粉</span></button>
             <button data-theme-choice="blue" aria-label="蓝色冬日" aria-pressed="false"><span class="theme-circle blue"></span><span>冬蓝</span></button>
@@ -101,6 +102,7 @@
     <button class="dialog-close icon-button" data-close aria-label="关闭祝福"><span data-icon="close"></span></button>
     <div id="detail-art" class="detail-art"></div><h2 id="detail-title" tabindex="-1" autofocus></h2><p id="detail-message" class="detail-message"></p><p id="detail-date" class="detail-date"></p>
     <button class="heart-button" id="detail-heart"><span data-icon="heart"></span><span></span></button>
+    <a id="visit-author" class="text-button visit-author" hidden>去 TA 的树回赠祝福</a>
     <div id="owner-controls" hidden>
       <div class="owner-tools"><button class="text-button" id="edit-wish"><span data-icon="edit"></span>编辑祝福</button><button class="text-button" id="move-ornament"><span data-icon="brush"></span>调整挂件</button></div>
       <button class="text-button remove-button" id="remove-ornament"><span data-icon="trash"></span>取下挂件</button>
@@ -122,7 +124,35 @@
   <dialog id="share-dialog" class="paper-dialog" aria-labelledby="share-title">
     <button class="dialog-close icon-button" data-close aria-label="关闭邀请"><span data-icon="close"></span></button>
     <h2 id="share-title">让朋友也来挂一份心意</h2><p class="dialog-subtitle" id="share-description">把地址发给朋友，一起装饰同一棵树。</p>
-    <label for="share-url">小屋地址</label><input id="share-url" readonly><button class="primary-button full-width" id="copy-link">复制邀请链接</button><p id="share-status" role="status"></p>
+    <label for="share-url">这棵树的邀请链接</label><input id="share-url" readonly><button class="primary-button full-width" id="copy-link">复制链接，发给微信好友</button><button class="text-button native-share" id="native-share" hidden>更多分享方式</button><p id="share-status" role="status"></p>
+  </dialog>
+  <dialog id="auth-dialog" class="paper-dialog auth-dialog" aria-labelledby="auth-title">
+    <button class="dialog-close icon-button" data-close aria-label="关闭账号窗口"><span data-icon="close"></span></button>
+    <form id="auth-form">
+      <h2 id="auth-title" tabindex="-1" autofocus>拥有自己的圣诞树</h2>
+      <p class="dialog-subtitle" id="auth-description">留一棵属于你的树，等朋友来挂上祝福。</p>
+      <label for="auth-username">账号</label><input id="auth-username" name="username" autocomplete="username" minlength="2" maxlength="24" autocapitalize="none" spellcheck="false" required aria-describedby="username-hint">
+      <p class="input-hint" id="username-hint">2–24 位中英文、数字、下划线或短横线。</p>
+      <div id="recovery-field" hidden><label for="auth-recovery">找回码</label><input id="auth-recovery" name="recoveryCode" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="100" placeholder="粘贴创建时保存的找回码"></div>
+      <label for="auth-password" id="password-label">设置密码</label><div class="password-field"><input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="password-hint"><button type="button" id="show-password" aria-label="显示密码" aria-pressed="false">显示</button></div>
+      <p class="input-hint" id="password-hint">至少 8 位，可使用密码管理器保存。</p>
+      <p class="form-error" id="auth-error" role="alert"></p>
+      <button class="primary-button full-width" id="auth-submit" type="submit">创建我的树</button>
+      <div class="auth-links"><button class="text-button" type="button" id="auth-switch">已有账号？登录</button><button class="text-button" type="button" id="auth-forgot" hidden>忘记密码</button></div>
+    </form>
+  </dialog>
+  <dialog id="recovery-dialog" class="paper-dialog" aria-labelledby="recovery-title">
+    <button class="dialog-close icon-button" data-close aria-label="稍后保存找回码"><span data-icon="close"></span></button>
+    <h2 id="recovery-title" tabindex="-1" autofocus>你的树有家了</h2><p class="dialog-subtitle">忘记密码时，用这份找回码回到自己的树。</p>
+    <label for="recovery-code">找回码 · 只给自己保存</label><input id="recovery-code" class="recovery-code" readonly autocomplete="off" spellcheck="false">
+    <button class="primary-button full-width" id="save-recovery">复制账号和找回码</button><p class="input-hint">这串码可以重设密码，请保存在自己的备忘录里。发给朋友时，只分享树的邀请链接。</p>
+    <p class="form-error" id="recovery-error" role="status"></p><button class="text-button recovery-continue" id="recovery-continue">去我的树</button>
+  </dialog>
+  <dialog id="account-dialog" class="paper-dialog" aria-labelledby="account-title">
+    <button class="dialog-close icon-button" data-close aria-label="关闭我的小屋"><span data-icon="close"></span></button>
+    <h2 id="account-title">我的小屋</h2><p class="dialog-subtitle" id="account-name"></p>
+    <form id="tree-settings-form"><label for="tree-name">树的名字</label><input id="tree-name" maxlength="32" required><p class="form-error" id="settings-error" role="alert"></p><button class="primary-button full-width" id="save-tree-name" type="submit">保存树名</button></form>
+    <div class="account-actions"><button class="text-button" id="account-invite">邀请朋友来留言</button><button class="text-button" id="recovery-pending" hidden>保存找回码</button><button class="text-button" id="logout-button">退出登录</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-message"></span><button id="toast-action" hidden></button></div>
   <noscript><p class="no-script">请开启 JavaScript，和奶蛙一起装饰圣诞树。</p></noscript>

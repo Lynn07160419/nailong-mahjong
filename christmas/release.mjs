@@ -11,11 +11,11 @@ const destination = resolve(process.argv[2]);
 try { await access(destination); throw new Error('Release directory already exists'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 const sourcePackage = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
 const sourceLock = JSON.parse(await readFile(resolve(root, 'package-lock.json'), 'utf8'));
-const runtime = { name: 'naiwa-christmas-tree', version: '1.0.0', private: true, type: 'module', dependencies: { three: sourcePackage.dependencies.three } };
+const runtime = { name: 'naiwa-christmas-tree', version: '2.0.0', private: true, type: 'module', engines: { node: '>=24' }, dependencies: { three: sourcePackage.dependencies.three } };
 const lockedThree = sourceLock.packages['node_modules/three'];
 if (lockedThree.version !== runtime.dependencies.three || lockedThree.dependencies) throw new Error('Review the Three.js dependency lock before releasing');
 const files = [
-  ...['index.html', 'styles.css', 'app.js', 'motion.js', 'art.js', 'shared.js', 'scene3d.js', 'server.mjs', 'favicon.svg'].map(name => 'christmas/' + name),
+  ...['index.html', 'styles.css', 'app.js', 'personal.js', 'motion.js', 'art.js', 'shared.js', 'scene3d.js', 'server.mjs', 'store.mjs', 'identity.mjs', 'favicon.svg'].map(name => 'christmas/' + name),
   ...new Set(Object.values(TYPES).map(item => item.image?.slice(1)).filter(Boolean)),
   'assets/ui/icon-64.png',
   'christmas/deploy/christmas-tree.service', 'christmas/deploy/christmas-tree.conf',
