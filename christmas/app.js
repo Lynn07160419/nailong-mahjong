@@ -2,6 +2,7 @@ import { TYPES, COLORS, treePoint, BASE_PATH } from './shared.js';
 import { icon, ornamentArt, treeArt } from './art.js';
 import { reducedMotion, timing, animate, openDialog, closeDialog, bindDialogs, pulse, dialogSession } from './motion.js';
 import { createPersonalExperience } from './personal.js';
+import { createSnowfall } from './snow.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -47,6 +48,7 @@ const textNode = (tag, cls, text) => { const node = document.createElement(tag);
 const smoothScroll = element => element.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'center' });
 $$('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
 $('#tree-art').innerHTML = treeArt(); bindDialogs();
+const snowfall = createSnowfall(stage);
 
 function toast(message, label = '', callback = null) {
   clearTimeout(toastTimer); const token = toastToken = Symbol(); toastCallback = callback;
@@ -519,7 +521,10 @@ async function saveTheme() {
 $$('[data-theme-choice]').forEach(button => button.addEventListener('click', () => chooseTheme(button.dataset.themeChoice)));
 function applyAtmosphere() {
   document.body.classList.toggle('snow-paused', !snow); document.body.classList.toggle('lights-off', !lights);
-  $('#snow-button').setAttribute('aria-pressed', String(snow)); $('#lights-button').setAttribute('aria-pressed', String(lights)); scene3d?.setAtmosphere(snow && !document.querySelector('dialog[open]'), lights);
+  $('#snow-button').setAttribute('aria-pressed', String(snow)); $('#lights-button').setAttribute('aria-pressed', String(lights));
+  $('#snow-state').textContent = snow ? '已开' : '已关';
+  snowfall.setEnabled(snow && !document.querySelector('dialog[open]:not(#workshop-dialog)'));
+  scene3d?.setLights(lights);
 }
 document.addEventListener('tree-dialog-change', applyAtmosphere);
 $('#snow-button').addEventListener('click', () => { snow = !snow; storage.set('snow', snow); applyAtmosphere(); });
@@ -528,6 +533,7 @@ function applyAppearance() {
   document.body.dataset.appearance = appearance; $('#appearance-button').setAttribute('aria-pressed', String(appearance === 'light'));
   $('#appearance-button').lastElementChild.textContent = appearance === 'light' ? '夜间' : '日间'; $('#appearance-button').setAttribute('aria-label', '切换到' + (appearance === 'light' ? '夜间' : '日间'));
   scene3d?.setAppearance?.(appearance); document.querySelector('meta[name="theme-color"]').content = appearance === 'light' ? '#eaf2f0' : '#101e2c'; storage.set('appearance', appearance);
+  snowfall.setAppearance(appearance);
 }
 $('#appearance-button').addEventListener('click', () => { appearance = appearance === 'light' ? 'dark' : 'light'; applyAppearance(); });
 function playNote(midi, length = .35) {

@@ -363,6 +363,18 @@ h1 {
   height:100%;
   pointer-events:none;
 }
+.snow-canvas {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:1;
+}
+.effect-state {
+  font-size:.65rem;
+  opacity:.8;
+}
 .tree-art {
   position:absolute;
   inset:0;
@@ -931,6 +943,10 @@ dialog {
 dialog::backdrop {
   background:#030c166e;
   backdrop-filter:blur(7px);
+}
+#workshop-dialog::backdrop {
+  background:#030c1633;
+  backdrop-filter:none;
 }
 .paper-dialog {
   width:calc(100% - 32px);

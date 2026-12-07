@@ -48,7 +48,7 @@ npm run test:christmas
 
 测试覆盖多账号与多设备、跨树权限、匿名认领、退出/过期/找回、身份切换前写入校验、每树去重与容量、SSE隔离、旧JSON迁移、并发密码计算与可信反代、分享地址和原有装饰操作。投影回归包含旋转、窄屏、CSS缩放、层级接缝、随机落点与连续拖动。
 
-`canvas.dataset.renderStats` 记录真实渲染的滚动窗口帧间隔、主线程提交时间与 draw calls。它不代表GPU完整耗时。验收记录见 [VERIFICATION.md](VERIFICATION.md)。
+`.tree-canvas.dataset.renderStats` 记录真实3D渲染的滚动窗口帧间隔、主线程提交时间与 draw calls；`.snow-canvas.dataset.renderStats` 单独记录轻量雪花层。静止的树按需渲染，飘雪不再驱动整个3D场景重画。减少动态效果时雪花变为静态雪点，关闭、后台与屏外停止循环。这些主线程数据不代表GPU完整耗时。验收记录见 [VERIFICATION.md](VERIFICATION.md)。
 
 ## 发布
 

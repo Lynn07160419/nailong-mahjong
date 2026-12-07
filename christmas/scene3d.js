@@ -289,17 +289,13 @@ export function createTreeScene(stage) {
   }
   giftBox(-1.55, 1.12, .65, .57, 0x934b5b); giftBox(1.35, 1.05, .59, .39, 0xc2a371); giftBox(1.78, .58, .43, .68, 0x527b7d);
 
-  const snowCount = 180, snowPositions = new Float32Array(snowCount * 3), snowSpeeds = [];
-  for (let i = 0; i < snowCount; i++) { snowPositions[i * 3] = (random() - .5) * 11; snowPositions[i * 3 + 1] = random() * 9; snowPositions[i * 3 + 2] = (random() - .5) * 8; snowSpeeds.push(.003 + random() * .006); }
-  const snowGeometry = new THREE.BufferGeometry(); snowGeometry.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
-  const snowflakes = new THREE.Points(snowGeometry, new THREE.PointsMaterial({ color: 0xeaf4ff, size: .065, map: glow, transparent: true, opacity: .65, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(snowflakes);
   const textureLoader = new THREE.TextureLoader(), textures = new Map(), objects = new Map();
   const surfacePicker = createTreeSurfacePicker(camera, tree), projected = new THREE.Vector3();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let buttons = new Map(), turn = 0, targetTurn = 0, snowOn = true, lightsOn = true;
+  let buttons = new Map(), turn = 0, targetTurn = 0, lightsOn = true;
   let alive = true, contextLost = false, visible = true, width = 0, height = 0, animationFrame = 0;
   let dirty = true, projectionDirty = true, threadsDirty = true, hasSynced = false, sceneRevealed = false;
-  let previous = 0, lastRenderTime = 0, pendingTextures = 0, snowAmount = motion.matches ? 0 : 1, lightAmount = 1;
+  let previous = 0, lastRenderTime = 0, pendingTextures = 0, lightAmount = 1;
   let themeName = 'forest', appearanceName = 'dark';
   const appearance = { ...APPEARANCES.dark };
   const colorTargets = [
@@ -480,7 +476,6 @@ export function createTreeScene(stage) {
     if (appearanceName === 'light') colorTargets[3][1].lerp(new THREE.Color(0xffffff), .17);
   }
   function applyAtmosphere() {
-    snowflakes.visible = snowAmount > 0 && !motion.matches; snowflakes.material.opacity = .65 * snowAmount;
     const lit = lightAmount > 0;
     glowGroup.visible = bulbs.visible = starGlow.visible = starLight.visible = distantLights.visible = lit;
     glowMaterial.opacity = .78 * lightAmount; bulbMaterial.opacity = lightAmount;
@@ -500,7 +495,7 @@ export function createTreeScene(stage) {
     }
     for (const [current, target] of colorTargets) current.copy(target);
     Object.assign(appearance, APPEARANCES[appearanceName]);
-    lightAmount = lightsOn ? 1 : 0; snowAmount = snowOn && !motion.matches ? 1 : 0;
+    lightAmount = lightsOn ? 1 : 0;
     applyAtmosphere(); projectionDirty = true; threadsDirty = true;
   }
   function advance(seconds, now) {
@@ -543,21 +538,11 @@ export function createTreeScene(stage) {
       appearance[key] = damp(appearance[key], APPEARANCES[appearanceName][key], seconds, MOTION.color);
       moving = true;
     }
-    const nextSnow = snowOn ? 1 : 0, nextLight = lightsOn ? 1 : 0;
-    if (snowAmount !== nextSnow || lightAmount !== nextLight) {
-      snowAmount = damp(snowAmount, nextSnow, seconds, MOTION.fade, .005);
+    const nextLight = lightsOn ? 1 : 0;
+    if (lightAmount !== nextLight) {
       lightAmount = damp(lightAmount, nextLight, seconds, MOTION.fade, .005); moving = true;
     }
     applyAtmosphere();
-    if (sceneRevealed && snowAmount > 0) {
-      const p = snowGeometry.attributes.position.array, delta = seconds * 60;
-      for (let i = 0; i < snowCount; i++) {
-        p[i * 3 + 1] -= snowSpeeds[i] * delta;
-        p[i * 3] += Math.sin(now * .0003 + i) * .0008 * delta;
-        if (p[i * 3 + 1] < .1) p[i * 3 + 1] = 9;
-      }
-      snowGeometry.attributes.position.needsUpdate = true;
-    }
     return moving;
   }
   function cancelReveal() { for (const animation of revealAnimations) animation.cancel(); revealAnimations.clear(); }
@@ -588,7 +573,7 @@ export function createTreeScene(stage) {
     lastRenderTime = started; renderedFrames++;
     costs.push(performance.now() - started); if (costs.length > 600) costs.shift();
     if (reveal) revealScene();
-    const continuing = moving || dirty || (sceneRevealed && snowAmount > 0 && !motion.matches);
+    const continuing = moving || dirty;
     if (now - lastStatsTime > 500 || !continuing) { publishStats(continuing ? 'active' : 'idle'); lastStatsTime = now; }
     if (continuing) queueFrame(); else { previous = 0; lastRenderTime = 0; }
   }
@@ -648,9 +633,10 @@ export function createTreeScene(stage) {
       if (!alive) return;
       appearanceName = name === 'light' ? 'light' : 'dark'; setThemeTargets(); requestRender();
     },
-    setAtmosphere(snow, lights) {
+    setLights(lights) {
       if (!alive) return;
-      snowOn = Boolean(snow); lightsOn = Boolean(lights); requestRender();
+      const next = Boolean(lights); if (next === lightsOn) return;
+      lightsOn = next; requestRender();
     },
     destroy() {
       if (!alive) return;
