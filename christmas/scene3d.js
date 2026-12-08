@@ -802,12 +802,23 @@ export function createTreeScene(stage) {
     const art = new THREE.Mesh(artGeometry, new THREE.MeshStandardMaterial({ map: texture, emissiveMap: texture, emissive: 0xffffff, emissiveIntensity: .12, transparent: true, alphaTest: .45, roughness: .5, side: THREE.DoubleSide }));
     const jumpRing = new THREE.Mesh(ringGeometry, gold); jumpRing.rotation.y = Math.PI / 2;
     const tag = new THREE.Group(), card = new THREE.Mesh(envelopeGeometry, item.welcome ? welcomeMaterials : letterMaterials); card.castShadow = true;
-    tag.add(card); tag.rotation.z = .16; tag.scale.setScalar(item.welcome ? 1.15 : 1); tag.visible = Boolean(item.message);
+    tag.add(card); tag.rotation.z = .16; tag.scale.setScalar((item.welcome ? 1.15 : 1) * envelopeBoost); tag.visible = Boolean(item.message);
     charm.add(art, jumpRing, tag);
     return { group, holder, swing, charm, art, ring: jumpRing, tag, texture, top: CHARM };
   }
+  // On a phone the tree is small in the hand, so decorations are drawn larger and envelopes larger still:
+  // where the letters are should be readable at a glance. The saved size of each item never changes.
+  let charmBoost = 1, envelopeBoost = 1, phoneLayout = false;
+  function setPhoneScale(phone) {
+    phoneLayout = phone;
+    const charm = phone ? 1.22 : 1, envelope = phone ? 1.18 : 1;
+    if (charm === charmBoost && envelope === envelopeBoost) return;
+    charmBoost = charm; envelopeBoost = envelope;
+    for (const entry of objects.values()) { entry.tag.scale.setScalar((entry.item?.welcome ? 1.15 : 1) * envelopeBoost); applyEntry(entry); }
+    threadsDirty = true; projectionDirty = true;
+  }
   function applyEntry(entry) {
-    const s = entry.scale.x * entry.pop;
+    const s = entry.scale.x * entry.pop * charmBoost;
     entry.holder.scale.setScalar(Math.max(.0001, s));
     entry.swing.rotation.z = entry.rotation + entry.sway;
     entry.swing.rotation.y = entry.twist;
@@ -881,9 +892,10 @@ export function createTreeScene(stage) {
   const anchorPoint = new THREE.Vector3();
   // The invisible hit buttons follow their 3D ornaments with a compositor-friendly translate, written only when
   // they actually move by half a pixel. Wishes stack above decorations, so an envelope can always be opened.
-  const placed = new WeakMap();
+  const placed = new WeakMap(), worldPoint = new THREE.Vector3(), treeCentre = new THREE.Vector3();
   function updateProjection() {
-    tree.updateMatrixWorld(true); camera.updateMatrixWorld();
+    tree.updateMatrixWorld(true); camera.updateMatrixWorld(); tree.getWorldPosition(treeCentre);
+    const camX = camera.position.x - treeCentre.x, camZ = camera.position.z - treeCentre.z, camLength = Math.hypot(camX, camZ) || 1;
     for (const [id, entry] of objects) {
       const button = buttons.get(id); if (!button) continue;
       const last = placed.get(button), wishBoost = entry.item.message ? 20000 : 0;
@@ -893,9 +905,15 @@ export function createTreeScene(stage) {
         if (button.style.top !== top) button.style.top = top;
         if (last) { button.style.translate = ''; placed.delete(button); }
         button.style.zIndex = String(wishBoost ? 2 : 1);
+        if (button.dataset.facing) delete button.dataset.facing;
         continue;
       }
-      entry.group.getWorldPosition(projected); projected.project(camera);
+      // Decorations turned round to the far side of the tree are hidden by it, so they stop taking taps.
+      entry.group.getWorldPosition(worldPoint);
+      const offX = worldPoint.x - treeCentre.x, offZ = worldPoint.z - treeCentre.z, offLength = Math.hypot(offX, offZ);
+      const facing = offLength > .25 && (offX * camX + offZ * camZ) / (offLength * camLength) < -.1 ? 'back' : 'front';
+      if (button.dataset.facing !== facing) button.dataset.facing = facing;
+      projected.copy(worldPoint).project(camera);
       const x = (projected.x * .5 + .5) * width, y = (-projected.y * .5 + .5) * height, zIndex = String(Math.round((1 - projected.z) * 10000) + wishBoost);
       if (!last) { button.style.left = '0'; button.style.top = '0'; }
       if (!last || Math.abs(last.x - x) > .5 || Math.abs(last.y - y) > .5) { button.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; placed.set(button, { x, y }); }
@@ -927,7 +945,7 @@ export function createTreeScene(stage) {
     const positions = threadGeometry.attributes.position.array, colors = threadGeometry.attributes.color.array;
     let index = 0;
     for (const entry of objects.values()) {
-      const p = entry.group.position, offset = index * 6, colorOffset = index * 8, top = (entry.top + .03) * entry.scale.x * entry.pop;
+      const p = entry.group.position, offset = index * 6, colorOffset = index * 8, top = (entry.top + .03) * entry.scale.x * entry.pop * charmBoost;
       positions[offset] = p.x + entry.holder.position.x; positions[offset + 1] = p.y + top; positions[offset + 2] = p.z + entry.holder.position.z;
       positions[offset + 3] = p.x; positions[offset + 4] = p.y + .55; positions[offset + 5] = p.z - .17;
       for (let vertex = 0; vertex < 2; vertex++) {
@@ -1130,7 +1148,7 @@ export function createTreeScene(stage) {
     const c = cloudState; c.enter = Math.min(1, c.enter + seconds * (introDone ? .6 : 0)); c.sneeze -= seconds; c.squash *= Math.exp(-seconds * 4);
     if (c.sneeze <= 0) { c.sneeze = 16 + Math.random() * 10; c.squash = 1; cloud.group.getWorldPosition(origin); for (let i = 0; i < 30; i++) { velocity.set((Math.random() - .5) * 1.2, -.2 - Math.random() * .7, (Math.random() - .5) * .6); flakes.emit(origin, velocity, 0xffffff, 1.8, 1.2, .6); } }
     const enter = easeOutCubic(c.enter);
-    cloud.group.position.set(-2.25 - (1 - enter) * 3 + Math.sin(t * .37) * .18, 6.02 + Math.sin(t * 1.1) * .12 + party * Math.abs(Math.sin(t * 8)) * .25, .4);
+    cloud.group.position.set((phoneLayout ? -1.9 : -2.25) - (1 - enter) * 3 + Math.sin(t * .37) * .18, 6.02 + Math.sin(t * 1.1) * .12 + party * Math.abs(Math.sin(t * 8)) * .25, .4);
     cloud.group.rotation.z = Math.sin(t * .8) * .06;
     const sq = c.squash * Math.sin(c.squash * 9);
     cloud.rig.scale.set(1 + sq * .25, 1 - sq * .3, 1);
@@ -1278,8 +1296,11 @@ export function createTreeScene(stage) {
     renderCamera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfTan)); renderCamera.aspect = width * (1 + 2 * bleed.x) / (height * (1 + 2 * bleed.y)); renderCamera.updateProjectionMatrix();
     fxUniforms.uScale.value = height * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     glowMaterial.size = .36 / halfTan; sparks.points.material.size = .12 / halfTan; flakes.points.material.size = .08 / halfTan;
-    // Fit the complete snow base and tree independently of the mobile sheet height.
-    const distance = Math.max(8.75, 6.5 / camera.aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    // Fit the complete snow base and tree independently of the mobile sheet height. A portrait phone is
+    // narrow, so fitting the whole snow base to its width leaves the tree small: there the camera comes in
+    // closer and lets the outer rim of the snow run off the sides, keeping the tree and the friends at its feet.
+    const phone = width < 700 && camera.aspect < .9; setPhoneScale(phone);
+    const distance = Math.max(phone ? 8.6 : 8.75, (phone ? 6 : 6.5) / camera.aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     cameraBase.set(0, 4.05, distance); camera.position.copy(cameraBase); camera.lookAt(0, 3.55, 0); camera.updateProjectionMatrix();
     requestRender(true);
   }

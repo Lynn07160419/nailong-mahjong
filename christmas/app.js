@@ -180,6 +180,19 @@ window.addEventListener('pagehide', () => { pageHidden = true; events?.close(); 
 window.addEventListener('pageshow', event => { pageHidden = false; if (event.persisted) connect(); });
 window.addEventListener('online', () => { updateConnection(); if (!events || events.readyState !== EventSource.OPEN) connect(); });
 
+// Decorations crowd each other on a small screen, so their tap areas overlap. A tap opens the one whose
+// centre is nearest the finger (envelopes win a close call), not whichever happens to be stacked on top.
+function nearestOrnament(event, fallback) {
+  if (!event.detail || !stage.classList.contains('has-3d')) return fallback;
+  const x = event.clientX, y = event.clientY; let best = fallback, bestScore = Infinity;
+  for (const button of $('#ornaments').children) {
+    if (button.dataset.facing === 'back') continue;
+    const r = button.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+    const score = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) - (button.dataset.kind === 'wish' ? 8 : 0);
+    if (score < bestScore) { bestScore = score; best = button.dataset.ornamentId; }
+  }
+  return best;
+}
 function renderTree() {
   const container = $('#ornaments'), items = allItems(), ids = new Set(items.map(item => item.id));
   for (const el of [...container.children]) if (!ids.has(el.dataset.ornamentId)) { if (document.activeElement === el) stage.focus({ preventScroll: true }); el.remove(); }
@@ -187,7 +200,7 @@ function renderTree() {
     let el = $(`[data-ornament-id="${item.id}"]`);
     if (!el) {
       el = document.createElement('button'); el.className = 'ornament'; el.type = 'button'; el.dataset.ornamentId = item.id;
-      el.addEventListener('click', event => { event.stopPropagation(); if (Date.now() < suppressClickUntil) return; if (placement) { if (item.id !== placement.id) moveTo(getItem(item.id)); return; } openDetail(item.id); });
+      el.addEventListener('click', event => { event.stopPropagation(); if (Date.now() < suppressClickUntil) return; if (placement) { if (item.id !== placement.id) moveTo(getItem(item.id)); return; } openDetail(nearestOrnament(event, item.id)); });
       el.addEventListener('pointerdown', event => {
         if (getItem(item.id)?.canArrange && (placement ? placement.id === item.id : event.pointerType !== 'touch')) startDrag(event, { kind: 'move', id: item.id });
       });
