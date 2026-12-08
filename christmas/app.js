@@ -29,7 +29,6 @@ let activeDetail = null, editing = null, composeType = 'nai', composeToken = 0, 
 let placement = null, drag = null, ghost = null, suppressClickUntil = 0, toastTimer, toastToken, toastCallback, speechTimer, speechToken, connectionTimer, adjustVersion = 0;
 const touchPointers = new Set();
 const finePointer = matchMedia('(pointer: fine)').matches;
-const stageTip = () => finePointer ? '点信封读祝福 · 拖动转一转' : '点信封读祝福';
 let multiTouch = false, turnClickPointer = null;
 let nickname = '', snow = storage.get('snow', !reducedMotion.matches), lights = storage.get('lights', true);
 let appearance = storage.get('appearance', 'dark');
@@ -211,8 +210,8 @@ function renderTree() {
       });
       container.append(el);
     }
-    const signature = `${item.type}:${item.color}:${Boolean(item.message)}`;
-    if (el.dataset.art !== signature) { el.innerHTML = `<span class="ornament-visual">${ornamentArt(item.type, item.color)}</span>${item.message ? `<span class="note-dot">${icon('mail')}</span>` : ''}`; el.dataset.art = signature; }
+    const signature = `${item.type}:${item.color}:${Boolean(item.message)}:${item.message ? item.name : ''}`;
+    if (el.dataset.art !== signature) { el.innerHTML = `<span class="ornament-visual">${ornamentArt(item.type, item.color)}</span>${item.message ? `<span class="note-dot">${icon('mail')}</span><span class="ornament-name" aria-hidden="true">${escapeText(item.name || '朋友')}</span>` : ''}`; el.dataset.art = signature; }
     el.dataset.type = item.type; el.dataset.mine = String(item.canArrange); el.dataset.kind = isWish(item) ? 'wish' : 'decor'; el.dataset.open = String(isWish(item) || canManage(item)); el.style.setProperty('--size', item.size); el.style.setProperty('--rotation', item.rotation + 'deg');
     el.toggleAttribute('data-adjusting', placement?.id === item.id);
     if (!stage.classList.contains('has-3d')) { el.style.left = item.x + '%'; el.style.top = item.y + '%'; }
@@ -397,12 +396,13 @@ document.addEventListener('pointermove', event => {
   if (!drag || event.pointerId !== drag.pointerId) return;
   if (drag.kind === 'orbit') {
     if (!stage.classList.contains('has-3d')) { cancelDrag(); return; }
-    const next = drag.turn.move(event.clientX, event.clientY, scene3d.angle);
+    // The tree no longer turns: a sideways swipe only leans it a few degrees against a soft resistance, and it
+    // springs back to face you on release. The pull is tracked on its own so the lean never hits a hard stop.
+    const next = drag.turn.move(event.clientX, event.clientY, drag.pull ?? 0);
     if (next.intent === 'scroll') { cancelDrag(); return; }
     if (next.intent !== 'turn') return;
     if (!drag.moved) { drag.source.setPointerCapture(event.pointerId); stage.classList.add('is-turning'); }
-    drag.moved = true; scene3d.angle = next.angle;
-    (drag.samples ||= []).push([event.timeStamp, scene3d.angle]); while (drag.samples.length > 2 && event.timeStamp - drag.samples[0][0] > 80) drag.samples.shift();
+    drag.moved = true; drag.pull = next.angle; scene3d.angle = .13 * Math.tanh(next.angle / .35); // leans at most .13 rad
     return;
   }
   if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
@@ -428,10 +428,7 @@ function finishDrag(event, cancelled = false) {
   }
   if (current.kind === 'orbit') {
     if (current.moved || cancelled) turnClickPointer = current.pointerId;
-    // Let a flick coast: the release speed comes from the last 80 ms of the drag.
-    const samples = current.samples || [], first = samples[0], last = samples.at(-1);
-    const velocity = !cancelled && first && last && last[0] - first[0] > 8 && event.timeStamp - last[0] < 60 ? (last[1] - first[1]) / ((last[0] - first[0]) / 1000) : 0;
-    if (current.moved) scene3d?.release?.(Math.abs(velocity) < .05 ? 0 : velocity);
+    if (current.moved) scene3d?.resetView?.();
     return;
   }
   if (!current.moved) return;
@@ -466,7 +463,6 @@ stage.addEventListener('pointerdown', event => {
   const button = event.target.closest('button'), touchBrowsing = event.pointerType === 'touch';
   if (stage.classList.contains('has-3d') && !placement && (!button || touchBrowsing && button.matches('.ornament'))) startDrag(event, { kind: 'orbit' });
 });
-$('#view-left').addEventListener('click', () => scene3d?.turnBy(-.2)); $('#view-right').addEventListener('click', () => scene3d?.turnBy(.2));
 
 const draftKey = () => scopedKey('draft') + ':' + (editing || 'new');
 function saveDraft() {
@@ -668,7 +664,7 @@ function layout() {
   renderPalette();
 }
 mobile.addEventListener('change', layout);
-new ResizeObserver(([entry]) => { stage.style.setProperty('--intro-height', Math.ceil(entry.contentRect.height) + 'px'); }).observe($('.introduction'));
+new ResizeObserver(([entry]) => { const value = Math.ceil(entry.contentRect.height) + 'px'; if (document.documentElement.style.getPropertyValue('--intro-height') === value) return; document.documentElement.style.setProperty('--intro-height', value); scene3d?.refit?.(); }).observe($('.introduction'));
 function openWorkshop() { finishAdjust(); if (mobile.matches) openDialog($('#workshop-dialog')); else { smoothScroll($('#workshop')); $('#palette button')?.focus({ preventScroll: true }); } }
 $$('[data-decorate]').forEach(button => button.addEventListener('click', openWorkshop));
 function openMessages(mode = filter) {
@@ -748,7 +744,7 @@ async function toggleMusic() {
 $('#music-button').addEventListener('click', event => { toggleMusic(); toolHint(event.currentTarget, musicOn ? '音乐 开' : '音乐 关'); });
 document.addEventListener('visibilitychange', () => { if (musicOn) { if (document.hidden) audioContext?.suspend(); else audioContext?.resume().catch(() => {}); } });
 // Playful layer: every character on the stage has its own little personality.
-let bubbleTimer, bubbleToken, starTaps = 0, starTapTimer, idleTimer, sleeping = false, edgeJokeAt = 0, lastLine = '';
+let bubbleTimer, bubbleToken, starTaps = 0, starTapTimer, idleTimer, sleeping = false, lastLine = '';
 const pick = lines => { const choices = lines.filter(line => line !== lastLine); lastLine = choices[Math.floor(Math.random() * choices.length)] || lines[0]; return lastLine; };
 function restartClass(element, cls, duration) {
   element.classList.remove(cls); void element.offsetWidth; element.classList.add(cls);
@@ -855,10 +851,6 @@ stage.addEventListener('pointermove', event => {
   if (!finePointer || !scene3d || drag) return;
   stage.classList.toggle('is-over-friend', Boolean(scene3d.hit(event.clientX, event.clientY)));
 });
-// The tree only turns so far: its back was never decorated.
-function edgeJoke() { if (Date.now() - edgeJokeAt < 25000) return; edgeJokeAt = Date.now(); mascotSay('转到头啦，往回转转～'); }
-document.addEventListener('pointermove', () => { if (drag?.kind === 'orbit' && drag.moved && Math.abs(scene3d?.angle ?? 0) >= .599) edgeJoke(); });
-for (const id of ['#view-left', '#view-right']) $(id).addEventListener('click', () => { if (Math.abs(scene3d?.angle ?? 0) >= .55) edgeJoke(); });
 wake();
 personal = createPersonalExperience({
   treeId, landing, getState: () => state, navigate, toast,
@@ -910,7 +902,6 @@ async function boot() {
 boot();
 import('./scene3d.js').then(({ createTreeScene }) => {
   scene3d = createTreeScene(stage); scene3d.bindAnchor('naiwa', $('#mascot')); scene3d.bindAnchor('dog', $('#mascot-dog')); for (const name of ['cat', 'mouse', 'chick', 'egg', 'star', 'cloud', 'pudding', 'penguin']) scene3d.bindAnchor(name, $('#anchor-' + name)); scene3d.setTheme(document.body.dataset.theme); scene3d.setAppearance?.(appearance); applyAtmosphere(); scene3d.sync([...starters, ...state.ornaments]);
-  swapText($('#stage-tip'), stageTip());
   if (!storage.get('friends-hint', false)) setTimeout(() => { if (!$('dialog[open]')) { mascotSay('雪地上的我们都能戳哦～'); storage.set('friends-hint', true); } }, 5200);
   reducedMotion.addEventListener('change', applyAtmosphere);
-}).catch(error => { console.warn('3D 场景暂不可用，已使用插画模式。', error.message); clearTimeout(artTimer); stage.classList.add('no-3d'); $('.view-controls').hidden = true; });
+}).catch(error => { console.warn('3D 场景暂不可用，已使用插画模式。', error.message); clearTimeout(artTimer); stage.classList.add('no-3d'); });

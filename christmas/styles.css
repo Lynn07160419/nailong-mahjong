@@ -435,12 +435,6 @@ h1 {
 .ornament[data-adjusting] {
   touch-action:pinch-zoom;
 }
-.tree-stage.has-3d:not(.is-placing) {
-  cursor:grab;
-}
-.tree-stage.is-turning,.tree-stage.is-turning .ornament {
-  cursor:grabbing;
-}
 .ornament-visual {
   display:block;
   position:absolute;
@@ -3303,4 +3297,98 @@ body[data-appearance="light"] h1 {
   .studio {
     padding-top:4px;
   }
+}
+
+/* ───────────── Phone portrait: the tree takes the screen ─────────────
+   The title floats over the night sky instead of owning a row above it; the tip line and the status line sit
+   over the bottom of the stage, between the turn buttons. The stage runs from under the header to the bottom
+   bar, and the 3D view is fitted into the part the title doesn't cover (--fit-top / --fit-bottom). */
+@media(max-width:600px) {
+  .brand span {
+    display:none;
+  }
+  .brand {
+    min-width:44px;
+    justify-content:center;
+  }
+  .introduction {
+    position:relative;
+    z-index:7;
+    pointer-events:none;
+  }
+  .introduction :is(a,button,input) {
+    pointer-events:auto;
+  }
+  .tree-area {
+    position:relative;
+    margin-top:calc(-1 * var(--intro-height,59px));
+  }
+  .tree-stage {
+    height:clamp(380px,calc(100svh - 146px),780px);
+    --fit-top:var(--intro-height,59px);
+    --fit-bottom:10px;
+  }
+  .stage-tools {
+    top:calc(var(--intro-height,59px) + 8px);
+  }
+  .view-controls {
+    bottom:6px;
+  }
+  .stage-caption {
+    position:absolute;
+    left:16px;
+    right:16px;
+    bottom:6px;
+    min-height:44px;
+    margin:0;
+    z-index:6;
+    pointer-events:none;
+  }
+  .tree-status {
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:52px;
+    min-height:0;
+    z-index:6;
+    pointer-events:none;
+  }
+  .tree-status :is(button,a) {
+    pointer-events:auto;
+  }
+  .tree-status:has(#connection-state:empty) {
+    display:none;
+  }
+}
+
+/* Name tags under wishes (3D view). Shown only where they don't overlap a tag in front of them. */
+.ornament-name {
+  display:none;
+}
+.has-3d .ornament-name {
+  display:block;
+  position:absolute;
+  left:50%;
+  top:calc(50% + var(--label-drop,24px));
+  translate:-50% 0;
+  max-width:7em;
+  padding:2px 9px;
+  border-radius:999px;
+  background:var(--note);
+  color:var(--note-ink);
+  font-size:.8125rem;
+  line-height:1.5;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  box-shadow:0 3px 10px #0004;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity var(--dur-quick) var(--ease-out);
+}
+.has-3d .ornament-name[data-shown="true"] {
+  opacity:1;
+}
+.is-adjusting .ornament-name {
+  opacity:0;
 }
