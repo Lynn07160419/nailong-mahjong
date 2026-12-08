@@ -15,7 +15,7 @@ const runtime = { name: 'naiwa-christmas-tree', version: '2.0.0', private: true,
 const lockedThree = sourceLock.packages['node_modules/three'];
 if (lockedThree.version !== runtime.dependencies.three || lockedThree.dependencies) throw new Error('Review the Three.js dependency lock before releasing');
 const files = [
-  ...['index.html', 'styles.css', 'app.js', 'personal.js', 'motion.js', 'snow.js', 'art.js', 'shared.js', 'scene3d.js', 'server.mjs', 'store.mjs', 'identity.mjs', 'favicon.svg'].map(name => 'christmas/' + name),
+  ...['index.html', 'styles.css', 'app.js', 'personal.js', 'motion.js', 'snow.js', 'turn-gesture.js', 'art.js', 'shared.js', 'scene3d.js', 'server.mjs', 'store.mjs', 'identity.mjs', 'favicon.svg'].map(name => 'christmas/' + name),
   ...new Set(Object.values(TYPES).map(item => item.image?.slice(1)).filter(Boolean)),
   'assets/ui/icon-64.png',
   'christmas/deploy/christmas-tree.service', 'christmas/deploy/christmas-tree.conf', 'christmas/deploy/christmas-tree-port-8449.conf',

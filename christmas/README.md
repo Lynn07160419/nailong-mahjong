@@ -50,6 +50,8 @@ npm run test:christmas
 
 `.tree-canvas.dataset.renderStats` 记录真实3D渲染的滚动窗口帧间隔、主线程提交时间与 draw calls；`.snow-canvas.dataset.renderStats` 单独记录轻量雪花层。静止的树按需渲染，飘雪不再驱动整个3D场景重画。减少动态效果时雪花变为静态雪点，关闭、后台与屏外停止循环。这些主线程数据不代表GPU完整耗时。验收记录见 [VERIFICATION.md](VERIFICATION.md)。
 
+触屏浏览时，左右滑动树或挂件可改变观看角度，轻点挂件阅读祝福；纵向手势留给页面滚动。选中「调整挂件」后，单指拖动只移动当前挂件。输入方式按真实pointer类型判断，电脑鼠标仍可直接拖动自己的挂件。树的观看范围保留为左右各0.6弧度，双指、失焦或弹窗会结束当前拖动；松手后3D场景停止持续绘制。
+
 ## 发布
 
 生产独立服务使用 `deploy/` 中的 systemd 与 Nginx 配置：公网入口为 https://39.96.206.228:8449/ ，打开根地址即进入奶蛙圣诞树。上游仅监听127.0.0.1:8809，数据单独保存于 `/var/lib/christmas-tree`。发布目录为 `/var/www/christmas-tree/releases/<version>`，通过 `current` 软链接切换版本。复用服务器已有证书和续期机制。

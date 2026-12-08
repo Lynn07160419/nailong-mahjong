@@ -620,8 +620,9 @@ export function createTreeScene(stage) {
     get angle() { return turn; },
     set angle(value) {
       if (!alive || !Number.isFinite(value)) return;
-      turn = targetTurn = clamp(value, -.6, .6); tree.rotation.y = turn; renderer.shadowMap.needsUpdate = true;
-      updateProjection(); requestRender();
+      const next = clamp(value, -.6, .6); if (turn === next && targetTurn === next) return;
+      turn = targetTurn = next; tree.rotation.y = turn; renderer.shadowMap.needsUpdate = true;
+      requestRender(true);
     },
     pick(clientX, clientY, hint) { return surfacePicker.pick(clientX, clientY, stage.getBoundingClientRect(), hint); },
     project(point) { return surfacePicker.project(point); },

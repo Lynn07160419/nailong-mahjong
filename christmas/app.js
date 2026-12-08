@@ -3,6 +3,7 @@ import { icon, ornamentArt, treeArt } from './art.js';
 import { reducedMotion, timing, animate, openDialog, closeDialog, bindDialogs, pulse, dialogSession } from './motion.js';
 import { createPersonalExperience } from './personal.js';
 import { createSnowfall } from './snow.js';
+import { createTurnGesture } from './turn-gesture.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -27,6 +28,8 @@ let state = { revision: -1, ornaments: [] }, ready = false, pending = 0, scene3d
 let category = 'family', color = 'red', filter = 'all', visibleMessages = 9, messageIds = [], messageFilter = '';
 let activeDetail = null, editing = null, composeType = 'nai', composeToken = 0, submitting = false, draftRequest = null;
 let placement = null, drag = null, ghost = null, suppressClickUntil = 0, toastTimer, toastToken, toastCallback, speechTimer, speechToken, connectionTimer, adjustVersion = 0;
+const touchPointers = new Set();
+let multiTouch = false, turnClickPointer = null;
 let nickname = '', snow = storage.get('snow', !reducedMotion.matches), lights = storage.get('lights', true);
 let appearance = storage.get('appearance', 'dark');
 let events, connectTimer, connecting = false, pageHidden = false;
@@ -151,7 +154,9 @@ function renderTree() {
     if (!el) {
       el = document.createElement('button'); el.className = 'ornament'; el.type = 'button'; el.dataset.ornamentId = item.id;
       el.addEventListener('click', event => { event.stopPropagation(); if (Date.now() < suppressClickUntil) return; if (placement) { if (item.id !== placement.id) moveTo(getItem(item.id)); return; } openDetail(item.id); });
-      el.addEventListener('pointerdown', event => { if (getItem(item.id)?.canArrange) startDrag(event, { kind: 'move', id: item.id }); });
+      el.addEventListener('pointerdown', event => {
+        if (getItem(item.id)?.canArrange && (placement ? placement.id === item.id : event.pointerType !== 'touch')) startDrag(event, { kind: 'move', id: item.id });
+      });
       el.addEventListener('keydown', event => {
         const current = getItem(item.id); if (!current?.canArrange || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
         event.preventDefault(); const step = event.shiftKey ? 4 : 1.5;
@@ -162,6 +167,7 @@ function renderTree() {
     const signature = `${item.type}:${item.color}:${Boolean(item.message)}`;
     if (el.dataset.art !== signature) { el.innerHTML = `<span class="ornament-visual">${ornamentArt(item.type, item.color)}</span>${item.message ? `<span class="note-dot">${icon('mail')}</span>` : ''}`; el.dataset.art = signature; }
     el.dataset.type = item.type; el.dataset.mine = String(item.canArrange); el.style.setProperty('--size', item.size); el.style.setProperty('--rotation', item.rotation + 'deg');
+    el.toggleAttribute('data-adjusting', placement?.id === item.id);
     if (!stage.classList.contains('has-3d')) { el.style.left = item.x + '%'; el.style.top = item.y + '%'; }
     el.setAttribute('aria-label', `${item.name}的${TYPES[item.type].name}${item.message ? '：' + item.message : ''}${item.mine ? '，你的挂件' : ''}`);
   }
@@ -282,6 +288,7 @@ $$('[data-color]').forEach(button => button.addEventListener('click', () => { co
 function syncAdjust() { const item = placement && getItem(placement.id); if (!item) return; $('#size-control').value = item.size; $('#rotation-control').value = item.rotation; $('#size-value').textContent = Math.round(item.size * 100) + '%'; $('#rotation-value').textContent = item.rotation + '°'; }
 async function startAdjust(id) {
   if (!getItem(id)?.canArrange) return; await closeDialog($('#detail-dialog')); placement = { id }; stage.classList.add('is-placing'); document.body.classList.add('is-adjusting');
+  $$('.ornament[data-adjusting]').forEach(el => el.removeAttribute('data-adjusting')); $(`[data-ornament-id="${id}"]`)?.setAttribute('data-adjusting', '');
   adjustVersion++; $('#adjust-tray').inert = false; $('#adjust-tray').hidden = false; $('#adjust-status').textContent = ''; $('#cancel-placement').hidden = false; $('#stage-tip').textContent = '拖动挂件，或点树枝换位置';
   $('#mobile-primary').innerHTML = icon('check') + '<span>完成调整</span>'; syncAdjust(); smoothScroll(stage); stage.focus({ preventScroll: true }); highlight(id);
   void animate($('#adjust-tray'), [{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }]);
@@ -289,9 +296,10 @@ async function startAdjust(id) {
 function finishAdjust() {
   if (placement) { const job = editJobs.get(placement.id); if (job) { clearTimeout(job.timer); flushEdit(placement.id); } }
   placement = null; stage.classList.remove('is-placing'); document.body.classList.remove('is-adjusting'); $('#placement-preview').hidden = true; $('#cancel-placement').hidden = true;
+  $$('.ornament[data-adjusting]').forEach(el => el.removeAttribute('data-adjusting'));
   const version = ++adjustVersion, tray = $('#adjust-tray'); tray.inert = true;
   if (!tray.hidden) animate(tray, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 10px' }], timing.quick).then(() => { if (version === adjustVersion) tray.hidden = true; });
-  $('#stage-tip').textContent = '点一颗挂件，拆开一份心意'; $('#mobile-primary').innerHTML = icon('mail') + '<span>写祝福</span>';
+  $('#stage-tip').textContent = scene3d ? '左右滑动转树 · 轻点挂件读祝福' : '点一颗挂件，拆开一份心意'; $('#mobile-primary').innerHTML = icon('mail') + '<span>写祝福</span>';
   syncAvailability();
 }
 function moveTo(point) { if (!placement || !point) return; queueEdit(placement.id, treePoint(point.x, point.y)); highlight(placement.id); }
@@ -302,8 +310,12 @@ stage.addEventListener('click', event => { if (Date.now() < suppressClickUntil |
 stage.addEventListener('keydown', event => { if (event.target === stage && placement && ['Enter', ' '].includes(event.key)) { event.preventDefault(); moveTo(freePoint()); } });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && placement) finishAdjust(); });
 function startDrag(event, data) {
-  if (event.button !== 0 || !ready || drag) return;
-  drag = { ...data, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startAngle: scene3d?.angle || 0, moved: false, source: event.currentTarget, previous: data.id ? { ...getItem(data.id) } : null };
+  if (event.button !== 0 || event.isPrimary === false || !ready || drag || multiTouch) return;
+  drag = { ...data, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false, source: data.kind === 'orbit' ? stage : event.currentTarget, previous: data.id ? { ...getItem(data.id) } : null };
+  if (data.kind === 'orbit') {
+    drag.turn = createTurnGesture(event.clientX, event.clientY, stage.getBoundingClientRect().width, event.pointerType === 'touch');
+    return; // A tap must still reach the original ornament; capture only after direction lock.
+  }
   if (data.kind === 'move') {
     const box = stage.getBoundingClientRect(), point = scene3d && stage.classList.contains('has-3d') ? scene3d.project(drag.previous) : drag.previous;
     drag.offsetX = event.clientX - (box.left + box.width * point.x / 100);
@@ -317,9 +329,16 @@ function dragPoint(event, current) {
 }
 document.addEventListener('pointermove', event => {
   if (!drag || event.pointerId !== drag.pointerId) return;
+  if (drag.kind === 'orbit') {
+    if (!stage.classList.contains('has-3d')) { cancelDrag(); return; }
+    const next = drag.turn.move(event.clientX, event.clientY, scene3d.angle);
+    if (next.intent === 'scroll') { cancelDrag(); return; }
+    if (next.intent !== 'turn') return;
+    if (!drag.moved) { drag.source.setPointerCapture(event.pointerId); stage.classList.add('is-turning'); }
+    drag.moved = true; scene3d.angle = next.angle; return;
+  }
   if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
   drag.moved = true;
-  if (drag.kind === 'orbit') { scene3d.angle = drag.startAngle + (event.clientX - drag.startX) / 280; return; }
   const point = dragPoint(event, drag); drag.point = point;
   if (drag.kind === 'move') { if (point) preview(drag.id, point); return; }
   if (!ghost) { ghost = document.createElement('div'); ghost.className = 'drag-ghost'; ghost.innerHTML = ornamentArt(drag.type, color); document.body.append(ghost); }
@@ -327,17 +346,42 @@ document.addEventListener('pointermove', event => {
 });
 function finishDrag(event, cancelled = false) {
   if (!drag || event.pointerId !== drag.pointerId) return; const current = drag; drag = null;
+  stage.classList.remove('is-turning');
   if (current.source.hasPointerCapture(event.pointerId)) current.source.releasePointerCapture(event.pointerId);
-  ghost?.remove(); ghost = null; if (!current.moved) return;
-  suppressClickUntil = Date.now() + 350; if (current.kind === 'orbit') return;
+  ghost?.remove(); ghost = null;
+  if (current.kind === 'orbit') { if (current.moved || cancelled) turnClickPointer = current.pointerId; return; }
+  if (!current.moved) return;
+  suppressClickUntil = Date.now() + 350;
   const point = !cancelled && dragPoint(event, current);
   if (current.kind === 'move') {
     if (point) { queueEdit(current.id, point); syncAdjust(); }
     else { if (current.priorPreview) previews.set(current.id, current.priorPreview); else previews.delete(current.id); scene3d?.preview(current.id, null); renderTree(); }
   } else if (point) addDecoration(addPayload(current.type, point));
 }
+function cancelDrag() { if (drag) finishDrag({ pointerId: drag.pointerId }, true); }
+function resetPointers() { cancelDrag(); touchPointers.clear(); multiTouch = false; }
+document.addEventListener('pointerdown', event => {
+  turnClickPointer = null;
+  if (event.pointerType !== 'touch') return;
+  touchPointers.add(event.pointerId);
+  if (touchPointers.size > 1) { multiTouch = true; cancelDrag(); }
+}, true);
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, event => {
+  touchPointers.delete(event.pointerId); if (!touchPointers.size) multiTouch = false;
+}, true);
+stage.addEventListener('click', event => {
+  if (event.detail === 0 || turnClickPointer == null || (event.pointerId != null && event.pointerId !== turnClickPointer)) return;
+  turnClickPointer = null; event.preventDefault(); event.stopImmediatePropagation();
+}, true);
 document.addEventListener('pointerup', event => finishDrag(event)); document.addEventListener('pointercancel', event => finishDrag(event, true));
-stage.addEventListener('pointerdown', event => { if (scene3d && !placement && !event.target.closest('button')) startDrag(event, { kind: 'orbit' }); });
+document.addEventListener('lostpointercapture', event => { if (drag?.source === event.target && event.pointerId === drag.pointerId) cancelDrag(); });
+window.addEventListener('blur', resetPointers); window.addEventListener('pagehide', resetPointers);
+document.addEventListener('visibilitychange', () => { if (document.hidden) resetPointers(); });
+document.addEventListener('tree-dialog-change', () => { if ($('dialog[open]')) resetPointers(); });
+stage.addEventListener('pointerdown', event => {
+  const button = event.target.closest('button'), touchBrowsing = event.pointerType === 'touch';
+  if (stage.classList.contains('has-3d') && !placement && (!button || touchBrowsing && button.matches('.ornament'))) startDrag(event, { kind: 'orbit' });
+});
 $('#view-left').addEventListener('click', () => scene3d?.turnBy(-.2)); $('#view-right').addEventListener('click', () => scene3d?.turnBy(.2));
 
 const draftKey = () => scopedKey('draft') + ':' + (editing || 'new');
@@ -589,7 +633,7 @@ personal = createPersonalExperience({
     }
     if (!controlled) queuedNavigation = null;
     clearTimeout(toastTimer); toastToken = Symbol(); toastCallback = null; $('#toast').hidden = true;
-    if (drag) { const previousDrag = drag; drag = null; try { if (previousDrag.source.hasPointerCapture(previousDrag.pointerId)) previousDrag.source.releasePointerCapture(previousDrag.pointerId); } catch {} }
+    resetPointers();
     ghost?.remove(); ghost = null; suppressClickUntil = Date.now() + 350; $('#placement-preview').hidden = true;
     for (const id of previews.keys()) scene3d?.preview(id, null);
     for (const job of editJobs.values()) clearTimeout(job.timer); editJobs.clear(); heartJobs.clear(); heartVersions.clear(); previews.clear(); themeJob = null;
@@ -609,5 +653,6 @@ async function boot() {
 boot();
 import('./scene3d.js').then(({ createTreeScene }) => {
   scene3d = createTreeScene(stage); scene3d.setTheme(document.body.dataset.theme); scene3d.setAppearance?.(appearance); applyAtmosphere(); scene3d.sync([...starters, ...state.ornaments]);
+  $('#stage-tip').textContent = '左右滑动转树 · 轻点挂件读祝福';
   reducedMotion.addEventListener('change', applyAtmosphere);
 }).catch(error => { console.warn('3D 场景暂不可用，已使用插画模式。', error.message); $('.view-controls').hidden = true; });

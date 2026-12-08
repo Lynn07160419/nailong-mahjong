@@ -351,7 +351,7 @@ h1 {
   position:relative;
   width:100%;
   height:clamp(470px,calc(100svh - 195px),710px);
-  touch-action:pan-y;
+  touch-action:pan-y pinch-zoom;
   outline-offset:-8px;
   transform-origin:50% 0;
   transition:transform var(--long) var(--ease);
@@ -404,8 +404,17 @@ h1 {
 .ornament:active:not(:disabled) {
   transform:translate(-50%,-50%);
 }
-.ornament[data-mine="true"] {
-  touch-action:none;
+.ornament {
+  touch-action:pan-y pinch-zoom;
+}
+.ornament[data-adjusting] {
+  touch-action:pinch-zoom;
+}
+.tree-stage.has-3d:not(.is-placing) {
+  cursor:grab;
+}
+.tree-stage.is-turning,.tree-stage.is-turning .ornament {
+  cursor:grabbing;
 }
 .ornament-visual {
   display:block;

@@ -12,7 +12,7 @@ import { createIdentity } from './identity.mjs';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const ASSETS = new Set([...Object.values(TYPES).map(t => t.image).filter(Boolean), '/assets/ui/icon-64.png']);
-const PUBLIC = new Set(['index.html', 'app.js', 'styles.css', 'scene3d.js', 'shared.js', 'art.js', 'motion.js', 'personal.js', 'snow.js', 'favicon.svg']);
+const PUBLIC = new Set(['index.html', 'app.js', 'styles.css', 'scene3d.js', 'shared.js', 'art.js', 'motion.js', 'personal.js', 'snow.js', 'turn-gesture.js', 'favicon.svg']);
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const text = (value, length, field, required = false) => {
   if (typeof value !== 'string') throw fail(400, `请填写${field}`);
