@@ -9,6 +9,7 @@ import { ChristmasStore } from './store.mjs';
 import { clientAddress, passwordWork, createIdentity } from './identity.mjs';
 
 const password = 'careful winter password 123';
+const security = { question: '我第一只宠物叫什么？', answer: '小 白' };
 const gift = (requestId, extra = {}) => ({ action: 'add', requestId, type: 'nai', color: 'red', x: 50, y: 40, size: 1, rotation: 0, name: '访客小雪', message: '愿这个冬天温暖。', ...extra });
 const endpoint = (route, tree) => `/api/${route}${tree ? '?tree=' + encodeURIComponent(tree) : ''}`;
 async function setup(t, options = {}, legacy = null) {
@@ -29,7 +30,7 @@ async function setup(t, options = {}, legacy = null) {
         const result = response.headers.get('content-type')?.includes('application/json') ? await response.json() : await response.text();
         return { status: response.status, data: result, headers: response.headers };
       },
-      register(username, name) { return this.request('/api/auth/register', { username, password, ...(name === undefined ? {} : { name }) }); },
+      register(username, name) { return this.request('/api/auth/register', { username, password, ...security, ...(name === undefined ? {} : { name }) }); },
       login(username, supplied = password) { return this.request('/api/auth/login', { username, password: supplied }); },
       tree(tree) { return this.request(endpoint('tree', tree)); },
       act(tree, data) { return this.request(endpoint('action', tree), data); },
@@ -57,7 +58,7 @@ async function setup(t, options = {}, legacy = null) {
 test('每账号一棵树，同账号双设备共用，默认公开资料不暴露登录账号', async t => {
   const app = await setup(t), alice = app.client(), alicePhone = app.client(), bob = app.client(), guest = app.client();
   const a = await alice.register('13800138000');
-  assert.equal(a.status, 200); assert.equal(a.data.user.name, '圣诞小伙伴'); assert.match(a.data.recoveryCode, /^[a-f0-9-]{44}$/);
+  assert.equal(a.status, 200); assert.equal(a.data.user.name, '圣诞小伙伴'); assert.equal('recoveryCode' in a.data, false); assert.equal(a.data.needsSecurity, false);
   assert.equal(a.data.viewerKey, a.data.user.id); assert.match(a.data.treeId, /^[A-Za-z0-9_-]{24}$/);
   const a2 = await alicePhone.login('13800138000');
   assert.equal(a2.data.treeId, a.data.treeId); assert.equal(a2.data.user.id, a.data.user.id); assert.equal('recoveryCode' in a2.data, false);
@@ -137,27 +138,56 @@ test('登录合并访客在各树的留言和爱心，旋转旧访客凭证，�
   assert.equal((await account.tree(a.treeId)).data.ornaments.find(item => item.id === onA).mine, true);
 });
 
-test('找回码一次使用、轮换并撤销所有设备旧会话，重启后密码与个人树持续保存', async t => {
+test('密保问题找回：答案忽略大小写空格，错误答案拒绝，成功后撤销所有设备旧会话，重启后持续保存', async t => {
   const app = await setup(t), a = app.client(), second = app.client(), recovery = app.client();
   const registered = (await a.register('recover-user', '阿雪')).data;
   await second.login('recover-user');
   const firstCookie = a.cookie(), secondCookie = second.cookie();
   const newPassword = '  new managed password 🔑  ';
-  assert.equal((await recovery.request('/api/auth/recover', { username: 'recover-user', recoveryCode: 'bad', password: newPassword })).status, 401);
-  const restored = await recovery.request('/api/auth/recover', { username: 'recover-user', recoveryCode: registered.recoveryCode, password: newPassword });
-  assert.equal(restored.status, 200); assert.equal(restored.data.treeId, registered.treeId); assert.notEqual(restored.data.recoveryCode, registered.recoveryCode);
+  assert.equal((await recovery.request('/api/auth/question', { username: 'Recover-User' })).data.question, security.question);
+  // Unknown accounts get a stable decoy question, so the form does not reveal who is registered.
+  const decoy = (await recovery.request('/api/auth/question', { username: 'nobody-here' })).data.question;
+  assert.ok(decoy.length > 2); assert.equal((await recovery.request('/api/auth/question', { username: 'nobody-here' })).data.question, decoy);
+  assert.equal((await recovery.request('/api/auth/recover', { username: 'nobody-here', answer: '小白', password: newPassword })).status, 401);
+  assert.equal((await recovery.request('/api/auth/recover', { username: 'recover-user', answer: '小黑', password: newPassword })).status, 401);
+  assert.equal((await recovery.request('/api/auth/recover', { username: 'recover-user', answer: 'x', password: newPassword })).status, 400);
+  const restored = await recovery.request('/api/auth/recover', { username: 'recover-user', answer: ' 小白。', password: newPassword });
+  assert.equal(restored.status, 200); assert.equal(restored.data.treeId, registered.treeId); assert.equal('recoveryCode' in restored.data, false);
   for (const cookie of [firstCookie, secondCookie]) assert.equal((await app.client(cookie).request('/api/session')).data.user, null);
   assert.equal((await app.client().login('recover-user')).status, 401);
-  assert.equal((await app.client().request('/api/auth/recover', { username: 'recover-user', recoveryCode: registered.recoveryCode, password })).status, 401);
   assert.equal((await app.client().login('recover-user', newPassword)).status, 200);
   await recovery.act(registered.treeId, gift('survives-restart'));
   const store = new ChristmasStore(app.dataDir);
-  try { const row = store.get('SELECT * FROM users WHERE id = ?', registered.user.id); assert.match(row.password_hash, /^scrypt\$32768\$/); assert.equal(row.password_hash.includes(newPassword), false); assert.notEqual(row.recovery_hash, restored.data.recoveryCode); }
-  finally { store.close(); }
+  try {
+    const row = store.get('SELECT * FROM users WHERE id = ?', registered.user.id);
+    assert.match(row.password_hash, /^scrypt\$32768\$/); assert.equal(row.password_hash.includes(newPassword), false);
+    assert.match(row.security_hash, /^scrypt\$32768\$/); assert.equal(row.security_hash.includes('小白'), false);
+  } finally { store.close(); }
   await app.restart();
   assert.equal((await recovery.request('/api/session')).data.treeId, registered.treeId);
   assert.equal((await recovery.tree(registered.treeId)).data.ornaments.length, 1);
   assert.equal((await app.client().login('recover-user', newPassword)).data.treeId, registered.treeId);
+});
+
+test('注册必须设密保；老账号可用旧找回码一次，登录后凭当前密码补设密保', async t => {
+  const app = await setup(t);
+  assert.equal((await app.client().request('/api/auth/register', { username: 'no-question', password })).status, 400);
+  assert.equal((await app.client().request('/api/auth/register', { username: 'short-answer', password, question: '我的外号？', answer: '小' })).status, 400);
+  const legacy = app.client(); await legacy.register('legacy-user');
+  const code = 'abcd1234-abcd1234-abcd1234-abcd1234-abcd1234';
+  const store = new ChristmasStore(app.dataDir);
+  try { store.run('UPDATE users SET security_question = NULL, security_hash = NULL, recovery_hash = ? WHERE username_key = ?', createHash('sha256').update(code.replace(/-/g, '')).digest('hex'), 'legacy-user'); }
+  finally { store.close(); }
+  assert.equal((await legacy.request('/api/session')).data.needsSecurity, true);
+  const restored = app.client(), fresh = 'brand new password 456';
+  assert.equal((await restored.request('/api/auth/recover', { username: 'legacy-user', recoveryCode: code, password: fresh })).status, 200);
+  assert.equal((await app.client().request('/api/auth/recover', { username: 'legacy-user', recoveryCode: code, password })).status, 401, 'an old code works once');
+  assert.equal((await restored.request('/api/auth/security', { username: 'legacy-user', password: 'wrong password 000', question: '我出生的城市是？', answer: '杭州' })).status, 401);
+  assert.equal((await app.client().request('/api/auth/security', { username: 'legacy-user', password: fresh, question: '我出生的城市是？', answer: '杭州' })).status, 401, 'must be signed in');
+  const saved = await restored.request('/api/auth/security', { username: 'legacy-user', password: fresh, question: '我出生的城市是？', answer: '杭州' });
+  assert.equal(saved.status, 200); assert.equal(saved.data.needsSecurity, false);
+  assert.equal((await app.client().request('/api/auth/question', { username: 'legacy-user' })).data.question, '我出生的城市是？');
+  assert.equal((await app.client().request('/api/auth/recover', { username: 'legacy-user', answer: '杭州', password })).status, 200);
 });
 
 test('账号会话到期不能继续修改；认证防跨站、限制猜测，保留密码管理器输入', async t => {
@@ -165,7 +195,7 @@ test('账号会话到期不能继续修改；认证防跨站、限制猜测，�
   const app = await setup(t, { now: () => clock, sessionMaxAge: 30000, secureCookie: true });
   const user = app.client(), result = await user.register('到期_账号');
   for (const cookie of result.headers.getSetCookie()) { assert.match(cookie, /HttpOnly/); assert.match(cookie, /SameSite=Lax/); assert.match(cookie, /Secure/); }
-  const session = (await user.request('/api/session')).data; assert.equal('recoveryCode' in session, false);
+  const session = (await user.request('/api/session')).data; assert.equal('recoveryCode' in session, false); assert.equal(session.needsSecurity, false);
   const item = (await user.act(result.data.treeId, gift('expires'))).data.receipt.id;
   clock += 31000;
   assert.equal((await user.request('/api/session')).data.user, null);
@@ -335,4 +365,14 @@ test('跨标签账号切换后拒绝旧viewer写入，返回当前完整视图�
   assert.equal(settings.status, 200); assert.equal(settings.data.tree.name, '已确认身份的树');
   assert.equal(settings.data.ornaments.find(item => item.id === id).liked, true);
   assert.equal((await bob.act(b.treeId, gift('legacy-no-header'))).status, 200);
+});
+
+test('装饰不带祝福不能收爱心，补上祝福后就能收', async t => {
+  const app = await setup(t), owner = app.client(), visitor = app.client();
+  const tree = (await owner.register('decor-owner')).data.treeId;
+  const decoration = (await visitor.act(tree, gift('plain-decoration', { message: '' }))).data.receipt.id;
+  assert.equal((await owner.act(tree, { action: 'heart', id: decoration, liked: true })).status, 409);
+  assert.equal((await visitor.act(tree, { action: 'edit', id: decoration, message: '补上一句圣诞快乐' })).status, 200);
+  const liked = await owner.act(tree, { action: 'heart', id: decoration, liked: true });
+  assert.equal(liked.status, 200); assert.equal(liked.data.ornaments.find(item => item.id === decoration).hearts, 1);
 });

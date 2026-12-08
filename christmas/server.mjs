@@ -12,7 +12,11 @@ import { createIdentity } from './identity.mjs';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const ASSETS = new Set([...Object.values(TYPES).map(t => t.image).filter(Boolean), '/assets/ui/icon-64.png']);
-const PUBLIC = new Set(['index.html', 'app.js', 'styles.css', 'scene3d.js', 'shared.js', 'art.js', 'motion.js', 'personal.js', 'snow.js', 'turn-gesture.js', 'favicon.svg']);
+// Post-processing add-ons for the glow effect. Their bare 'three' import is rewritten to the vendored module.
+const ADDONS = new Set(['postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/UnrealBloomPass.js', 'postprocessing/OutputPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/MaskPass.js', 'postprocessing/Pass.js', 'shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'shaders/OutputShader.js', 'environments/RoomEnvironment.js']);
+// Trees made before names were asked for are all called 我的圣诞树; visitors see whose tree it is instead.
+export const displayTreeName = (name, ownerName = '') => name === '我的圣诞树' ? (ownerName ? `${ownerName}的圣诞树` : '朋友的圣诞树') : name;
+const PUBLIC = new Set(['index.html', 'boot.js', 'app.js', 'styles.css', 'scene3d.js', 'shared.js', 'art.js', 'motion.js', 'personal.js', 'snow.js', 'turn-gesture.js', 'favicon.svg']);
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const text = (value, length, field, required = false) => {
   if (typeof value !== 'string') throw fail(400, `请填写${field}`);
@@ -94,18 +98,20 @@ export function createChristmasServer({
           capacity(treeId, owner);
           if (!Object.hasOwn(TYPES, data.type) || !COLORS.includes(data.color)) throw fail(400, '请选择一个挂件');
           id = randomUUID();
-          store.insertOrnament(treeId, { id, owner, requestId, type: data.type, color: data.color, ...treePoint(number(data.x, 0, 100), number(data.y, 0, 100)), size: number(data.size, .65, 1.45), rotation: number(data.rotation, -60, 60), name: text(data.name, 16, '名字', true), message: text(data.message, 160, '留言'), createdAt: new Date(now()).toISOString() });
+          store.insertOrnament(treeId, { id, owner, requestId, type: data.type, color: data.color, ...treePoint(number(data.x, 0, 100), number(data.y, 0, 100)), size: number(data.size, .65, 1.45), rotation: number(data.rotation, -60, 60), name: text(data.name, 16, '署名', true), message: text(data.message, 160, '祝福'), createdAt: new Date(now()).toISOString() });
           changed = true;
         }
       } else {
         const item = typeof id === 'string' && store.get('SELECT * FROM ornaments WHERE id = ? AND tree_id = ?', id, treeId);
-        if (!item) throw fail(404, '这个挂件已经被取下了');
+        if (!item) throw fail(404, '它已经被取下了');
         if (data.action === 'heart') {
-          if (item.deleted_at) throw fail(404, '这个挂件已经被取下了');
+          if (item.deleted_at) throw fail(404, '它已经被取下了');
           if (typeof data.liked !== 'boolean') throw fail(400, '爱心状态无效');
           const liked = Boolean(store.get('SELECT 1 FROM hearts WHERE ornament_id = ? AND owner = ?', id, owner));
           if (data.liked !== liked) {
             if (data.liked) {
+              // Hearts belong to wishes; a decoration without words has nothing to thank.
+              if (!item.message) throw fail(409, '装饰没有祝福，不能送爱心');
               if (store.get('SELECT COUNT(*) AS count FROM hearts WHERE ornament_id = ?', id).count >= 5000) throw fail(409, '已经收到好多爱心啦');
               store.run('INSERT INTO hearts VALUES (?, ?)', id, owner);
             } else store.run('DELETE FROM hearts WHERE ornament_id = ? AND owner = ?', id, owner);
@@ -117,13 +123,13 @@ export function createChristmasServer({
           if (data.action === 'remove') { if (!item.deleted_at) { store.run('UPDATE ornaments SET deleted_at = ? WHERE id = ?', new Date(now()).toISOString(), id); changed = true; } }
           else if (data.action === 'restore') { if (item.deleted_at) { capacity(treeId, item.owner); store.run('UPDATE ornaments SET deleted_at = NULL WHERE id = ?', id); changed = true; } }
           else if (data.action === 'edit') {
-            if (item.deleted_at) throw fail(404, '这个挂件已经被取下了');
-            if (!mine && ['name', 'message', 'type', 'color'].some(key => data[key] !== undefined)) throw fail(403, '树主人可以调整位置，留言和署名只能由作者修改');
+            if (item.deleted_at) throw fail(404, '它已经被取下了');
+            if (!mine && ['name', 'message', 'type', 'color'].some(key => data[key] !== undefined)) throw fail(403, '树主人可以调整位置，祝福和署名只能由作者修改');
             const patch = {};
             if (data.type !== undefined) { if (!Object.hasOwn(TYPES, data.type)) throw fail(400, '请选择一个挂件'); patch.type = data.type; }
             if (data.color !== undefined) { if (!COLORS.includes(data.color)) throw fail(400, '请选择挂件颜色'); patch.color = data.color; }
-            if (data.message !== undefined) patch.message = text(data.message, 160, '留言');
-            if (data.name !== undefined) patch.name = text(data.name, 16, '名字', true);
+            if (data.message !== undefined) patch.message = text(data.message, 160, '祝福');
+            if (data.name !== undefined) patch.name = text(data.name, 16, '署名', true);
             if (data.x !== undefined || data.y !== undefined) Object.assign(patch, treePoint(number(data.x, 0, 100), number(data.y, 0, 100)));
             if (data.size !== undefined) patch.size = number(data.size, .65, 1.45);
             if (data.rotation !== undefined) patch.rotation = number(data.rotation, -60, 60);
@@ -167,7 +173,7 @@ export function createChristmasServer({
         if (path === '/api/share' && req.method === 'GET') { const treeId = selectedTree(url); return send(res, 200, { url: shareUrl(req, treeId, url.searchParams.has('tree')) }); }
         const identity = identities.resolve(req, res);
         if (path === '/api/session' && req.method === 'GET') return send(res, 200, identities.session(identity));
-        if (/^\/api\/auth\/(register|login|logout|recover)$/.test(path) && req.method === 'POST') {
+        if (/^\/api\/auth\/(register|login|logout|recover|question|security)$/.test(path) && req.method === 'POST') {
           const result = await identities.auth(path.split('/').at(-1), await body(req), req, res, identity);
           closeRevoked(result.revoked); broadcast(result.changed); return send(res, 200, result.data);
         }
@@ -175,7 +181,7 @@ export function createChristmasServer({
         const treeId = selectedTree(url);
         if (path === '/api/tree' && req.method === 'GET') return send(res, 200, store.view(treeId, identity));
         if (path === '/api/events' && req.method === 'GET') {
-          if (streams.size >= 100) throw fail(503, '小屋有点热闹，请稍后再来');
+          if (streams.size >= 100) throw fail(503, '人有点多，请稍后再来');
           res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
           res.write(`retry: 2000\nevent: tree\ndata: ${JSON.stringify(store.view(treeId, identity))}\n\n`);
           streams.set(res, { identity, treeId }); req.on('close', () => streams.delete(res)); return;
@@ -192,8 +198,9 @@ export function createChristmasServer({
         return send(res, 200, { ...store.view(treeId, identity), receipt: result.receipt });
       }
       if (!['GET', 'HEAD'].includes(req.method)) throw fail(405, '不支持这个操作');
-      const publicName = path === '/' ? 'index.html' : path.slice(1); let asset;
+      const publicName = path === '/' ? 'index.html' : path.slice(1); let asset, addon = false;
       if (PUBLIC.has(publicName)) asset = resolve(ROOT, 'christmas', publicName);
+      else if (path.startsWith('/vendor/three/addons/') && ADDONS.has(path.slice('/vendor/three/addons/'.length))) { asset = resolve(ROOT, 'node_modules/three/examples/jsm', path.slice('/vendor/three/addons/'.length)); addon = true; }
       else if (['/vendor/three/three.module.js', '/vendor/three/three.core.js'].includes(path)) asset = resolve(ROOT, 'node_modules/three/build', path.split('/').pop());
       else if (ASSETS.has(path)) asset = resolve(ROOT, '.' + path); else throw fail(404, '没有找到页面');
       const info = await stat(asset);
@@ -208,10 +215,18 @@ export function createChristmasServer({
         if (matches) { res.writeHead(304); return res.end(); }
       }
       if (publicName === 'index.html' && url.searchParams.has('tree')) {
-        const tree = store.tree(selectedTree(url)), escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-        const title = escape(tree.name), description = escape(`来${tree.owner_name || '奶蛙'}的树上，挂一份装饰，留一句祝福。`);
+        // A broken invite still gets the real page, which explains itself, rather than raw JSON.
+        const ids = url.searchParams.getAll('tree'), found = ids.length === 1 && ids[0] && store.tree(ids[0]);
+        if (!found) { const page = readFileSync(asset); res.writeHead(404, { 'Content-Type': MIME['.html'], 'Content-Length': page.length, 'Cache-Control': cacheControl }); return res.end(req.method === 'HEAD' ? undefined : page); }
+        const tree = found, escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+        const owner = tree.owner_name && tree.owner_name !== '圣诞小伙伴' ? tree.owner_name : '';
+        const title = escape(displayTreeName(tree.name, owner)), description = escape(`来${owner || (tree.id === 'shared' ? '奶蛙' : '朋友')}的树上，写一句祝福吧。`);
         const html = readFileSync(asset, 'utf8').replace(/<title>[\s\S]*?<\/title>/, `<title>${title} · 奶蛙圣诞小屋</title>`).replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${description}">`).replace('</head>', `<meta property="og:title" content="${title}"><meta property="og:description" content="${description}"></head>`);
         res.writeHead(200, { 'Content-Type': MIME['.html'], 'Content-Length': Buffer.byteLength(html), 'Cache-Control': cacheControl }); return res.end(req.method === 'HEAD' ? undefined : html);
+      }
+      if (addon) {
+        const code = readFileSync(asset, 'utf8').replace(/from 'three';/g, "from '../../three.module.js';");
+        res.writeHead(200, { 'Content-Type': MIME['.js'], 'Content-Length': Buffer.byteLength(code), 'Cache-Control': cacheControl }); return res.end(req.method === 'HEAD' ? undefined : code);
       }
       res.writeHead(200, { 'Content-Type': MIME[extname(asset)], 'Content-Length': info.size, 'Cache-Control': cacheControl });
       if (req.method === 'HEAD') return res.end(); createReadStream(asset).on('error', () => res.destroy()).pipe(res);

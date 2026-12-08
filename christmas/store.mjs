@@ -23,7 +23,17 @@ export class ChristmasStore {
       CREATE INDEX IF NOT EXISTS hearts_owner ON hearts(owner);
     `);
     this.statements = new Map();
+    // Security questions replace recovery codes; older databases gain the two columns in place.
+    const columns = this.db.prepare('PRAGMA table_info(users)').all().map(column => column.name);
+    if (!columns.includes('security_question')) this.db.exec('ALTER TABLE users ADD COLUMN security_question TEXT; ALTER TABLE users ADD COLUMN security_hash TEXT;');
     try { this.migrateLegacy(dataDir); } catch (error) { this.db.close(); throw error; }
+  }
+  // A per-installation secret, created once and kept in the database.
+  secret(name) {
+    const key = 'secret:' + name, existing = this.get('SELECT value FROM meta WHERE key = ?', key);
+    if (existing) return existing.value;
+    const value = randomUUID() + randomUUID(); this.run('INSERT OR IGNORE INTO meta VALUES (?, ?)', key, value);
+    return this.get('SELECT value FROM meta WHERE key = ?', key).value;
   }
   statement(sql) { if (!this.statements.has(sql)) this.statements.set(sql, this.db.prepare(sql)); return this.statements.get(sql); }
   get(sql, ...args) { return this.statement(sql).get(...args); }
@@ -69,7 +79,7 @@ export class ChristmasStore {
       WHERE o.tree_id = ? AND o.deleted_at IS NULL ORDER BY o.created_at, o.rowid`, identity.owner, treeId);
     return {
       revision: tree.revision,
-      tree: { id: tree.id, name: tree.name, ownerName: tree.owner_name || '奶蛙', isOwner, theme: tree.theme },
+      tree: { id: tree.id, name: tree.name, displayName: isOwner || tree.name !== '我的圣诞树' ? tree.name : tree.owner_name && tree.owner_name !== '圣诞小伙伴' ? `${tree.owner_name}的圣诞树` : '朋友的圣诞树', ownerName: tree.owner_name || '奶蛙', isOwner, theme: tree.theme },
       user: identity.user, myTreeId: this.myTree(identity.user?.id), viewerKey: identity.viewerKey,
       ornaments: rows.map(row => ({ id: row.id, type: row.type, color: row.color, x: row.x, y: row.y, size: row.size, rotation: row.rotation, name: row.name, message: row.message, createdAt: row.created_at, hearts: row.hearts, liked: Boolean(row.liked), mine: row.owner === identity.owner, canRemove: isOwner || row.owner === identity.owner, canArrange: isOwner || row.owner === identity.owner, authorTreeId: row.author_tree_id || null })),
     };

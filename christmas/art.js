@@ -15,7 +15,12 @@ const paths = {
   rotate: '<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/>',
   download: '<path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 6 9 7 9-7"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   spark: '<path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6Z"/>',
+  turnLeft: '<path d="M9 7H4V2"/><path d="M4.6 7A9 9 0 1 1 3.5 13"/>',
+  turnRight: '<path d="M15 7h5V2"/><path d="M19.4 7A9 9 0 1 0 20.5 13"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.8M12 17h.01"/>',
 };
 export function icon(name, cls = '') {
   return `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.spark}</svg>`;
@@ -33,6 +38,12 @@ export function ornamentArt(type, color = 'red') {
   if (type === 'bell') shape = `<circle cx="50" cy="15" r="7" fill="none" stroke="#bf8e38" stroke-width="4"/><circle cx="50" cy="80" r="9" fill="#bf8e38"/><path d="M20 70c12-12 8-26 14-39 5-12 27-12 32 0 6 13 2 27 14 39q-30 16-60 0" fill="#efc25e" stroke="#d8a13b" stroke-width="3"/><path d="M39 36q-5 10-4 22" stroke="#fff0af" stroke-width="6" stroke-linecap="round"/><path d="M17 70q33 14 66 0" stroke="#d8a13b" stroke-width="6" stroke-linecap="round"/><path d="m48 25-18-11v20l18-9m4 0 18-11v20L52 25" fill="${dark}"/>`;
   if (type === 'star') shape = '<path d="m50 9 12 26 28 4-21 21 5 30-24-14-25 14 5-30L9 39l29-4Z" fill="#ffd36e" stroke="#e9b84e" stroke-width="3" stroke-linejoin="round"/><path d="m50 18-7 23-22 3 19 7Z" fill="#fff1bc"/>';
   if (type === 'heart') shape = `<path d="M50 85C29 69 9 53 14 32c5-19 28-21 36-4 8-17 31-15 36 4 5 21-15 37-36 53Z" fill="${dark}"/><path d="M25 37c1-9 9-12 14-7" fill="none" stroke="${light}" stroke-width="7" stroke-linecap="round"/>`;
+  // Original milk-dessert friends drawn for this tree.
+  const eyes = (y, spread = 8, r = 3.4) => `<circle cx="${50 - spread}" cy="${y}" r="${r}" fill="#3a2a20"/><circle cx="${50 + spread}" cy="${y}" r="${r}" fill="#3a2a20"/><circle cx="${49 - spread}" cy="${y - 1.3}" r="1.2" fill="#fff"/><circle cx="${49 + spread}" cy="${y - 1.3}" r="1.2" fill="#fff"/>`;
+  const cheeks = (y, spread = 15) => `<ellipse cx="${50 - spread}" cy="${y}" rx="4.5" ry="2.6" fill="#ff98a2" opacity=".65"/><ellipse cx="${50 + spread}" cy="${y}" rx="4.5" ry="2.6" fill="#ff98a2" opacity=".65"/>`;
+  if (type === 'penguin') shape = `<ellipse cx="22" cy="66" rx="6" ry="14" transform="rotate(22 22 66)" fill="#c9884c"/><ellipse cx="78" cy="66" rx="6" ry="14" transform="rotate(-22 78 66)" fill="#c9884c"/><ellipse cx="50" cy="64" rx="28" ry="30" fill="#c9884c"/><ellipse cx="50" cy="69" rx="20" ry="22" fill="#fff6e4"/><circle cx="50" cy="40" r="23" fill="#c9884c"/><ellipse cx="50" cy="44" rx="17" ry="14" fill="#fff6e4"/><circle cx="41" cy="20" r="7" fill="#fffaf0"/><circle cx="59" cy="20" r="7" fill="#fffaf0"/><circle cx="50" cy="16" r="8.5" fill="#fffaf0"/><circle cx="50" cy="8.5" r="4" fill="#d8263a"/>${eyes(42, 7.5, 3.2)}<path d="M46 47h8l-4 5Z" fill="#f3a33b"/>${cheeks(49, 13)}<path d="M28 59q22 10 44 0v7q-22 10-44 0Z" fill="${dark}"/><path d="M60 64l5 15-8-3Z" fill="${dark}"/><ellipse cx="40" cy="93" rx="8" ry="3.5" fill="#f3a33b"/><ellipse cx="60" cy="93" rx="8" ry="3.5" fill="#f3a33b"/>`;
+  if (type === 'pudding') shape = `<path d="M37 34C31 25 28 22 26 13M31 26l-8-3M30 19l-6 2M63 34c6-9 9-12 11-21M69 26l8-3M70 19l6 2" fill="none" stroke="#8a5428" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="91" rx="36" ry="6" fill="#fffaf0"/><path d="M29 44h42l9 41q0 6-8 6H28q-8 0-8-6Z" fill="#ffd36e"/><path d="M27 40q23-9 46 0v4q-1 6-6 5-2 9-6 1-4 7-8 0-3 8-7 0-4 7-7 0-5 2-6-5Z" fill="#9c4d15"/><path d="M34 52q3 14 1 30" stroke="#fff3c4" stroke-width="4" stroke-linecap="round" opacity=".7"/>${eyes(62, 9, 3.4)}${cheeks(70, 17)}<circle cx="50" cy="73" r="5.5" fill="#ff3b3b"/><circle cx="48.5" cy="71.5" r="1.6" fill="#fff" opacity=".8"/><path d="M45 81q5 3 10 0" fill="none" stroke="#7a4a20" stroke-width="2" stroke-linecap="round"/>`;
+  if (type === 'cloud') shape = `<path d="M50 70v12" stroke="#dfb07e" stroke-width="2"/><path d="m50 82 3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1Z" fill="#ffd36e"/><ellipse cx="50" cy="66" rx="31" ry="8" fill="#dfb07e"/><circle cx="29" cy="54" r="15" fill="#fff8ec"/><circle cx="71" cy="54" r="15" fill="#fff8ec"/><circle cx="41" cy="40" r="15" fill="#fff8ec"/><circle cx="60" cy="41" r="14" fill="#fff8ec"/><ellipse cx="50" cy="56" rx="27" ry="13" fill="#fff8ec"/><path d="M38 51q4 4 8 0M54 51q4 4 8 0" fill="none" stroke="#3a2a20" stroke-width="2.4" stroke-linecap="round"/>${cheeks(57, 18)}<path d="M47 58q3 3 6 0" fill="none" stroke="#3a2a20" stroke-width="2" stroke-linecap="round"/>`;
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${shape}</svg>`;
 }
 

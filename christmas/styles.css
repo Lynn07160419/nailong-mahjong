@@ -1,23 +1,45 @@
 :root {
   color-scheme:dark;
-  --page:#101e2c;
-  --paper:#1b303d;
-  --ink:#f3eee2;
-  --muted:#adbdc5;
-  --line:#c2d6df26;
-  --gold:#efcd91;
-  --on-gold:#26353c;
-  --accent:#efb0b7;
-  --tree-light:#568f7c;
-  --tree-dark:#27594e;
-  --snow-ground:#c2d5df;
-  --ease:cubic-bezier(.22,1,.36,1);
-  --quick:140ms;
-  --normal:240ms;
-  --long:360ms;
+  /* Warm night: a near-black with a little plum, cream text, one gold accent. */
+  --page:#17131b;
+  --page-glow:#2b2230;
+  --paper:#231e28;
+  --glass:#fff7eb0b;
+  --glass-strong:#fff7eb14;
+  --glass-line:#ffeedd1c;
+  --ink:#f7efe4;
+  --muted:#b6ab9e;
+  --faint:#8c8278;
+  --line:#f7efe41c;
+  --gold:#ebcb92;
+  --gold-deep:#c99a58;
+  --on-gold:#2b2118;
+  --accent:#ec9aa1;
+  --note:#f8f1e6;
+  --note-ink:#3a2e26;
+  --tree-light:#9ab884;
+  --tree-dark:#5e8456;
+  --snow-ground:#efe7dc;
+  /* Motion: one language for the whole page.
+     tap = press/hover in; quick = every exit and small swaps; standard = enters; settle = big surfaces and moves. */
+  --dur-tap:90ms;
+  --dur-quick:140ms;
+  --dur-standard:240ms;
+  --dur-settle:360ms;
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --ease-in:cubic-bezier(.4,0,1,1);
+  --ease-in-out:cubic-bezier(.65,0,.35,1);
+  --ease-spring:linear(0,.062,.205,.379,.551,.702,.824,.915,.978,1.017,1.038,1.045,1.045,1.039,1.032,1.024,1.016,1.01,1.005,1.002,1);
+  --ease:var(--ease-out);
+  --quick:var(--dur-quick);
+  --normal:var(--dur-standard);
+  --long:var(--dur-settle);
+  --radius:22px;
+  --shadow:0 18px 50px #0006;
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
   font-synthesis:none;
   font-size:16px;
+  -webkit-font-smoothing:antialiased;
 }
 * {
   box-sizing:border-box;
@@ -29,54 +51,52 @@ html {
 body {
   margin:0;
   color:var(--ink);
-  background:var(--page);
+  background:radial-gradient(70% 55% at 50% 38%,var(--page-glow) 0%,var(--page) 72%) fixed,var(--page);
   min-height:100svh;
   isolation:isolate;
   overflow-x:clip;
-  transition:background-color var(--normal),color var(--normal);
+  transition:none;
 }
 body[data-theme="pink"] {
-  --page:#292131;
-  --paper:#382d40;
-  --muted:#cab9c9;
-  --line:#e0b9d12e;
-  --tree-light:#d99eaa;
-  --tree-dark:#a6657c;
-  --snow-ground:#e9d5df;
+  --page:#1b1319;
+  --page-glow:#33212d;
+  --paper:#281c25;
+  --tree-light:#eaa8b7;
+  --tree-dark:#c27389;
 }
 body[data-theme="blue"] {
-  --page:#142a3d;
-  --paper:#203c50;
-  --muted:#b3c8da;
-  --tree-light:#83acb6;
-  --tree-dark:#466c84;
-  --snow-ground:#d9e7f1;
+  --page:#14141f;
+  --page-glow:#232540;
+  --paper:#1f2030;
+  --tree-light:#a2b0e2;
+  --tree-dark:#6e7fbd;
 }
 body[data-appearance="light"] {
   color-scheme:light;
-  --page:#eaf2f0;
-  --paper:#f7faf5;
-  --ink:#233c39;
-  --muted:#526a67;
-  --line:#214f4226;
-  --gold:#37644f;
-  --on-gold:#fffaf0;
-  --accent:#9c4c62;
-  --snow-ground:#f4f7f4;
+  --page:#f2ebe1;
+  --page-glow:#fffaf2;
+  --paper:#fffaf4;
+  --glass:#ffffff8c;
+  --glass-strong:#ffffffc4;
+  --glass-line:#5a40281a;
+  --ink:#3a2e26;
+  --muted:#7b6c5f;
+  --faint:#a29384;
+  --line:#3a2e261a;
+  --gold:#94632f;
+  --gold-deep:#7a4f22;
+  --on-gold:#fffaf2;
+  --accent:#b24e5a;
+  --note:#ffffff;
+  --shadow:0 18px 50px #5a402824;
 }
 body[data-appearance="light"][data-theme="pink"] {
-  --page:#f4e8ed;
-  --paper:#fff5f7;
-  --ink:#543c4d;
-  --muted:#7a5a70;
-  --gold:#855a6d;
+  --page:#f6e9ea;
+  --page-glow:#fff8f8;
 }
 body[data-appearance="light"][data-theme="blue"] {
-  --page:#e5eff7;
-  --paper:#f5faff;
-  --ink:#2b455b;
-  --muted:#526b80;
-  --gold:#436d8b;
+  --page:#e9ebf4;
+  --page-glow:#fbfbff;
 }
 button,input,textarea {
   font:inherit;
@@ -96,7 +116,7 @@ button:disabled {
   opacity:.6;
 }
 button {
-  transition:background-color var(--quick),color var(--quick),opacity var(--quick),transform var(--quick) var(--ease);
+  transition:background-color var(--quick) var(--ease-out),color var(--quick) var(--ease-out),opacity var(--quick) var(--ease-out),transform var(--quick) var(--ease);
 }
 button:active:not(:disabled) {
   transform:scale(.96);
@@ -252,12 +272,12 @@ body[data-appearance="light"] .winter-sky {
   gap:9px;
   min-height:50px;
   padding:12px 26px;
-  background:var(--gold);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 82%,#fff) 0%,var(--gold) 55%,color-mix(in srgb,var(--gold) 88%,#a5763a) 100%);
   color:var(--on-gold);
   font-size:.95rem;
   font-weight:600;
   border-radius:50px;
-  box-shadow:0 6px 28px #dcbd7d12;
+  box-shadow:0 10px 34px color-mix(in srgb,var(--gold) 26%,transparent),inset 0 1px 0 #ffffff80;
 }
 .primary-button:hover {
   filter:brightness(1.06);
@@ -281,8 +301,8 @@ main {
   padding-top:106px;
 }
 .handwritten {
-  font-family:Georgia,serif;
-  font-style:italic;
+  font-family:"Snell Roundhand","Apple Chancery","Segoe Script",Georgia,serif;
+  font-size:1.05rem!important;
   font-size:.9rem;
   color:var(--gold);
   margin-bottom:24px;
@@ -322,7 +342,7 @@ h1 {
   gap:10px;
   margin-top:32px;
   color:var(--muted);
-  font-size:.7rem;
+  font-size:.78rem;
 }
 .mini-family {
   display:flex;
@@ -362,6 +382,11 @@ h1 {
   width:100%;
   height:100%;
   pointer-events:none;
+  /* Feather the canvas edges so glow never ends in a hard rectangle. */
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,transparent,#000 5%,#000 96%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,transparent,#000 5%,#000 96%,transparent);
+  mask-composite:intersect;
 }
 .snow-canvas {
   position:absolute;
@@ -399,7 +424,7 @@ h1 {
   pointer-events:auto;
   border-radius:50%;
   transform:translate(-50%,-50%);
-  transition:background-color var(--quick);
+  transition:background-color var(--dur-quick) var(--ease-out);
 }
 .ornament:active:not(:disabled) {
   transform:translate(-50%,-50%);
@@ -496,7 +521,7 @@ h1 {
   align-items:center;
   justify-content:center;
   gap:8px;
-  font-size:.68rem;
+  font-size:.74rem;
   color:var(--muted);
   text-align:center;
 }
@@ -527,53 +552,6 @@ h1 {
 }
 .is-placing {
   cursor:crosshair;
-}
-.mascot {
-  position:absolute;
-  left:10%;
-  bottom:8%;
-  width:17%;
-  height:23%;
-  padding:0;
-  filter:drop-shadow(0 8px 10px #0004);
-  transform:rotate(-3deg);
-  z-index:5;
-}
-.mascot img {
-  width:100%;
-  height:100%;
-  object-fit:contain;
-}
-.mascot:hover {
-  transform:rotate(-6deg);
-}
-.mascot:active:not(:disabled) {
-  transform:rotate(-6deg) scale(.95);
-}
-.santa-hat {
-  display:none;
-}
-.mascot-dog {
-  position:absolute;
-  right:10%;
-  bottom:9%;
-  width:18%;
-  height:15%;
-  filter:drop-shadow(0 8px 10px #0004);
-  pointer-events:none;
-  z-index:5;
-}
-.mascot-speech {
-  position:absolute;
-  left:6%;
-  bottom:33%;
-  max-width:70%;
-  border-radius:18px 18px 18px 4px;
-  padding:12px 16px;
-  background:var(--paper);
-  box-shadow:0 8px 30px #0002;
-  font-size:.8rem;
-  z-index:20;
 }
 .drag-ghost {
   position:fixed;
@@ -690,7 +668,7 @@ h1 {
 }
 .item-name {
   color:var(--muted);
-  font-size:.69rem;
+  font-size:.74rem;
   line-height:1.5;
   white-space:nowrap;
 }
@@ -794,11 +772,37 @@ h1 {
 .scene-tools button[aria-pressed="true"] {
   color:var(--gold);
 }
+.scene-tools button[aria-pressed]:before {
+  content:"";
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:currentColor;
+  opacity:.25;
+  order:9;
+  margin-left:2px;
+  transition:opacity var(--dur-quick) var(--ease-out),box-shadow var(--dur-quick) var(--ease-out);
+}
+.scene-tools button[aria-pressed="true"]:before {
+  opacity:1;
+  box-shadow:0 0 8px currentColor;
+}
+.effect-state {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
 .help-button {
-  display:flex;
-  margin:8px 0 0 auto;
-  font-size:.7rem;
+  font-size:.76rem;
   color:var(--muted);
+  gap:5px;
+  margin-right:-10px;
+}
+.help-button .icon {
+  width:16px;
+  height:16px;
 }
 .messages-section {
   max-width:1120px;
@@ -963,6 +967,7 @@ dialog::backdrop {
   max-height:calc(100dvh - 40px);
   padding:34px 30px 26px;
   border-radius:24px;
+  background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--gold) 9%,var(--paper)),var(--paper) 60%);
   overflow-y:auto;
   scrollbar-width:thin;
 }
@@ -1032,7 +1037,7 @@ dialog::backdrop {
 }
 .form-characters {
   display:grid;
-  grid-template-columns:repeat(6,minmax(0,1fr));
+  grid-template-columns:repeat(4,minmax(0,1fr));
   gap:6px;
   margin:18px 0 6px;
 }
@@ -1234,9 +1239,15 @@ body[data-personal-tree="true"] #tree-title {
 #logout-button {
   color:var(--muted);
 }
-.recovery-code {
+.paper-dialog .recovery-code {
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
-  letter-spacing:.02em;
+  letter-spacing:.04em;
+  word-break:break-all;
+  resize:none;
+  min-height:0;
+  text-align:center;
+  font-size:1rem;
+  color:var(--gold);
 }
 .recovery-continue,.native-share {
   display:flex;
@@ -1329,6 +1340,7 @@ body[data-personal-tree="true"] #tree-title {
   min-height:min(65dvh,640px);
 }
 .toast {
+  transition:transform var(--dur-settle) var(--ease-out);
   position:fixed;
   left:50%;
   bottom:28px;
@@ -1549,7 +1561,7 @@ body[data-personal-tree="true"] #tree-title {
     margin:0 -16px;
   }
   .tree-stage {
-    height:clamp(300px,calc(100svh - 235px - var(--intro-height,75px)),650px);
+    height:clamp(300px,calc(100svh - 200px - var(--intro-height,75px)),650px);
     max-width:650px;
     margin:auto;
   }
@@ -1595,18 +1607,6 @@ body[data-personal-tree="true"] #tree-title {
   .tree-status .icon {
     width:12px;
     height:12px;
-  }
-  .mascot {
-    left:10%;
-    bottom:7%;
-    height:24%;
-    width:17%;
-  }
-  .mascot-dog {
-    right:10%;
-    bottom:8%;
-    width:18%;
-    height:15%;
   }
   .mobile-dock {
     position:fixed;
@@ -1683,20 +1683,20 @@ body[data-personal-tree="true"] #tree-title {
   .adjust-heading {
     margin-bottom:0;
   }
+  /* While adjusting, the toast glides above the tray and the captions dissolve; nothing reflows. */
   .is-adjusting .toast {
-    bottom:calc(255px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(-163px);
   }
   .is-adjusting .tree-stage {
     transform:scale(.76);
   }
-  .is-adjusting .stage-caption {
-    visibility:hidden;
+  .stage-caption,.view-controls,.tree-status {
+    transition:opacity var(--dur-standard) var(--ease-out);
   }
-  .is-adjusting .view-controls {
-    visibility:hidden;
-  }
-  .is-adjusting .tree-status {
-    display:none;
+  .is-adjusting :is(.stage-caption,.view-controls,.tree-status) {
+    opacity:0;
+    pointer-events:none;
+    transition:opacity var(--dur-quick) var(--ease-in);
   }
 }
 @media(max-width:360px) {
@@ -1830,6 +1830,7 @@ body[data-personal-tree="true"] #tree-title {
     max-width:45vw;
   }
 }
+/* Reduce Motion: nothing travels, grows or loops, but changes still dissolve so they stay understandable. */
 @media(prefers-reduced-motion:reduce) {
   html {
     scroll-behavior:auto;
@@ -1837,12 +1838,1263 @@ body[data-personal-tree="true"] #tree-title {
   *,*:before,*:after {
     animation-duration:.001ms!important;
     animation-iteration-count:1!important;
-    transition-duration:.001ms!important;
+    transition-property:opacity,color,background-color,border-color,outline-color!important;
+    transition-duration:var(--dur-quick)!important;
   }
-  .mascot:hover,.theme-circle,button:active:not(:disabled) {
+  .theme-circle,button:active:not(:disabled) {
     transform:none;
   }
   .ornament:active:not(:disabled) {
     transform:translate(-50%,-50%);
   }
+}
+
+
+/* =====================================================================
+   Design system — one visual language for the whole page.
+   Warm night, cream text, one gold accent; frosted glass for controls,
+   cream paper for anything written by people (notes, bubbles, toasts).
+   ===================================================================== */
+
+/* Sky: a warm window glow and a few quiet stars — no coloured aurora. */
+.winter-sky {
+  background:radial-gradient(40% 32% at 18% 12%,#ffcf9a12,transparent 70%),radial-gradient(36% 30% at 86% 78%,#f2a9b40d,transparent 70%);
+}
+.aurora {
+  inset:-10% -10% 30%;
+  background:radial-gradient(45% 35% at 50% 40%,#ffd9a514,transparent 70%);
+  filter:blur(40px);
+  animation:sky-breathe 18s ease-in-out infinite alternate;
+}
+.aurora-two {
+  background:radial-gradient(30% 22% at 30% 60%,#ffc6b80c,transparent 70%);
+  animation-duration:24s;
+}
+@keyframes sky-breathe {
+  from { opacity:.6; transform:scale(1); }
+  to { opacity:1; transform:scale(1.08); }
+}
+.sky-stars {
+  opacity:.55;
+  animation:stars-twinkle 6s ease-in-out infinite alternate;
+}
+.sky-stars-far {
+  background-image:radial-gradient(1px 1px at 31% 12%,#fff4e6aa 95%,transparent),radial-gradient(1px 1px at 58% 27%,#fff4e677 95%,transparent),radial-gradient(1.3px 1.3px at 79% 9%,#ffe4b6aa 95%,transparent),radial-gradient(1px 1px at 7% 40%,#fff4e677 95%,transparent);
+  animation-duration:8s;
+  animation-delay:-3s;
+}
+@keyframes stars-twinkle {
+  from { opacity:.3; }
+  to { opacity:.75; }
+}
+body[data-appearance="light"] .aurora,body[data-appearance="light"] .sky-stars {
+  opacity:0;
+}
+
+/* Header */
+.site-header {
+  padding:22px 44px;
+}
+.brand {
+  font-size:.92rem;
+  letter-spacing:.12em;
+  font-weight:500;
+}
+.brand img {
+  width:34px;
+  height:34px;
+  filter:drop-shadow(0 4px 10px #0005);
+}
+.site-header nav {
+  gap:8px;
+}
+.account-button,.invite-button {
+  min-height:40px;
+  padding:0 16px;
+  border-radius:40px;
+  font-size:.86rem;
+  color:var(--ink);
+  background:var(--glass);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+}
+.account-button:hover,.invite-button:hover {
+  background:var(--glass-strong);
+}
+.invite-button .icon {
+  width:17px;
+  height:17px;
+  color:var(--gold);
+}
+.site-header .icon-button {
+  width:40px;
+  height:40px;
+  background:var(--glass);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+}
+.site-header .icon-button .icon {
+  width:18px;
+  height:18px;
+}
+
+/* Typography */
+.eyebrow,.handwritten {
+  font-family:"Didot","Bodoni 72","Playfair Display",Georgia,serif;
+  font-style:italic;
+  font-size:1.05rem!important;
+  letter-spacing:.06em;
+  color:var(--gold);
+  margin-bottom:18px;
+}
+h1 {
+  font-weight:400;
+  letter-spacing:.06em;
+  line-height:1.28;
+  text-shadow:0 2px 30px #0005;
+}
+.intro-copy {
+  font-size:.98rem;
+  line-height:1.85;
+  color:var(--muted);
+  margin-top:20px;
+  max-width:21em;
+}
+.heading-spark {
+  display:none;
+}
+
+/* Buttons: one primary, one secondary, one quiet text style. */
+.primary-button {
+  min-height:52px;
+  padding:0 28px;
+  font-size:.98rem;
+  letter-spacing:.03em;
+  transition:transform var(--normal) var(--ease),box-shadow var(--normal) var(--ease-out),filter var(--quick) var(--ease-out);
+}
+.primary-button:hover {
+  transform:translateY(-1px);
+  box-shadow:0 16px 40px color-mix(in srgb,var(--gold) 32%,transparent),inset 0 1px 0 #ffffff90;
+}
+.intro-actions {
+  gap:12px;
+  margin-top:32px;
+}
+.intro-actions>.text-button {
+  margin-left:0;
+  min-height:44px;
+  padding:0 18px;
+  border-radius:40px;
+  color:var(--ink);
+  font-size:.9rem;
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+}
+.intro-actions>.text-button .icon {
+  color:var(--gold);
+  width:17px;
+}
+.text-button {
+  font-size:.86rem;
+}
+.tree-summary {
+  margin-top:36px;
+  font-size:.86rem;
+}
+.mini-family img {
+  width:32px;
+  height:32px;
+  border:2px solid var(--page);
+  background:var(--glass-strong);
+  object-fit:contain;
+  padding:2px;
+}
+
+/* The decorating panel: one frosted card instead of loose bits. */
+.workshop {
+  padding:22px 22px 18px;
+  margin-top:96px;
+  border-radius:26px;
+  background:var(--glass);
+  box-shadow:inset 0 0 0 1px var(--glass-line),var(--shadow);
+  backdrop-filter:blur(18px) saturate(1.1);
+  -webkit-backdrop-filter:blur(18px) saturate(1.1);
+}
+.workshop-heading h2 {
+  font-family:"Songti SC","Noto Serif CJK SC","STSong",serif;
+  font-size:1.15rem;
+  font-weight:500;
+  letter-spacing:.06em;
+}
+.section-hint {
+  font-size:.84rem;
+  margin-top:6px;
+}
+.segmented {
+  gap:0;
+  padding:4px;
+  border-radius:40px;
+  background:var(--glass);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+  width:max-content;
+  max-width:100%;
+}
+.segmented button {
+  min-height:34px;
+  padding:6px 14px;
+  border-radius:30px;
+  font-size:.82rem;
+  color:var(--muted);
+}
+.segmented button:after {
+  display:none;
+}
+.segmented button[aria-pressed="true"] {
+  background:var(--note);
+  color:var(--note-ink);
+  box-shadow:0 4px 14px #0003;
+}
+body[data-appearance="light"] .segmented button[aria-pressed="true"] {
+  background:var(--ink);
+  color:var(--page);
+}
+.palette-tabs {
+  margin-top:16px;
+}
+.palette {
+  gap:10px;
+  margin-top:16px;
+}
+.palette-item {
+  padding:10px 4px 8px;
+  border-radius:16px;
+  background:var(--glass);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+  position:relative;
+  transition:background-color var(--quick) var(--ease-out),transform var(--normal) var(--ease),box-shadow var(--normal) var(--ease-out);
+}
+.palette-item:hover:not(:disabled) {
+  background:var(--glass-strong);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 50%,transparent),0 12px 28px #0004;
+  transform:translateY(-2px);
+}
+.palette-item:hover:not(:disabled) .item-art {
+  animation:item-wiggle .6s var(--ease);
+}
+@keyframes item-wiggle {
+  30% { transform:rotate(-7deg) scale(1.06); }
+  60% { transform:rotate(5deg) scale(1.04); }
+}
+.item-art {
+  height:54px;
+}
+.item-name {
+  font-size:.78rem;
+  color:var(--ink);
+  opacity:.82;
+}
+.new-badge {
+  font-style:normal;
+  font-size:.62rem;
+  line-height:1;
+  margin-left:5px;
+  padding:2px 5px;
+  border-radius:6px;
+  background:var(--accent);
+  color:#2b1d24;
+  vertical-align:1px;
+}
+.color-row {
+  font-size:.8rem;
+  margin-top:12px;
+}
+.theme-label {
+  margin-top:22px;
+}
+.theme-label h3 {
+  font-size:.86rem;
+}
+.theme-label>span {
+  font-size:.78rem;
+}
+.themes {
+  gap:8px;
+  margin:12px 0 16px;
+}
+.themes button {
+  flex:1;
+  justify-content:center;
+  gap:8px;
+  min-height:42px;
+  border-radius:14px;
+  font-size:.82rem;
+  color:var(--muted);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+}
+.themes button[aria-pressed="true"] {
+  color:var(--ink);
+  background:var(--glass-strong);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 55%,transparent);
+}
+.theme-circle {
+  width:18px;
+  height:18px;
+  border:0;
+  box-shadow:inset 0 -3px 6px #0003,0 0 0 2px #fff3;
+}
+.themes button[aria-pressed="true"] .theme-circle {
+  outline:0;
+  transform:none;
+}
+.theme-circle.forest {
+  background:radial-gradient(circle at 35% 30%,#c6dcb0,#7c9e66);
+}
+.theme-circle.pink {
+  background:radial-gradient(circle at 35% 30%,#ffd3dc,#e08da0);
+}
+.theme-circle.blue {
+  background:radial-gradient(circle at 35% 30%,#dbe2ff,#8d9ed8);
+}
+/* Scene switches: chips whose filled state is the "on" state. */
+.scene-tools {
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:8px;
+  padding-top:16px;
+}
+.scene-tools button {
+  min-height:36px;
+  padding:0 13px;
+  gap:6px;
+  border-radius:30px;
+  font-size:.82rem;
+  color:var(--muted);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+}
+.scene-tools button[aria-pressed]:before {
+  display:none;
+}
+.scene-tools button[aria-pressed="true"] {
+  color:var(--on-gold);
+  background:var(--gold);
+  box-shadow:none;
+}
+.scene-tools #appearance-button[aria-pressed="false"],.scene-tools #music-button[aria-pressed="false"] {
+  color:var(--muted);
+}
+.effect-state {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+.help-button {
+  font-size:.82rem;
+  color:var(--muted);
+  gap:5px;
+  margin-right:-8px;
+  min-height:34px;
+}
+.help-button .icon {
+  width:16px;
+  height:16px;
+}
+
+/* The 3D stage */
+.tree-canvas {
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,transparent,#000 5%,#000 96%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,transparent,#000 5%,#000 96%,transparent);
+  mask-composite:intersect;
+}
+.tree-stage.is-over-friend {
+  cursor:pointer;
+}
+/* In 3D the note badge is drawn on the charm itself (a paper tag); the flat illustration keeps its envelope badge. */
+.has-3d .note-dot {
+  display:none;
+}
+.standee-anchor {
+  position:absolute;
+  left:12%;
+  top:80%;
+  width:12%;
+  height:19%;
+  padding:0;
+  border-radius:18px;
+  transform:translate(-50%,-50%);
+  z-index:4;
+  background:none;
+}
+.standee-anchor:active:not(:disabled) {
+  transform:translate(-50%,-50%);
+}
+#mascot-dog.standee-anchor {
+  left:88%;
+}
+.stage-caption {
+  font-size:.82rem;
+  color:var(--muted);
+}
+.view-controls .icon-button {
+  width:38px;
+  height:38px;
+  background:var(--glass);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+}
+.view-controls .icon {
+  width:17px;
+  height:17px;
+}
+.tree-status {
+  font-size:.8rem;
+}
+.messages-cue {
+  gap:6px;
+  font-size:.82rem;
+  min-height:34px;
+  padding:0 16px;
+  border-radius:30px;
+  color:var(--ink);
+  background:var(--glass);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+}
+.messages-cue span {
+  display:inline-block;
+  color:var(--gold);
+  animation:cue-bob 1.8s var(--ease) infinite;
+}
+@keyframes cue-bob {
+  50% { transform:translateY(3px); }
+}
+
+/* Speech bubbles: cream paper with a soft tail. */
+.scene-bubble {
+  position:absolute;
+  z-index:40;
+  transform:translate(-50%,calc(-100% - 12px));
+  max-width:min(250px,72%);
+  padding:9px 15px;
+  border-radius:16px;
+  background:var(--note);
+  color:var(--note-ink);
+  font-size:.86rem;
+  line-height:1.5;
+  font-weight:500;
+  white-space:nowrap;
+  pointer-events:none;
+  box-shadow:0 12px 34px #0005;
+}
+.scene-bubble:after {
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:-5px;
+  width:12px;
+  height:12px;
+  background:inherit;
+  transform:translateX(-50%) rotate(45deg);
+  border-radius:2px;
+}
+.sleep-z {
+  position:absolute;
+  z-index:6;
+  display:none;
+  color:var(--ink);
+  font-family:Georgia,serif;
+  font-weight:700;
+  pointer-events:none;
+}
+.sleep-z i {
+  position:absolute;
+  font-style:normal;
+  opacity:0;
+  animation:snore 3s ease-in-out infinite;
+}
+.sleep-z i:nth-child(2) {
+  animation-delay:1s;
+  font-size:1.15em;
+}
+.sleep-z i:nth-child(3) {
+  animation-delay:2s;
+  font-size:1.4em;
+}
+.is-sleeping .sleep-z {
+  display:block;
+}
+@keyframes snore {
+  0% { opacity:0; transform:translate(0,0) scale(.6); }
+  25% { opacity:.9; }
+  100% { opacity:0; transform:translate(22px,-46px) scale(1.1); }
+}
+.is-party .aurora {
+  animation:aurora-party 2s linear infinite;
+  background:radial-gradient(40% 30% at 30% 30%,#ff7a8a30,transparent 70%),radial-gradient(35% 26% at 72% 22%,#7ac8ff30,transparent 70%),radial-gradient(50% 30% at 50% 45%,#ffe08a26,transparent 70%);
+}
+@keyframes aurora-party {
+  to { filter:blur(40px) hue-rotate(360deg); }
+}
+
+/* Messages: notes written by people are cream paper cards. */
+.messages-section {
+  border-top:0;
+  padding-top:56px;
+}
+.messages-header h2 {
+  font-size:1.5rem;
+  letter-spacing:.06em;
+}
+.messages-header p {
+  font-size:.88rem;
+}
+.messages {
+  gap:18px;
+  margin-top:28px;
+}
+.message {
+  padding:20px 20px 10px;
+  border:0;
+  border-radius:20px;
+  background:var(--note);
+  color:var(--note-ink);
+  box-shadow:0 14px 34px #0004;
+  transition:translate var(--dur-standard) var(--ease-out),rotate var(--dur-standard) var(--ease-out);
+}
+.message {
+  rotate:var(--tilt,0deg);
+}
+@media(hover:hover) and (pointer:fine) {
+  .message:hover {
+    translate:0 -3px;
+    rotate:0deg;
+  }
+}
+.message-name {
+  font-size:.88rem;
+  font-weight:600;
+}
+.message-date {
+  color:#8d7f72;
+  font-size:.78rem;
+}
+.message-copy {
+  font-size:1.02rem;
+  line-height:1.85;
+  margin-top:12px;
+}
+.message-heart {
+  font-size:.8rem;
+  color:#8d7f72;
+}
+.message-heart[aria-pressed="true"] {
+  color:#c0485a;
+}
+body[data-appearance="light"] .message {
+  box-shadow:0 0 0 1px var(--line),0 14px 34px #5a402818;
+}
+.sheet-dialog .message {
+  transform:none;
+  margin-bottom:12px;
+}
+.empty-messages {
+  color:var(--muted);
+}
+
+/* Dialogs and forms */
+dialog {
+  border:0;
+  box-shadow:inset 0 0 0 1px var(--glass-line),0 30px 90px #000a;
+}
+.paper-dialog {
+  border-radius:28px;
+  padding:36px 32px 28px;
+  background:radial-gradient(120% 50% at 50% 0%,color-mix(in srgb,var(--gold) 7%,var(--paper)),var(--paper) 60%);
+}
+.paper-dialog h2 {
+  font-size:1.6rem;
+  font-weight:500;
+}
+.paper-dialog label {
+  font-size:.86rem;
+  color:var(--muted);
+  margin:18px 0 8px;
+}
+.paper-dialog input:not([type="range"]),.paper-dialog textarea,.paper-dialog select {
+  display:block;
+  width:100%;
+  min-height:48px;
+  border:0;
+  border-radius:14px;
+  color:var(--ink);
+  background:var(--glass);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+  font:inherit;
+  font-size:16px;
+  padding:12px 14px;
+  transition:box-shadow var(--dur-quick) var(--ease-out),background-color var(--dur-quick) var(--ease-out);
+}
+.paper-dialog input:focus-visible,.paper-dialog textarea:focus-visible,.paper-dialog select:focus-visible {
+  outline:0;
+  background:var(--glass-strong);
+  box-shadow:inset 0 0 0 1.5px var(--gold);
+}
+.paper-dialog select {
+  appearance:none;
+  -webkit-appearance:none;
+  padding-right:40px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;
+  background-size:5px 5px;
+  background-repeat:no-repeat;
+}
+.paper-dialog select option {
+  color:#222;
+}
+.question-custom {
+  margin-top:10px;
+}
+.question-display {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin-top:18px;
+  padding:14px 16px;
+  border-radius:14px;
+  background:var(--glass);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+}
+.question-display span {
+  font-size:.8rem;
+  color:var(--muted);
+}
+.question-display strong {
+  font-family:"Songti SC",serif;
+  font-weight:500;
+  font-size:1.05rem;
+}
+/* Register asks username → password → security question; recovery asks the question before the new password. */
+.auth-form {
+  display:flex;
+  flex-direction:column;
+}
+.auth-form>h2 { order:0; }
+.auth-form>.dialog-subtitle { order:1; }
+.auth-form .field-username { order:2; }
+.auth-form .field-password { order:4; }
+.auth-form .field-security,.auth-form .field-code { order:5; }
+.auth-form[data-mode="recover"] .field-security,.auth-form[data-mode="recover"] .field-code { order:3; }
+.auth-form>.form-error { order:6; }
+.auth-form>.primary-button { order:7; }
+.auth-form>.auth-links { order:8; }
+.needs-attention {
+  color:var(--accent)!important;
+}
+.form-characters button {
+  background:var(--glass);
+}
+.heart-button {
+  background:var(--glass-strong);
+}
+
+/* Toast and adjust tray in the same paper language */
+.toast {
+  background:var(--note);
+  color:var(--note-ink);
+  border-radius:18px;
+  box-shadow:0 16px 40px #0006;
+}
+.adjust-tray {
+  background:var(--paper);
+  border:0;
+  box-shadow:inset 0 0 0 1px var(--glass-line),var(--shadow);
+}
+
+@media(max-width:1100px) and (min-width:901px) {
+  .workshop {
+    padding:16px;
+    margin-top:70px;
+  }
+  .themes button span:last-child {
+    display:none;
+  }
+}
+@media(max-width:900px) {
+  .site-header {
+    padding:12px 16px 6px;
+  }
+  .account-button,.invite-button {
+    min-height:36px;
+    padding:0 12px;
+    font-size:.8rem;
+  }
+  h1 {
+    letter-spacing:.06em;
+  }
+  .intro-copy {
+    max-width:none;
+    font-size:.86rem;
+    margin-top:6px;
+  }
+  .workshop {
+    margin-top:0;
+    padding:6px 0 0;
+    background:none;
+    box-shadow:none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+  .help-button {
+    margin-right:30px;
+  }
+  .mobile-dock {
+    left:12px;
+    right:12px;
+    bottom:calc(10px + env(safe-area-inset-bottom));
+    min-height:0;
+    padding:8px 10px;
+    border-radius:28px;
+    background:color-mix(in srgb,var(--paper) 78%,transparent);
+    box-shadow:inset 0 0 0 1px var(--glass-line),0 18px 40px #0007;
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    justify-content:space-between;
+    gap:6px;
+  }
+  .mobile-dock button {
+    font-size:.76rem;
+  }
+  .mobile-dock .dock-primary {
+    min-height:48px;
+    padding:0 26px;
+  }
+  .toast {
+    bottom:calc(92px + env(safe-area-inset-bottom));
+  }
+  .messages-cue {
+    display:none;
+  }
+  .scene-bubble {
+    font-size:.8rem;
+    padding:8px 12px;
+  }
+  .sheet-dialog {
+    background:var(--paper);
+  }
+  .tree-canvas {
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 5%,#000 96%,transparent);
+    mask-image:linear-gradient(180deg,transparent,#000 5%,#000 96%,transparent);
+  }
+  .standee-anchor {
+    width:16%;
+    height:16%;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .aurora,.sky-stars {
+    animation:none!important;
+  }
+  .message,.message:hover {
+    rotate:0deg!important;
+    translate:none!important;
+  }
+}
+
+/* Decorations that only swing when tapped don't promise more with a pointer cursor. */
+.ornament[data-open="false"] {
+  cursor:default;
+}
+.detail-message.is-note {
+  font-family:inherit;
+  font-size:.92rem;
+  color:var(--muted);
+  text-align:center;
+}
+
+/* Ambience switches sit on the tree they change: one small glass column at the stage's top-right.
+   Filled gold means "on", the same as every other switch. */
+.stage-tools {
+  position:absolute;
+  top:clamp(6px,2.5%,22px);
+  right:clamp(6px,2%,18px);
+  z-index:6;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  padding:4px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--paper) 58%,transparent);
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+  transition:opacity var(--normal) var(--ease),translate var(--normal) var(--ease);
+}
+.stage-tools button {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  color:var(--muted);
+}
+.stage-tools button:after {
+  content:"";
+  position:absolute;
+  inset:-4px;
+  border-radius:50%;
+}
+.stage-tools button .icon {
+  width:17px;
+  height:17px;
+}
+@media(hover:hover) {
+  .stage-tools button:hover {
+    color:var(--ink);
+    background:var(--glass-strong);
+  }
+}
+.stage-tools button[aria-pressed="true"] {
+  color:var(--on-gold);
+  background:var(--gold);
+}
+.is-adjusting .stage-tools {
+  opacity:0;
+  translate:8px 0;
+  pointer-events:none;
+}
+@media(max-width:900px) {
+  .stage-tools {
+    top:2px;
+    right:10px;
+  }
+}
+@media(max-height:530px) and (max-width:900px) {
+  .stage-tools {
+    flex-direction:row;
+    top:0;
+  }
+}
+
+/* Segmented thumb: the selected pill slides between options. */
+.segmented.has-thumb {
+  position:relative;
+  isolation:isolate;
+}
+.segmented-thumb {
+  position:absolute;
+  z-index:-1;
+  top:4px;
+  bottom:4px;
+  left:0;
+  border-radius:30px;
+  background:var(--note);
+  box-shadow:0 4px 14px #0003;
+  pointer-events:none;
+}
+.segmented.is-ready .segmented-thumb {
+  transition:translate var(--normal) var(--ease),width var(--normal) var(--ease),opacity var(--quick) var(--ease-out);
+}
+body[data-appearance="light"] .segmented-thumb {
+  background:var(--ink);
+}
+.segmented.has-thumb button[aria-pressed="true"],body[data-appearance="light"] .segmented.has-thumb button[aria-pressed="true"] {
+  background:transparent;
+  box-shadow:none;
+}
+.segmented.has-thumb button {
+  transition:color var(--normal) var(--ease);
+}
+
+/* Dialog backdrops fade with their dialog instead of snapping on and off. */
+dialog::backdrop {
+  transition:opacity var(--dur-standard) var(--ease-out);
+}
+@starting-style {
+  dialog[open]::backdrop {
+    opacity:0;
+  }
+}
+dialog.is-closing::backdrop {
+  opacity:0;
+  transition:opacity var(--dur-quick) var(--ease-in);
+}
+.sheet-dialog::backdrop {
+  transition-duration:var(--dur-settle);
+}
+.sheet-dialog.is-closing::backdrop {
+  transition-duration:var(--dur-standard);
+}
+/* The sheet's handle is real: a strip along the top edge that can be pulled down. */
+.sheet-grabber {
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:40px;
+  z-index:1;
+  touch-action:none;
+  cursor:grab;
+}
+.sheet-dialog .dialog-close {
+  z-index:2;
+}
+
+/* =====================================================================
+   Motion and state layer (2026-12-08): one language for every change.
+   ===================================================================== */
+
+/* First paint uses the remembered look; nothing transitions until the page has settled. */
+.is-booting,.is-booting *,.is-booting *:before,.is-booting *:after {
+  transition:none!important;
+}
+/* The header's buttons appear once they know their final words, instead of changing size in front of you. */
+.site-header nav {
+  transition:opacity var(--dur-standard) var(--ease-out);
+}
+body:not(.identity-ready) .site-header nav {
+  opacity:0;
+}
+.sr-only {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+
+/* Press: compact controls shrink a little, fast on the way in, softly on the way back.
+   Large surfaces (cards, the editable title, scene hit areas) never shrink. */
+button {
+  transition:background-color var(--dur-quick) var(--ease-out),color var(--dur-quick) var(--ease-out),opacity var(--dur-quick) var(--ease-out),transform var(--dur-standard) var(--ease-out);
+}
+button:active:not(:disabled) {
+  transition-duration:var(--dur-tap);
+}
+:is(.message-open,.title-edit,.tree-summary):active:not(:disabled) {
+  transform:none;
+}
+:is(.ornament,.standee-anchor):active:not(:disabled) {
+  transform:translate(-50%,-50%);
+}
+.primary-button {
+  transition:transform var(--dur-standard) var(--ease-out),opacity var(--dur-quick) var(--ease-out),filter var(--dur-quick) var(--ease-out);
+}
+.primary-button:hover {
+  transform:none;
+}
+@media(hover:hover) and (pointer:fine) {
+  .primary-button:hover {
+    transform:translateY(-1px);
+  }
+}
+.segmented.has-thumb button {
+  transition:color var(--dur-standard) var(--ease-out),transform var(--dur-standard) var(--ease-out);
+}
+
+/* Palette tiles: lift only under a real mouse; no wiggle on every pass. A busy tile dims and shows a spinner,
+   and keeps its name so nothing reflows. */
+.palette-item {
+  transition:background-color var(--dur-quick) var(--ease-out),transform var(--dur-standard) var(--ease-out),box-shadow var(--dur-standard) var(--ease-out);
+}
+.palette-item:hover:not(:disabled) {
+  transform:none;
+  box-shadow:inset 0 0 0 1px var(--glass-line);
+}
+.palette-item:hover:not(:disabled) .item-art {
+  animation:none;
+}
+@media(hover:hover) and (pointer:fine) {
+  .palette-item:hover:not(:disabled) {
+    transform:translateY(-2px);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 50%,transparent);
+  }
+}
+.palette-item .item-art {
+  transition:opacity var(--dur-quick) var(--ease-out);
+}
+.palette-item[data-busy] .item-art {
+  opacity:.45;
+}
+.palette-item[data-busy]:after,.spinner {
+  content:"";
+  width:16px;
+  height:16px;
+  border:2px solid currentColor;
+  border-right-color:transparent;
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+.palette-item[data-busy]:after {
+  position:absolute;
+  left:50%;
+  top:38%;
+  margin:-8px;
+  color:var(--gold);
+}
+.spinner {
+  display:inline-block;
+  flex:none;
+}
+@keyframes spin {
+  to {
+    rotate:1turn;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .palette-item[data-busy]:after,.spinner {
+    animation:none;
+    opacity:.6;
+  }
+}
+
+/* The summary under the title is also the way to the list: one count, one door. */
+button.tree-summary {
+  padding:6px 12px 6px 6px;
+  margin-left:-6px;
+  border-radius:30px;
+  text-align:left;
+  color:var(--muted);
+}
+button.tree-summary:disabled {
+  cursor:default;
+  opacity:1;
+}
+@media(hover:hover) {
+  button.tree-summary:not(:disabled):hover {
+    background:var(--glass);
+    color:var(--ink);
+  }
+}
+.summary-arrow {
+  display:inline-block;
+  margin-left:6px;
+  color:var(--gold);
+  transition:translate var(--dur-standard) var(--ease-out);
+}
+@media(hover:hover) {
+  button.tree-summary:hover .summary-arrow {
+    translate:0 2px;
+  }
+}
+#message-count,#dock-count,.count,.tree-summary strong {
+  display:inline-block;
+  font-variant-numeric:tabular-nums;
+}
+.heart-button .count:not(:empty):before {
+  content:"·";
+  margin:0 .3em;
+}
+.heart-button:disabled,.message-heart:disabled {
+  cursor:default;
+  opacity:1;
+}
+.mobile-dock #dock-count:not(:empty) {
+  margin-left:4px;
+}
+
+/* Lists: removed cards fade in place while the others close the gap; the "new wishes" pill floats over the list
+   instead of pushing it down. */
+.messages {
+  position:relative;
+}
+.message.is-leaving {
+  z-index:0;
+  pointer-events:none;
+}
+.messages-section {
+  position:relative;
+}
+.new-messages {
+  position:sticky;
+  top:12px;
+  z-index:3;
+  margin:0 auto -44px;
+  display:flex;
+  width:max-content;
+  min-height:36px;
+  padding:0 16px;
+  border-radius:30px;
+  background:var(--note);
+  color:var(--note-ink);
+  box-shadow:var(--shadow);
+}
+.new-messages[hidden] {
+  display:none;
+}
+
+/* Speech bubbles grow from the tip of their tail. */
+.scene-bubble {
+  transform-origin:0 -7px;
+}
+/* The icon switches say in words what they just did. */
+.tool-hint {
+  position:absolute;
+  right:calc(100% + 10px);
+  translate:0 -50%;
+  padding:6px 12px;
+  border-radius:12px;
+  background:var(--note);
+  color:var(--note-ink);
+  font-size:.78rem;
+  font-weight:500;
+  white-space:nowrap;
+  pointer-events:none;
+  box-shadow:0 10px 26px #0004;
+}
+.tool-hint[hidden] {
+  display:none;
+}
+/* Glass over a moving canvas would be re-blurred every frame; a denser tint reads the same and costs nothing. */
+.stage-tools {
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  background:color-mix(in srgb,var(--paper) 82%,transparent);
+}
+.drag-ghost {
+  left:0;
+  top:0;
+}
+
+/* Sleeping z's drift in and out instead of switching on. */
+.sleep-z {
+  display:block;
+  opacity:0;
+  transition:opacity var(--dur-settle) var(--ease-out);
+}
+.is-sleeping .sleep-z {
+  opacity:1;
+}
+.sleep-z i {
+  animation-play-state:paused;
+}
+.is-sleeping .sleep-z i {
+  animation-play-state:running;
+}
+
+/* The sky: a soft glow that only breathes in opacity; it rests while a window is open, and stays dark-only. */
+.aurora {
+  filter:none;
+  animation:sky-breathe 40s ease-in-out infinite alternate;
+}
+@keyframes sky-breathe {
+  from { opacity:.6; }
+  to { opacity:1; }
+}
+body.dialog-open :is(.aurora,.sky-stars) {
+  animation-play-state:paused;
+}
+body[data-appearance="light"] :is(.aurora,.sky-stars) {
+  animation:none;
+  opacity:0;
+}
+.aurora-party {
+  opacity:0;
+}
+.is-party .aurora {
+  animation:sky-breathe 40s ease-in-out infinite alternate;
+  background:radial-gradient(40% 30% at 30% 30%,#ff7a8a30,transparent 70%),radial-gradient(35% 26% at 72% 22%,#7ac8ff30,transparent 70%),radial-gradient(50% 30% at 50% 45%,#ffe08a26,transparent 70%);
+}
+/* The page background sits on the fixed sky layer, so scrolling never repaints it. */
+body {
+  background:var(--page);
+  transition:none;
+}
+.winter-sky {
+  background:radial-gradient(70% 55% at 50% 38%,var(--page-glow) 0%,var(--page) 72%);
+}
+
+/* Adjusting: the tray is the only way out, so the dock steps aside. */
+.mobile-dock {
+  transition:opacity var(--dur-standard) var(--ease-out),translate var(--dur-standard) var(--ease-out);
+}
+body.is-adjusting .mobile-dock {
+  opacity:0;
+  translate:0 16px;
+  pointer-events:none;
+  transition:opacity var(--dur-quick) var(--ease-in),translate var(--dur-quick) var(--ease-in);
+}
+
+/* The front page only invites you to plant your own tree; a broken link only offers the way home. */
+body[data-landing] :is(.tree-summary,#messages-host,#workshop-host,.mobile-dock [data-decorate],#open-messages,#theme-heading,#tree-themes),
+body[data-missing] :is(.tree-summary,#messages-host,#workshop-host,.mobile-dock [data-decorate],#open-messages,.stage-caption,.view-controls) {
+  display:none!important;
+}
+body[data-landing] .mobile-dock,body[data-missing] .mobile-dock {
+  justify-content:center;
+}
+
+/* Illustration → 3D: whichever is shown first hands over with a crossfade, never a blank. */
+#tree-art,.ornament-visual {
+  transition:opacity var(--dur-settle) var(--ease-in-out);
+}
+.tree-stage:not(.no-3d):not(.show-art):not(.has-3d) :is(#tree-art,.ornament-visual) {
+  opacity:0;
+}
+.has-3d #tree-art {
+  opacity:0;
+  visibility:hidden;
+  transition:opacity var(--dur-settle) var(--ease-in-out),visibility 0s var(--dur-settle) var(--ease-out);
+}
+
+/* Day/night and tree colour: one crossfade of the whole page. */
+html.vt-surface::view-transition-old(root),html.vt-surface::view-transition-new(root) {
+  animation-duration:var(--dur-settle);
+  animation-timing-function:var(--ease-in-out);
+}
+@view-transition {
+  navigation:auto;
+}
+::view-transition-old(root),::view-transition-new(root) {
+  animation-duration:var(--dur-settle);
+  animation-timing-function:var(--ease-in-out);
+}
+@media(prefers-reduced-motion:reduce) {
+  ::view-transition-old(root),::view-transition-new(root) {
+    animation-duration:var(--dur-quick);
+  }
+}
+.share-status:empty {
+  display:none;
+}
+.share-status {
+  margin:-4px 0 12px;
+  font-size:.82rem;
+  color:var(--gold);
+}
+.auth-form .field-name {
+  order:3;
+}
+/* A pressed card answers as a whole, slightly, instead of its inner button shrinking alone. */
+.message:has(.message-open:active) {
+  scale:.985;
+}
+.message {
+  transition:translate var(--dur-standard) var(--ease-out),rotate var(--dur-standard) var(--ease-out),scale var(--dur-standard) var(--ease-out);
+}
+/* Ornament hit areas sit above the standee hit areas, below the stage's own switches and bubbles. */
+.ornaments {
+  z-index:5;
+  isolation:isolate;
+}
+body[data-appearance="light"] h1 {
+  text-shadow:none;
+}
+
+/* While adjusting, the controls that stepped aside also leave the keyboard order (visibility flips after the fade). */
+.is-adjusting :is(.stage-tools,.mobile-dock,.stage-caption,.view-controls,.tree-status) {
+  visibility:hidden;
+  transition:opacity var(--dur-quick) var(--ease-in),translate var(--dur-quick) var(--ease-in),visibility 0s var(--dur-quick);
+}
+
+.standee-anchor.small-anchor {
+  width:8%;
+  height:11%;
+}
+@media(max-width:900px) {
+  .standee-anchor.small-anchor {
+    width:11%;
+    height:11%;
+  }
+}
+.tree-stage:not(.has-3d) .standee-anchor {
+  visibility:hidden;
 }
