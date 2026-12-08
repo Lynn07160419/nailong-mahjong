@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, copyFile, access } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, access, chmod } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -21,7 +21,8 @@ const files = [
   'christmas/deploy/christmas-tree.service', 'christmas/deploy/christmas-tree.conf', 'christmas/deploy/christmas-tree-port-8449.conf',
 ];
 await mkdir(destination, { recursive: true });
-for (const name of files) { await mkdir(dirname(resolve(destination, name)), { recursive: true }); await copyFile(resolve(root, name), resolve(destination, name)); }
+// Source files may be private to the developer (0600); the service account on the server must be able to read them.
+for (const name of files) { await mkdir(dirname(resolve(destination, name)), { recursive: true, mode: 0o755 }); await copyFile(resolve(root, name), resolve(destination, name)); await chmod(resolve(destination, name), 0o644); }
 await writeFile(resolve(destination, 'package.json'), JSON.stringify(runtime, null, 2) + '\n');
 await writeFile(resolve(destination, 'package-lock.json'), JSON.stringify({ name: runtime.name, version: runtime.version, lockfileVersion: 3, requires: true, packages: { '': { name: runtime.name, version: runtime.version, dependencies: runtime.dependencies }, 'node_modules/three': lockedThree } }, null, 2) + '\n');
 await writeFile(resolve(destination, 'REVISION'), execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }));
