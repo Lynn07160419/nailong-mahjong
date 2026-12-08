@@ -7,4 +7,17 @@
   const tree = new URL(location.href).searchParams.get('tree'), theme = tree ? read('theme:' + tree) : read('preview-theme');
   if (['forest', 'pink', 'blue'].includes(theme)) body.dataset.theme = theme;
   body.classList.add('is-booting');
+  // Match the browser's toolbar and overscroll background to the actual page, including on first paint.
+  // Watch just the two appearance attributes; this also covers tree colours arriving from the server.
+  // The scheme comes from the appearance itself, never from computed style: once the root is written, the body
+  // would inherit that value back and a night page could keep reporting "light".
+  const meta = document.querySelector('meta[name="theme-color"]'), root = document.documentElement; let applied = '';
+  const syncBrowserSurface = () => {
+    const color = getComputedStyle(body).getPropertyValue('--page').trim(), scheme = body.dataset.appearance === 'light' ? 'light' : 'dark';
+    if (!color || applied === color + scheme) return; applied = color + scheme;
+    if (meta) meta.content = color;
+    root.style.backgroundColor = color; root.style.colorScheme = scheme;
+  };
+  syncBrowserSurface();
+  new MutationObserver(syncBrowserSurface).observe(body, { attributes: true, attributeFilter: ['data-appearance', 'data-theme'] });
 })();

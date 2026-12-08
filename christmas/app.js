@@ -664,7 +664,20 @@ function layout() {
   renderPalette();
 }
 mobile.addEventListener('change', layout);
-new ResizeObserver(([entry]) => { const value = Math.ceil(entry.contentRect.height) + 'px'; if (document.documentElement.style.getPropertyValue('--intro-height') === value) return; document.documentElement.style.setProperty('--intro-height', value); scene3d?.refit?.(); }).observe($('.introduction'));
+// Reserve the space the actual controls occupy, including safe areas and larger text, instead of a fixed
+// phone-height deduction. Border-box sizes ignore the dock's press/exit transforms.
+const layoutSizes = new Map([[$('.introduction'), '--intro-height'], [$('.site-header'), '--header-height'], [$('.mobile-dock'), '--dock-height']]);
+const layoutObserver = new ResizeObserver(entries => {
+  let refit = false;
+  for (const entry of entries) {
+    const key = layoutSizes.get(entry.target), value = Math.ceil(entry.borderBoxSize?.[0]?.blockSize ?? entry.target.offsetHeight) + 'px';
+    if (document.documentElement.style.getPropertyValue(key) === value) continue;
+    document.documentElement.style.setProperty(key, value);
+    if (key === '--intro-height') refit = true;
+  }
+  if (refit) scene3d?.refit?.();
+});
+for (const element of layoutSizes.keys()) layoutObserver.observe(element, { box: 'border-box' });
 function openWorkshop() { finishAdjust(); if (mobile.matches) openDialog($('#workshop-dialog')); else { smoothScroll($('#workshop')); $('#palette button')?.focus({ preventScroll: true }); } }
 $$('[data-decorate]').forEach(button => button.addEventListener('click', openWorkshop));
 function openMessages(mode = filter) {
@@ -717,7 +730,7 @@ $('#snow-button').addEventListener('click', event => { snow = !snow; storage.set
 $('#lights-button').addEventListener('click', event => { lights = !lights; storage.set('lights', lights); applyAtmosphere(); toolHint(event.currentTarget, lights ? '彩灯 开' : '彩灯 关'); });
 function applyAppearance() {
   document.body.dataset.appearance = appearance; $('#appearance-button').setAttribute('aria-pressed', String(appearance === 'light'));
-  scene3d?.setAppearance?.(appearance); document.querySelector('meta[name="theme-color"]').content = appearance === 'light' ? '#eaf2f0' : '#101e2c'; storage.set('appearance', appearance);
+  scene3d?.setAppearance?.(appearance); storage.set('appearance', appearance);
   snowfall.setAppearance(appearance);
 }
 $('#appearance-button').addEventListener('click', event => { appearance = appearance === 'light' ? 'dark' : 'light'; viewTransition(applyAppearance); toolHint(event.currentTarget, appearance === 'light' ? '白天' : '夜晚'); });

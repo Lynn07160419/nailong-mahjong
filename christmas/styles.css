@@ -1745,7 +1745,7 @@ body[data-personal-tree="true"] #tree-title {
     font-size:.6rem;
   }
 }
-@media(max-height:530px) and (max-width:900px) {
+@media(max-height:530px) and (max-width:900px) and (orientation:landscape) {
   .site-header {
     padding-top:4px;
   }
@@ -3300,10 +3300,23 @@ body[data-appearance="light"] h1 {
 }
 
 /* ───────────── Phone portrait: the tree takes the screen ─────────────
-   The title floats over the night sky instead of owning a row above it; the tip line and the status line sit
-   over the bottom of the stage, between the turn buttons. The stage runs from under the header to the bottom
-   bar, and the 3D view is fitted into the part the title doesn't cover (--fit-top / --fit-bottom). */
-@media(max-width:600px) {
+   Use the current browser viewport, not its permanently smallest height. The header and dock are measured
+   so toolbar expansion, safe areas and larger text leave the tree exactly the remaining room. */
+@media(max-width:600px) and (orientation:portrait) {
+  html {
+    scroll-padding-bottom:calc(var(--dock-height,64px) + 12px);
+  }
+  body {
+    min-height:100svh;
+    min-height:100dvh;
+    padding-bottom:var(--dock-height,64px);
+  }
+  .site-header {
+    padding:calc(6px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));
+  }
+  .studio {
+    padding-top:0;
+  }
   .brand span {
     display:none;
   }
@@ -3324,31 +3337,40 @@ body[data-appearance="light"] h1 {
     margin-top:calc(-1 * var(--intro-height,59px));
   }
   .tree-stage {
-    height:clamp(380px,calc(100svh - 146px),780px);
+    height:max(240px,calc(100svh - var(--header-height,56px) - var(--dock-height,64px)));
+    height:max(240px,calc(100dvh - var(--header-height,56px) - var(--dock-height,64px)));
     --fit-top:var(--intro-height,59px);
     --fit-bottom:10px;
   }
   .stage-tools {
     top:calc(var(--intro-height,59px) + 8px);
   }
-  .view-controls {
-    bottom:6px;
+  .mobile-dock {
+    inset-inline:0;
+    bottom:0;
+    padding:6px max(16px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+    border-radius:0;
+    background:linear-gradient(0deg,var(--page) 65%,color-mix(in srgb,var(--page) 92%,transparent));
+    box-shadow:none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
   }
-  .stage-caption {
-    position:absolute;
-    left:16px;
-    right:16px;
-    bottom:6px;
-    min-height:44px;
-    margin:0;
-    z-index:6;
-    pointer-events:none;
+  .toast {
+    bottom:calc(var(--dock-height,64px) + 12px);
+  }
+  /* The dock steps aside while adjusting, so the tray takes its place at the bottom and the tree shrinks
+     toward the top: every branch stays visible above the tray. */
+  .adjust-tray {
+    bottom:calc(10px + env(safe-area-inset-bottom));
+  }
+  .is-adjusting .tree-stage {
+    transform-origin:50% 0;
   }
   .tree-status {
     position:absolute;
     left:0;
     right:0;
-    bottom:52px;
+    bottom:8px;
     min-height:0;
     z-index:6;
     pointer-events:none;
@@ -3391,4 +3413,116 @@ body[data-appearance="light"] h1 {
 }
 .is-adjusting .ornament-name {
   opacity:0;
+}
+
+/* Dock labels never break: with large system text on a narrow phone the gaps and the gold button's side padding
+   give way first. */
+.mobile-dock button {
+  white-space:nowrap;
+}
+@media(max-width:380px) and (orientation:portrait) {
+  .mobile-dock {
+    gap:8px;
+    padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));
+  }
+  .mobile-dock .dock-primary {
+    padding-inline:20px;
+  }
+}
+
+/* ───────────── Phone landscape: no plate, no scroll ─────────────
+   The dock sits in the left column under the title, so it needs neither the portrait bottom padding nor a
+   card behind it; the tree takes the current viewport height minus the header. */
+@media(max-height:530px) and (max-width:900px) and (orientation:landscape) {
+  /* Everything here fits one screen; only the 3D glow bleeds past the stage, and that must not make it scroll. */
+  html {
+    overflow-y:hidden;
+  }
+  body {
+    padding-bottom:0;
+  }
+  .tree-area {
+    padding-bottom:0;
+  }
+  .tree-stage {
+    height:min(350px,calc(100svh - 72px));
+    height:min(350px,calc(100dvh - 72px));
+    width:min(65vw,calc((100svh - 72px)*1.05));
+    width:min(65vw,calc((100dvh - 72px)*1.05));
+  }
+  .mobile-dock {
+    left:max(12px,env(safe-area-inset-left));
+    bottom:calc(6px + env(safe-area-inset-bottom));
+    padding:0;
+    border-radius:0;
+    background:none;
+    box-shadow:none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+  .intro-copy {
+    font-size:.8125rem;
+  }
+}
+@media(max-height:380px) and (max-width:900px) and (orientation:landscape) {
+  .introduction {
+    top:60px;
+  }
+  h1 {
+    font-size:1.25rem;
+    line-height:1.35;
+  }
+}
+
+/* ───────────── Phone portrait: bigger icons ─────────────
+   Everything you tap or read on a phone gets one size up: the switches by the tree, the dock, the header logo
+   and the name tags. Hit areas grow with them, so nothing gets harder to hit. */
+@media(max-width:600px) and (orientation:portrait) {
+  .brand img {
+    width:38px;
+    height:38px;
+  }
+  .invite-button .icon {
+    width:20px;
+    height:20px;
+  }
+  .stage-tools {
+    gap:8px;
+    padding:5px;
+  }
+  .stage-tools button {
+    width:48px;
+    height:48px;
+  }
+  .stage-tools button:after {
+    inset:-2px;
+  }
+  .stage-tools button .icon {
+    width:24px;
+    height:24px;
+  }
+  .mobile-dock button {
+    font-size:.9375rem;
+    gap:5px;
+  }
+  .mobile-dock button .icon {
+    width:26px;
+    height:26px;
+  }
+  .mobile-dock .dock-primary {
+    font-size:1.0625rem;
+    min-height:54px;
+  }
+  .mobile-dock .dock-primary .icon {
+    width:22px;
+    height:22px;
+  }
+  .has-3d .ornament-name {
+    font-size:.875rem;
+    padding:3px 10px;
+  }
+  .standee-anchor.small-anchor {
+    width:16%;
+    height:14%;
+  }
 }

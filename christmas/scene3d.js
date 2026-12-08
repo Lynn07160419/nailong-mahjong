@@ -241,7 +241,13 @@ const STANDEES = {
   egg: { image: 'assets/ui/christmas/egg.webp', height: .48, x: -1.45, z: -.2, yaw: .38 },
 };
 const NAIWA_POSES = ['east', 'south', 'west', 'north'];
-const PHONE_SPOTS = { naiwa: { x: -2.3, z: 1.02 }, dog: { x: 2.3, z: .98 } };
+// On a phone the friends at the foot of the tree stand in front of its (wider) skirt, in one row, and larger:
+// otherwise the skirt hides the small ones and they read as specks. The big two step out to the sides.
+const PHONE_SPOTS = {
+  naiwa: { x: -2.3, z: 1.02, scale: 1.12 }, dog: { x: 2.3, z: .98, scale: 1.12 },
+  mouse: { x: -1.3, z: 1.72, scale: 1.45 }, egg: { x: -.45, z: 1.95, scale: 1.45, base: 0 },
+  cat: { x: .5, z: 1.92, scale: 1.45 }, chick: { x: 1.35, z: 1.72, scale: 1.45, base: 0 },
+};
 // CPU particle pool for short bursts: star sparks, snow puffs, glitter rain.
 function particlePool(count, size, texture, blending = THREE.AdditiveBlending) {
   const positions = new Float32Array(count * 3).fill(-999), colors = new Float32Array(count * 3);
@@ -817,14 +823,15 @@ export function createTreeScene(stage) {
   let charmBoost = 1, envelopeBoost = 1, phoneLayout = false;
   function setPhoneScale(phone) {
     phoneLayout = phone;
-    const charm = phone ? 1.5 : 1, envelope = phone ? 1.3 : 1, wide = phone ? 1.15 : 1;
+    const charm = phone ? 1.7 : 1, envelope = phone ? 1.35 : 1, wide = phone ? 1.15 : 1;
     if (charm === charmBoost && envelope === envelopeBoost && wide === treeWiden) return;
     charmBoost = charm; envelopeBoost = envelope; treeWiden = wide;
     surface.scale.set(treeWiden, 1, treeWiden);
-    // The two big friends at the foot of the tree step out a little, so the wider skirt doesn't swallow them.
-    for (const [name, spot] of Object.entries(PHONE_SPOTS)) {
-      const standee = standees[name]; if (!standee) continue; const spec = standee.spec, x = phone ? spot.x : spec.x, z = phone ? spot.z : spec.z;
-      standee.root.position.set(x, (spec.base ?? 0) + groundY(x, z) - .01, z);
+    for (const [name, standee] of Object.entries(standees)) {
+      const spec = standee.spec, spot = phone ? PHONE_SPOTS[name] : null, x = spot?.x ?? spec.x, z = spot?.z ?? spec.z;
+      const base = spot && 'base' in spot ? spot.base : spec.base ?? 0;
+      standee.root.position.set(x, base + groundY(x, z) - .01, z); standee.size3d = spot?.scale ?? 1;
+      if (introDone) standee.root.scale.setScalar(standee.size3d);
     }
     if (introDone) { body.scale.x = treeWiden; body.scale.z = treeWiden; }
     for (const entry of objects.values()) { entry.group.scale.set(1 / treeWiden, 1, 1 / treeWiden); entry.tag.scale.setScalar((entry.item?.welcome ? 1.15 : 1) * envelopeBoost); applyEntry(entry); }
@@ -1013,7 +1020,7 @@ export function createTreeScene(stage) {
     for (const mesh of decorations) mesh.scale.setScalar(1);
     garland.geometry.setDrawRange(0, garlandIndices); fxUniforms.uIntro.value = 1; stage.classList.remove('is-intro');
     for (const entry of objects.values()) { entry.pop = 1; entry.popStart = -1; }
-    for (const standee of Object.values(standees)) standee.root.scale.setScalar(1);
+    for (const standee of Object.values(standees)) standee.root.scale.setScalar(standee.size3d ?? 1);
     renderer.shadowMap.needsUpdate = true;
   }
   const decorations = [beads, drips, swirl, goldPearls, whitePearls, berries, ...treeMacarons];
@@ -1107,7 +1114,7 @@ export function createTreeScene(stage) {
     // Ornaments pop in from the top down within one shared window, so a full tree finishes as gracefully as an empty one.
     const order = [...objects.values()].sort((a, b) => b.targetPosition.y - a.targetPosition.y), n = order.length, span = Math.min(.8, n * .045);
     order.forEach((entry, i) => { if (entry.popStart < 0 || entry.popStart >= introStart) entry.pop = easeOutBack(segment(t, 2.3 + (n > 1 ? i / (n - 1) * span : 0), .45), 1.4); });
-    Object.values(standees).forEach((standee, i) => standee.root.scale.setScalar(Math.max(.001, easeOutBack(segment(t, 2.0 + i * .09, .45), 1.6))));
+    Object.values(standees).forEach((standee, i) => standee.root.scale.setScalar(Math.max(.001, easeOutBack(segment(t, 2.0 + i * .09, .45), 1.6) * (standee.size3d ?? 1))));
     renderer.shadowMap.needsUpdate = true; threadsDirty = true; projectionDirty = true;
     if (t > INTRO + .6) finishIntro();
   }
@@ -1331,9 +1338,10 @@ export function createTreeScene(stage) {
     // Fit the complete snow base and tree independently of the mobile sheet height. A portrait phone is
     // narrow, so fitting the whole snow base to its width leaves the tree small: there the camera comes in
     // closer and lets the outer rim of the snow run off the sides, keeping the tree and the friends at its feet.
-    const phone = width < 700 && camera.aspect < .9; setPhoneScale(phone);
-    // The page can lay things over the top and bottom of the stage (the title over the sky, the turn buttons
-    // over the snow). --fit-top / --fit-bottom say how many pixels; the tree is fitted into what is left and
+    // Browser toolbars can make a portrait phone's stage quite short; keep its wider tree and larger charms.
+    const phone = matchMedia('(max-width: 600px) and (orientation: portrait)').matches || width < 700 && camera.aspect < .9; setPhoneScale(phone);
+    // The page can lay things over the top and bottom of the stage (such as the title over the sky).
+    // --fit-top / --fit-bottom say how many pixels; the tree is fitted into what is left and
     // the whole view slides so the tree sits in the middle of that space.
     const style = getComputedStyle(stage), insetTop = (parseFloat(style.getPropertyValue('--fit-top')) || 0) + (phone ? 4 : 0);
     const insetBottom = parseFloat(style.getPropertyValue('--fit-bottom')) || 0, usable = Math.max(height * .5, height - insetTop - insetBottom);
